@@ -50,7 +50,7 @@
       } catch (e) {}
     })();
   </script>
-  <title>SŁUŻBA! PSP — Grafik, Podsumowanie Półrocza, Łapankowi i Ewidencja 1:1 (v9.85)</title>
+  <title>SŁUŻBA! PSP — Grafik, Podsumowanie Półrocza, Łapankowi i Ewidencja 1:1 (v9.86)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
   <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
@@ -119,7 +119,7 @@
     <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0F294A;font-family:system-ui,sans-serif;padding:20px;">
       <div style="background:#fff;border-radius:20px;padding:28px;max-width:420px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3);">
         <div style="width:52px;height:52px;border-radius:16px;background:#EA580C;color:#fff;font-weight:900;font-size:26px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">S!</div>
-        <div style="font-size:20px;font-weight:900;color:#0F294A;margin-bottom:8px;">Uruchamianie SŁUŻBA! v9.85…</div>
+        <div style="font-size:20px;font-weight:900;color:#0F294A;margin-bottom:8px;">Uruchamianie SŁUŻBA! v9.86…</div>
         <div id="loader-msg" style="font-size:13px;color:#475569;line-height:1.5;">
           Trwa pierwsze przygotowanie aplikacji (ok. 1–3 sekundy). Nie zamykaj okna.
         </div>
@@ -575,7 +575,7 @@
 const { useState, useEffect, useRef, useMemo, useCallback } = React;
 
 // ============================================================================
-// SŁUŻBA! PSP ZMIANA 1 — KOMPLETNA APLIKACJA (v9.85: Dziury z domyślną służbą + Podsumowanie półrocza m-c po m-cu + Ewidencja 1:1)
+// SŁUŻBA! PSP ZMIANA 1 — KOMPLETNA APLIKACJA (v9.86: Dziury z domyślną służbą + Podsumowanie półrocza m-c po m-cu + Ewidencja 1:1)
 // Zgodna z ewidencja-27.1.2-I-okres-2027_ZMIANA 1.xlsm:
 // - jedno źródło prawdy `entries` (leaves = selektor pochodny) + migracja v7→v8
 // - dziura w Harmonogramie = domyślnie służba (oznaczenie dz*) -> +24h do odbioru WS; opcja Wolne na dziurze (0h)
@@ -1160,7 +1160,7 @@ function hasScheduleForMonth(staffSchedule, dk) {
   return Object.keys(staffSchedule).some((k) => k.slice(0, 7) === ym);
 }
 
-// Reguła PSP 24/48 (v9.85): w dzień służby naszej zmiany funkcjonariusz domyślnie pełni służbę — TAKŻE w dziurze harmonogramu!
+// Reguła PSP 24/48 (v9.86): w dzień służby naszej zmiany funkcjonariusz domyślnie pełni służbę — TAKŻE w dziurze harmonogramu!
 // Dziura jest oznaczona (isHole=true, znacznik dz*) i wypracowuje +24h do odbioru jako WS (albo można kliknąć „Wolne na dziurze 0h”).
 // Dni spoza roku bazowego (np. 31.12 poprz. roku) nie generują domyślnych służb (brak widmowego +7h na 01.01).
 function getGrafikCellMeta(staff, dk, entries, schedules, firstShiftDate = '2027-01-03', swaps = []) {
@@ -1230,7 +1230,7 @@ function getAdminSettings(admin) {
   };
 }
 
-// Ewidencja 1:1 (v9.85) — zgodna z arkuszami Edycja + Zestawienie w ewidencja-27.1.2-I-okres-2027_ZMIANA 1.xlsm:
+// Ewidencja 1:1 (v9.86) — zgodna z arkuszami Edycja + Zestawienie w ewidencja-27.1.2-I-okres-2027_ZMIANA 1.xlsm:
 // - służba w dziurze daje 17h + 7h = 24h (generuje +24h → do odbioru jako WS), służba 8h (D8/K8/PA8 lub harm=8) daje 8h bez 7h nazajutrz
 // - DEL/SZK liczone 1:1 jak Edycja R211/R216/R442/R663: w godzinach pozostawania w służbie wg harmonogramu (17h/7h/8h), poza harmonogramem 8h w dni robocze
 // - urlopy/L4/opieka/krew wg harmonogramu (17h/7h/8h; 0h w dziurze)
@@ -3735,7 +3735,6 @@ function SluzbaCore() {
 
   // Logowanie
   const [loginRole, setLoginRole] = useState('1');
-  const [loginPhone, setLoginPhone] = useState('');
   const [loginPin, setLoginPin] = useState('');
   const [loginError, setLoginError] = useState('');
 
@@ -4022,11 +4021,6 @@ function SluzbaCore() {
       setLoginError(`Zbyt wiele błędnych prób. Odczekaj ${Math.ceil((lo.until - Date.now()) / 1000)} s.`);
       return;
     }
-    const phoneClean = loginPhone.replace(/[^\d+ ]/g, '').trim();
-    if (phoneClean.length < 6) {
-      setLoginError('Podaj poprawny numer telefonu (min. 6 cyfr).');
-      return;
-    }
     const pinClean = loginPin.trim();
     const isDefaultPin = pinClean === '998';
     const userCustomHash = admin.userPinHashes?.[loginRole];
@@ -4037,18 +4031,18 @@ function SluzbaCore() {
       const nextFails = (lo.fails || 0) + 1;
       const delay = nextFails >= 9 ? 1800000 : nextFails >= 7 ? 300000 : nextFails >= 5 ? 60000 : 0;
       safeStorage.set(LOCKOUT_KEY, JSON.stringify({ fails: nextFails, until: delay ? Date.now() + delay : 0 }));
-      setLoginLog((prev) => [{ ts: new Date().toISOString(), userId: loginRole, phone: phoneClean, ok: false }, ...prev].slice(0, 200));
+      setLoginLog((prev) => [{ ts: new Date().toISOString(), userId: loginRole, ok: false }, ...prev].slice(0, 200));
       setLoginError(delay ? `Blokada logowania na ${Math.round(delay / 1000)} s.` : `Nieprawidłowy PIN (próba ${nextFails}/5).`);
       return;
     }
     safeStorage.remove(LOCKOUT_KEY);
     const needsFirstPinChange = loginRole !== 'admin' && (!admin.pinChangedUsers?.[loginRole] || (!userCustomHash && isDefaultPin));
     const devId = `TEL-${generateSecureCode(4)}`;
-    const newDev = { deviceId: devId, userId: loginRole, phone: phoneClean, sessionVersion: admin.sessionVersion || 1, boundAt: new Date().toISOString(), mustChangePin: needsFirstPinChange };
+    const newDev = { deviceId: devId, userId: loginRole, sessionVersion: admin.sessionVersion || 1, boundAt: new Date().toISOString(), mustChangePin: needsFirstPinChange };
     safeStorage.set(DEVICE_KEY, JSON.stringify(newDev));
     setDevice(newDev);
     setAdmin((p) => ({ ...p, devices: [newDev, ...(p.devices || []).filter((d) => d.deviceId !== devId)] }));
-    setLoginLog((prev) => [{ ts: new Date().toISOString(), userId: loginRole, phone: phoneClean, ok: true }, ...prev].slice(0, 200));
+    setLoginLog((prev) => [{ ts: new Date().toISOString(), userId: loginRole, deviceId: devId, ok: true }, ...prev].slice(0, 200));
     setLoginPin('');
     if (needsFirstPinChange) {
       setForcePinSetup(true);
@@ -4492,7 +4486,7 @@ function SluzbaCore() {
   const exportHistoryCsv = () => {
     const rows = [['Data (Europe/Warsaw)', 'Typ', 'Kto', 'Szczegóły'].map(sanitizeCsvCell).join(';')];
     auditLog.forEach((a) => rows.push([formatIsoTimePL(a.ts), 'AUDYT', a.actor, a.text].map(sanitizeCsvCell).join(';')));
-    loginLog.forEach((l) => rows.push([formatIsoTimePL(l.ts), l.ok ? 'LOGOWANIE_OK' : 'LOGOWANIE_BLAD', l.userId, l.phone].map(sanitizeCsvCell).join(';')));
+    loginLog.forEach((l) => rows.push([formatIsoTimePL(l.ts), l.ok ? 'LOGOWANIE_OK' : 'LOGOWANIE_BLAD', l.userId, l.deviceId || l.phone || ''].map(sanitizeCsvCell).join(';')));
     downloadFile(`\uFEFF${rows.join('\n')}`, `SLUZBA_HISTORIA_${todayKey}.csv`, 'text/csv;charset=utf-8');
     showToast('Pobrano pełną historię (CSV).');
   };
@@ -4519,7 +4513,7 @@ function SluzbaCore() {
         createSnapshot('Auto przed importem JSON');
         setLoginLog(d.loginLog); setAdmin(d.admin);
         addAudit('Przywrócono dane z kopii JSON');
-        showToast('Przywrócono dane z kopii JSON (v9.85)!');
+        showToast('Przywrócono dane z kopii JSON (v9.86)!');
       } catch {
         showToast('Nie udało się odczytać pliku JSON.', 'error');
       }
@@ -4869,11 +4863,6 @@ function SluzbaCore() {
             </label>
 
             <label className="block space-y-1">
-              <span className="font-black text-slate-800">Numer telefonu (zostanie zapamiętany)</span>
-              <input type="tel" value={loginPhone} onChange={(e) => setLoginPhone(e.target.value)} placeholder="np. 600 123 456" className="w-full min-h-[36px] border border-slate-300 rounded-xl px-3 py-2 font-bold" />
-            </label>
-
-            <label className="block space-y-1">
               <span className="font-black text-slate-800">Kod dostępu / PIN</span>
               <input type="password" value={loginPin} onChange={(e) => setLoginPin(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleBindDevice()} placeholder="PIN (domyślnie: 998)" className="w-full min-h-[36px] border border-slate-300 rounded-xl px-3 py-2 font-bold" />
             </label>
@@ -4881,7 +4870,7 @@ function SluzbaCore() {
             {loginError && <div role="alert" className="bg-red-50 border border-red-300 text-red-900 rounded-xl p-2.5 font-bold">{loginError}</div>}
 
             <button type="button" onClick={handleBindDevice} className="w-full min-h-[36px] py-3 rounded-xl bg-[#EA580C] hover:bg-orange-700 text-white font-black text-sm shadow">
-              Zaloguj i przypisz telefon
+              Zaloguj i zapamiętaj urządzenie
             </button>
           </div>
         </div>
@@ -7507,7 +7496,7 @@ function SluzbaCore() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="font-black text-[#0F294A]">Backup danych (pobieranie i wgrywanie) • Migawki ({snapshots.length}/5)</div>
           <div className="text-[11px] font-bold text-slate-600">
-            Wersja: v9.85 • Wpisy: {Object.keys(entries).length} • Zamiany: {swaps.length} • Zdarzenia: {events.length}
+            Wersja: v9.86 • Wpisy: {Object.keys(entries).length} • Zamiany: {swaps.length} • Zdarzenia: {events.length}
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -7594,7 +7583,7 @@ function SluzbaCore() {
           return (
             <div key={dev.deviceId} className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 rounded-xl px-2.5 py-2 border border-slate-200">
               <div>
-                <b>{dev.deviceId}</b> • Konto: {dev.userId} • Tel: {dev.phone}
+                <b>{dev.deviceId}</b> • Konto: {dev.userId}{dev.phone ? ` • Tel: ${dev.phone}` : ''}
                 <div className="text-slate-600">Przypisano: {formatIsoTimePL(dev.boundAt)}</div>
               </div>
               <button
@@ -7617,7 +7606,7 @@ function SluzbaCore() {
         <div className="max-h-48 overflow-y-auto space-y-1">
           {loginLog.slice(0, 20).map((l, idx) => (
             <div key={`${l.ts}-${l.userId}-${idx}`} className="flex justify-between gap-2 bg-slate-50 px-2.5 py-1.5 rounded-lg">
-              <span>{formatIsoTimePL(l.ts)} • {l.userId} ({l.phone})</span>
+              <span>{formatIsoTimePL(l.ts)} • {l.userId}{l.deviceId ? ` (${l.deviceId})` : l.phone ? ` (${l.phone})` : ''}</span>
               <span className={l.ok ? 'text-emerald-800 font-black' : 'text-red-800 font-black'}>{l.ok ? 'OK' : 'BŁĄD'}</span>
             </div>
           ))}

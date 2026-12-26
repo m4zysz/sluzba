@@ -627,6 +627,7 @@ const makeIcon = (paths) =>
     );
   };
 
+const TestIcon = makeIcon(['M5 3h14v18H5z','M8 9l2 2 5-5','M8 16h8']);
 const Flame = makeIcon('M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z');
 const Calendar = makeIcon(['M3 4h18v18H3z', 'M16 2v4', 'M8 2v4', 'M3 10h18']);
 const Clock = makeIcon(['M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z', 'M12 6v6l4 2']);
@@ -8443,6 +8444,7 @@ function SluzbaCore() {
     ...(canSeeHarm ? [{ id: 'harm', label: 'Harm.', icon: Clock }] : []),
     ...(isAdmin ? [
       { id: 'admin', label: 'Administrator', icon: Shield, badge: pendingReqCount + pendingSwapCount },
+      { id: 'testyPSP', label: 'Testy', icon: TestIcon },
       { id: 'wladza', label: 'Władza', icon: Key },
     ] : []),
   ];
@@ -8498,7 +8500,7 @@ function SluzbaCore() {
                 const next = !adminModeActive;
                 setAdminModeActive(next);
                 if (!next) {
-                  if (activeTab === 'admin' || activeTab === 'wladza' || activeTab === 'harm') setActiveTab('grafik');
+                  if (activeTab === 'testyPSP' || activeTab === 'admin' || activeTab === 'wladza' || activeTab === 'harm') setActiveTab('grafik');
                   if (grafikViewMode === 'summary') setGrafikViewMode('sheet');
                 }
                 addAudit(next ? 'Aktywowano tryb administratora (widok pełny)' : 'Deaktywowano tryb administratora (widok czytelny)');
@@ -8550,13 +8552,16 @@ function SluzbaCore() {
         {activeTab === 'zabezp' && renderZabezpTab()}
                 {activeTab === 'harm' && canSeeHarm && renderHarmTab()}
         {activeTab === 'admin' && isAdmin && renderAdminTab()}
+        {isAdmin && <section hidden={activeTab !== 'testyPSP'} style={{display:activeTab==='testyPSP'?'block':'none'}}>
+          <iframe title="Testy wiedzy i wyniki" src="./testy.html" allow="clipboard-write" style={{width:'100%',height:'calc(100dvh - 150px)',minHeight:480,border:0,borderRadius:16,background:'#f4f7fb'}} />
+        </section>}
         {activeTab === 'wladza' && isAdmin && renderWladzaTab()}
         <footer className="mt-4 pt-2 text-center text-[11px] font-semibold text-slate-500 print:hidden">
           © SŁUŻBA! PSP • Napisano przez Tomasz Mażysz
         </footer>
       </main>
 
-      <nav aria-label="Nawigacja główna" className="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-300 px-1 pt-1 pb-[calc(0.3rem+env(safe-area-inset-bottom))] flex justify-around shadow-lg print:hidden">
+      <nav aria-label="Nawigacja główna" style={{overflowX:"auto",justifyContent:"safe space-around"}} className="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-300 px-1 pt-1 pb-[calc(0.3rem+env(safe-area-inset-bottom))] flex justify-around shadow-lg print:hidden">
         {navItems.map((it) => {
           const IconComp = it.icon;
           const active = activeTab === it.id;
@@ -8566,10 +8571,10 @@ function SluzbaCore() {
               type="button"
               onClick={() => setActiveTab(it.id)}
               aria-current={active ? 'page' : undefined}
-              className={`relative min-w-[44px] min-h-[38px] flex flex-col items-center justify-center gap-0 px-2 py-0.5 rounded-xl text-[11px] font-black ${active ? 'text-[#C2410C] bg-orange-50' : 'text-slate-700'}`}
+              className={`relative shrink-0 min-w-[44px] min-h-[38px] flex flex-col items-center justify-center gap-0 px-2 py-0.5 rounded-xl text-[11px] font-black ${active ? 'text-[#C2410C] bg-orange-50' : 'text-slate-700'}`}
             >
               <IconComp className="w-4 h-4" />
-              <span>{it.label}</span>
+              <span>{it.id==='admin'?<><span className="sm:hidden">Admin</span><span className="hidden sm:inline">{it.label}</span></>:it.label}</span>
               {it.badge > 0 && <span className="absolute -top-0.5 right-0 bg-red-700 text-white text-xs px-1.5 rounded-full">{it.badge}</span>}
             </button>
           );

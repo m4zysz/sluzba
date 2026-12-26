@@ -144,6 +144,10 @@ dialog:has(.results){width:min(96%,760px)}
 .results .score{font-size:14px}.results .score small,.results .score p{font-size:12px}
 .results .score button{min-height:40px}
 }
+#room{background:#edf8f4;border-radius:14px;padding:14px;margin:12px 0}
+#room .primary{margin:10px 0}#roster{max-height:210px;overflow:auto}#roster .line{padding:9px 0;border-top:1px solid #cae5da}#roster b{overflow-wrap:anywhere}#roster span{white-space:nowrap}
+#roomMsg{margin-bottom:8px}#countdown{color:#06795f}
+@media(min-width:840px){dialog:has(#room){width:min(94%,960px)}#modal:has(#room){display:grid;grid-template-columns:1fr 1fr;column-gap:24px}#modal:has(#room)>h2,#modal:has(#room)>p{grid-column:1/-1}#room{grid-column:2;grid-row:3/8;margin:0}#roster{max-height:345px}}
 </style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 
@@ -1419,7 +1423,149 @@ let service;
 function client(){
  return service??=window.supabase.createClient('https://vcaemtwxwhiaxzwuwtcm.supabase.co','sb_publishable_ffNRk20jM6VHwlNzLLHQhw_nXwxKDUs',{auth:{storageKey:'sluzba-testy-v1',persistSession:false,autoRefreshToken:true,detectSessionInUrl:false}});
 }
+const owners={'1':'Paweł Chmielewski','2':'Adam Kaczmarczyk','3':'Tomasz Mażysz','6':'Dominik Pawluk'};
+const deviceKey='sluzba_psp_zm1_device_v8',authKey='quiz.bound.v2';
+function profile(){
+ try{
+  if(parent===window||parent.location.origin!==location.origin)return null;
+  const d=JSON.parse(localStorage.getItem(deviceKey));
+  if(!d?.mustChangePin&&Object.hasOwn(owners,d?.userId)&&d.boundAt)return d;
+ }catch{}
+ return null;
+}
+const current=profile(),staff=String(current?.userId||'');
+let credential=null;
+function remember(token){
+ credential=token;
+ localStorage.setItem(authKey,JSON.stringify({staff,token,bound:current.boundAt}));
+}
+function checkDevice(){
+ if(current&&(profile()?.boundAt!==current.boundAt||String(profile()?.userId)!==staff)){
+  credential=null;location.reload();throw Error('Profil został zmieniony.');
+ }
+}
+window.addEventListener('storage',e=>{if(e.key===deviceKey)checkDevice();if(current&&e.key===authKey)location.reload()});
+async function autoAccess(){
+ if(!current)return false;
+ let item;
+ try{item=JSON.parse(localStorage.getItem(authKey))}catch{}
+ if(item?.staff===staff&&item.bound===current.boundAt){
+  credential=item.token;
+  try{init(await api({action:'base'}));return true}
+  catch(e){
+   credential=null;
+   if(e.message!=='Urządzenie wymaga aktywacji.')throw e;
+   localStorage.removeItem(authKey);
+  }
+ }
+ if(staff==='3')return false;
+ page(`<span class="pill">Pierwsze uruchomienie</span><h1>${owners[staff]}</h1><p>Poproś Tomasza Mażysza o jednorazowy kod do Testów. Aktywuj tylko swoje urządzenie. Kolejne wejścia z tego profilu nie wymagają hasła przez 90 dni.</p>
+ <form><label>Kod aktywacyjny<input class="full" id="activation" required autocomplete="off" placeholder="16 znaków"></label><button class="primary">Aktywuj urządzenie</button><p id="failure" role="alert"></p></form>`);
+ $('form').onsubmit=async e=>{
+  e.preventDefault();const btn=$('form button');btn.disabled=true;
+  try{
+   const r=await api({action:'activate',staff,code:$('#activation').value.replace(/[\s-]/g,'')});
+   remember(r.token);init(await api({action:'base'}));
+  }catch(err){$('#failure').textContent=err.message;btn.disabled=false}
+ };
+ return true;
+}
+function accessPanel(){
+ show(`<h2>Dostęp do Testów</h2><p>Wybierz osobę i przekaż jej kod prywatnie. Kod działa raz, przez 15 minut. Nowy kod zastępuje poprzedni.</p>
+ <select id="person" class="full">${['6','1','2'].map(k=>'<option value="'+k+'">'+owners[k]+'</option>').join('')}</select>
+ <button class="primary" id="issueCode">Wygeneruj kod</button><div id="codeStatus" role="status"></div>
+ <button id="withdraw" class="full danger">Odłącz urządzenia tej osoby</button>`);
+ const box=$('#codeStatus'),person=$('#person'),issue=$('#issueCode'),revoke=$('#withdraw');
+ person.onchange=()=>box.replaceChildren();
+ async function run(action){
+  const target=person.value;
+  if(action==='revoke'&&!confirm('Odłączyć wszystkie urządzenia i unieważnić kod dla osoby: '+owners[target]+'?'))return;
+  issue.disabled=revoke.disabled=person.disabled=true;box.replaceChildren();
+  try{
+   const r=await api({action,target});
+   if(!r.code){box.textContent='Urządzenia odłączone.';return}
+   box.innerHTML='<input aria-label="Kod jednorazowy" class="full" readonly><button>Kopiuj kod</button>';
+   const field=box.querySelector('input');field.value=r.code;
+   box.querySelector('button').onclick=async e=>{const btn=e.currentTarget;try{await navigator.clipboard.writeText(field.value);btn.textContent='Skopiowano'}catch{field.select()}};
+  }catch(e){box.textContent=e.message}
+  finally{issue.disabled=revoke.disabled=person.disabled=false}
+ }
+ issue.onclick=()=>run('issue');revoke.onclick=()=>run('revoke');
+}
+function openRoom(id){
+ const qr=$('#qr');
+ qr.insertAdjacentHTML('beforebegin','<section id="room"><div class="line"><h3>Poczekalnia</h3><span class="pill" id="readyCount">Łączenie…</span></div><button id="go" class="primary" disabled>Start dla wszystkich</button><p id="roomMsg" role="status"></p><div id="roster"></div></section>');
+ const box=$('#room'),count=$('#readyCount'),go=$('#go'),msg=$('#roomMsg'),roster=$('#roster');
+ const alive=()=>dialog.open&&box.isConnected;
+ let timer,busy=false;
+ async function sync(start=false){
+  if(!alive()||busy)return;
+  clearTimeout(timer);busy=true;
+  if(start){go.disabled=true;go.textContent='Uruchamianie…'}
+  try{
+   const r=await api({action:start?'go':'room',id});
+   if(!alive())return;
+   if(r.started){
+    const s=sessions.find(x=>x.id===id);if(s){s.started=true;s.opened=false}
+    watch(id);historyView();return;
+   }
+   count.textContent='Gotowi: '+r.people.length;
+   roster.innerHTML=r.people.map(x=>'<div class="line"><b>'+escapeHTML(x.name)+'</b><span>'+escapeHTML(x.car)+'</span></div>').join('');
+   msg.textContent=r.opened?'Start zamknie zapisy. Wszyscy rozpoczną po 6 sekundach.':'Zapisy wstrzymane. Wznów je w widoku wyników.';
+   go.textContent='Start dla wszystkich ('+r.people.length+')';
+   go.disabled=!r.opened||!r.people.length;
+  }catch(e){msg.textContent=e.message+' Ponawiam połączenie…';go.disabled=true;count.textContent='Brak aktualizacji'}
+  finally{busy=false;if(alive())timer=setTimeout(sync,2000)}
+ }
+ go.onclick=()=>sync(true);sync();
+}
+const waitKey=id=>'waiting:'+id;
+function saveWait(id,data){
+ try{if(data)sessionStorage.setItem(waitKey(id),JSON.stringify(data));else sessionStorage.removeItem(waitKey(id))}catch{}
+}
+function waitRoom(id,ticket,nick,car){
+ saveWait(id,{ticket,nick,car});
+ page(`<span class="pill">Poczekalnia · ${escapeHTML(car)}</span><h1>${escapeHTML(nick)}</h1><h2 id="countdown">Gotowy do testu</h2><p id="waitingText" role="status">Czekamy na start. Pozostaw tę kartę otwartą.</p><button class="full" id="leave">Opuść poczekalnię</button>`);
+ const title=$('#countdown'),msg=$('#waitingText'),leave=$('#leave');
+ let timer,tick,busy=false,leaving=false;
+ async function sync(){
+  if(!title.isConnected||busy)return;
+  clearTimeout(timer);busy=true;
+  const sent=performance.now();
+  try{
+   const r=await api({action:leaving?'leave':'pulse',id,ticket});
+   if(!title.isConnected)return;
+   if(r.left||r.inactive){
+    saveWait(id,null);location.reload();return;
+   }
+   if(r.finished){saveWait(id,null);page('<h2>Wynik został już zapisany.</h2>');return}
+   const lag=Math.min(1000,(performance.now()-sent)/2);
+   if(r.attempt){
+    clearInterval(tick);
+    exam({...r,id,elapsed:r.elapsed+lag},r.nick,false);return;
+   }
+   if(r.delay!=null){
+    leave.hidden=true;leave.style.display='none';
+    msg.textContent='Za chwilę rozpocznie się test.';
+    const until=performance.now()+Math.max(0,r.delay-lag);
+    const paint=()=>{const n=Math.ceil((until-performance.now())/1000);title.textContent=n>0?'Start za '+n+' s':'Pobieranie pytań…'};
+    clearInterval(tick);paint();tick=setInterval(paint,100);
+    timer=setTimeout(sync,Math.max(50,r.delay-lag+20));return;
+   }
+   msg.textContent='Czekamy na start. Pozostaw tę kartę otwartą.';
+   timer=setTimeout(sync,leaving?1:2500);
+  }catch(e){msg.textContent='Brak połączenia. Ponawiam…';timer=setTimeout(sync,1500)}
+  finally{busy=false}
+ }
+ leave.onclick=()=>{leaving=true;leave.disabled=true;sync()};
+ sync();
+}
+
 async function api(body){
+ if(credential){
+  checkDevice();
+  body={...body,device:credential,staff};
+ }
  const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),30000);
  try{
   const {data,error}=await client().rpc('sluzba_testy_v1',{p:body}).abortSignal(ctrl.signal);
@@ -1433,6 +1579,7 @@ function shareSession(id){
  share(link.href);
  modal.insertAdjacentHTML('beforeend','<button id="watch" class="full">Obserwuj wyniki</button>');
  $('#watch').onclick=()=>watch(id);
+ if(sessions.find(x=>x.id===id)?.lobby!==false)openRoom(id);
 }
 async function createSession(cfg){
  const name=$('#sessionName').value.trim();
@@ -1453,6 +1600,9 @@ async function joinSession(id){
   page('<h2>Oczekujący wynik</h2><div id="delivery" role="status"></div>');
   return dispatchScore(saved);
  }
+ let waiting;
+ try{waiting=JSON.parse(sessionStorage.getItem(waitKey(id)))}catch{}
+ if(waiting?.ticket)return waitRoom(id,waiting.ticket,waiting.nick,waiting.car);
  const cfg=await api({action:'join',id});
  startScreen({...cfg,id});
 }
@@ -1468,7 +1618,7 @@ function dispatchScore(body){
   try{
    const data=await api(body);
    check(data.removed||data.saved&&data.attempt===body.attempt,'Brak potwierdzenia zapisu.');
-   done=true;
+   done=true;saveWait(body.id,null);
    window.removeEventListener('online',retry);
    try{if(JSON.parse(localStorage.getItem(key))?.attempt===body.attempt)localStorage.removeItem(key)}catch{}
    area.innerHTML=data.removed?'<p>Wynik został usunięty przez prowadzącego.</p>':'<p class="good">✓ Wynik zapisany u prowadzącego.</p>';
@@ -1492,15 +1642,15 @@ async function historyView(){
  const version=++historyVersion; if(!area.children.length)area.textContent='Pobieranie historii…';
  try{
   const data=await api({action:'list'}); if(version!==historyVersion||!area.isConnected)return; sessions=data;
-  area.innerHTML=sessions.map(s=>`<button class="tile"><span class="line"><small>${stamp(s.date)}</small><span class="state ${s.opened?'live':''}">${s.opened?'Aktywny':'Zamknięty'}</span></span><b>${escapeHTML(s.name)}</b><span>${countText(s.total)} · Wyniki: ${s.count}${s.trash?' · Kosz: '+s.trash:''}</span><em>Otwórz wyniki →</em></button>`).join('')||'<p class="empty">Po wygenerowaniu QR pojawi się tu pierwszy test.</p>';
+  area.innerHTML=sessions.map(s=>`<button class="tile"><span class="line"><small>${stamp(s.date)}</small><span class="state ${s.opened?'live':''}">${s.started?'Po starcie':s.opened?(s.lobby?'Poczekalnia':'Aktywny'):'Zamknięty'}</span></span><b>${escapeHTML(s.name)}</b><span>${countText(s.total)} · Wyniki: ${s.count}${s.trash?' · Kosz: '+s.trash:''}</span><em>Otwórz wyniki →</em></button>`).join('')||'<p class="empty">Po wygenerowaniu QR pojawi się tu pierwszy test.</p>';
   area.querySelectorAll('.tile').forEach((el,i)=>el.onclick=()=>watch(sessions[i].id));
  }catch(e){if(version===historyVersion)area.textContent=e.message}
 }
 function watch(id,bin=false){
  const s=sessions.find(x=>x.id===id);
  show(`<section class="results"><h2>${escapeHTML(s?.name||'Wyniki testu')}</h2>
- <small>${s?stamp(s.date):''} · ${s?.opened===false?'Zapisy zamknięte':'Zapisy otwarte'}</small>
- <div class="line controls"><button id="again" ${s?.opened===false?'disabled':''}>Kod QR</button>
+ <small>${s?stamp(s.date):''} · ${s?.started?'Test uruchomiony':s?.opened===false?'Zapisy zamknięte':'Zapisy otwarte'}</small>
+ <div class="line controls"><button id="again" ${s?.opened===false?'disabled':''}>${s?.lobby?'Poczekalnia i QR':'Kod QR'}</button>
  <button id="stop">${s?.opened===false?'Wznów zapisy':'Zamknij zapisy'}</button>
  <button id="refresh">Odśwież</button></div>
  <div class="views"><button id="active" aria-pressed="${!bin}">Wyniki</button><button id="bin" aria-pressed="${bin}">Kosz</button></div>
@@ -1519,6 +1669,7 @@ function watch(id,bin=false){
   bulk.disabled=download.disabled=value||!fresh||!rows.length;
   stop.disabled=reload.disabled=value;
  }
+ if(s?.started){stop.style.display='none';$('#again').style.display='none'}
  const alive=()=>dialog.open&&target.isConnected;
  const schedule=()=>{clearTimeout(timer);if(alive())timer=setTimeout(refresh,15000)};
  const fold=v=>normalized(v).replaceAll('ł','l').normalize('NFD').replace(/\p{M}/gu,'');
@@ -1672,8 +1823,9 @@ function parse(src,file){
 async function load(){
  check(window.supabase,'Nie udało się pobrać biblioteki Supabase. Sprawdź połączenie.');
  if(params.has('session'))return joinSession(params.get('session'));
- $('#role').textContent='Testy • Administrator';
- page(`<div class="eyebrow" style="color:#b34816">SŁUŻBA! / TESTY</div><h1>Panel prowadzącego</h1><p>Zaloguj się kontem prowadzącego z Supabase. Uczestnicy wchodzą bez logowania przez kod QR.</p><form>
+ if(await autoAccess())return;
+ $('#role').textContent='Testy • Prowadzący';
+ page(`<div class="eyebrow" style="color:#b34816">SŁUŻBA! / TESTY</div><h1>Panel prowadzącego</h1><p>${current?'Potwierdź dostęp na swoim urządzeniu. Kolejne wejścia z tego profilu przez 90 dni nie wymagają ponownego logowania.':'Zaloguj się kontem prowadzącego. Aby zapamiętać urządzenie, otwórz Testy ze swojego profilu w aplikacji SŁUŻBA!.'}</p><form>
  <label class="field" for="email">E-mail prowadzącego</label><input id="email" type="email" required class="full" autocomplete="username">
  <label class="field" for="password">Hasło do testów</label><input id="password" class="full" required type="password" autocomplete="current-password">
  <button class="primary">Zaloguj się</button><p class="note" role="alert" id="failure"></p></form>`);
@@ -1682,6 +1834,7 @@ async function load(){
   try{
    const {error}=await client().auth.signInWithPassword({email:$('#email').value.trim(),password:$('#password').value});
    if(error)throw Error('Logowanie nie powiodło się. Sprawdź konto prowadzącego i połączenie.');
+   if(current){const r=await api({action:'activate',staff});remember(r.token)}
    const data=await api({action:'base'},true);
    if(!data.empty)return init(data);
    page('<h2>Pierwsze uruchomienie</h2><p>Wybierz plik baza.json z folderu Prywatne. Zapiszę go w bazie Supabase dla prowadzących.</p><input class="full" id="bankFile" type="file" accept=".json"><button class="primary" id="seed">Zapisz bazę pytań</button><p id="issue" role="alert"></p>');
@@ -1725,8 +1878,9 @@ function panel(){
  $('#role').innerHTML=icon('user')+'Panel prowadzącego';
  view.innerHTML=`<section class="hero"><div class="eyebrow">PANEL PROWADZĄCEGO</div><h1>Konfigurator testu</h1><p>Jeden kod QR dla czterech grup. Każdy otrzyma własny zestaw.</p></section>
  <section class="card admin"><label>Nazwa sesji<input id="sessionName" maxlength="100" value="Zmiana 1 • ${new Date().toLocaleDateString('pl-PL')}"></label>
- <button id="logout">Wyloguj z testów</button>
+ <button id="logout">${credential?'Odłącz Testy':'Wyloguj z testów'}</button>
  <button id="history">Odśwież wyniki</button></section>
+ ${(!current||staff==='3')?'<button id="access" class="full">Dostęp prowadzących · kody aktywacyjne</button>':''}
  ${vehicles()}<section class="card past"><div class="line"><h2>Historia testów</h2><small>Od najnowszego</small></div><div id="archive"></div></section><div class="columns"><section class="card">
  <div class="line"><h2>Dodatkowe działy</h2><button id="upload">${icon('upload')}Wgraj pliki</button></div>
  <input id="files" type="file" accept=".json,.csv" multiple hidden>
@@ -1745,7 +1899,13 @@ function panel(){
  if(sessionTitle)$('#sessionName').value=sessionTitle;
  if(minutes){$('#limited').checked=true;$('#minutes').disabled=false;$('#minutes').value=minutes;$('#limitText').textContent='Włączony'}
  $('[value="'+modeChoice+'"]').checked=true;
- $('#logout').onclick=async()=>{try{await client().auth.signOut({scope:'local'})}finally{location.reload()}};
+ if($('#access'))$('#access').onclick=accessPanel;
+ $('#logout').onclick=async()=>{try{
+  if(credential){
+   if(!confirm('Odłączyć Testy na tym urządzeniu? Kolejne wejście będzie wymagało aktywacji.'))return;
+   await api({action:'forget'});localStorage.removeItem(authKey);credential=null
+  }
+  await client().auth.signOut({scope:'local'});location.reload()}catch(e){alert(e.message)}};
  $('#history').onclick=()=>{historyView();$('#archive').scrollIntoView({behavior:'smooth'})};
  historyView();
  $('#limited').onchange=e=>{
@@ -1865,7 +2025,7 @@ function startScreen(cfg,preview=false){
  <fieldset><legend>Na którym samochodzie jeździsz?</legend><div class="vehicle-options">
  ${numbers.map((num,i)=>`<label class="choice"><input type="radio" name="vehicle" value="${num}" required><span><b>${num}</b><small>${escapeHTML(cfg.cars[i].name)}</small></span></label>`).join('')}</div></fieldset>
  <p class="note">${preview?'Podgląd bez wysyłania wyników.':'Prowadzący zobaczy Twoje imię, nazwisko, samochód, punkty i czas.'}</p>
- <button class="primary full">Rozpocznij test</button><p id="error" role="alert"></p></form>${preview?'<button id="back" class="full">Wróć do konfiguratora</button>':''}`);
+ <button class="primary full">${cfg.lobby?'Gotowy do testu':'Rozpocznij test'}</button><p id="error" role="alert"></p></form>${preview?'<button id="back" class="full">Wróć do konfiguratora</button>':''}`);
  if(preview)$('#back').onclick=panel;
  $('form').onsubmit=async e=>{
   e.preventDefault();
@@ -1873,6 +2033,12 @@ function startScreen(cfg,preview=false){
   const btn=$('form button');btn.disabled=true;
   try{
    check([first,last].every(v=>/\p{L}/u.test(v)),'Wpisz imię i nazwisko.');
+   if(cfg.lobby&&!preview){
+    const ticket=crypto.randomUUID();
+    const r=await api({action:'ready',id:cfg.id,ticket,first,last,car});
+    check(r.waiting,'Test już wystartował.');
+    return waitRoom(cfg.id,ticket,first+' '+last,car);
+   }
    const attempt=preview?{groups:[[cfg.cars[numbers.indexOf(car)],15],...cfg.groups]}:await api({action:'start',id:cfg.id,first,last,car});
    exam({...cfg,...attempt,car},first+' '+last,preview);
   }catch(err){$('#error').textContent=err.message;btn.disabled=false}
@@ -1893,7 +2059,13 @@ function exam(cfg,nick,preview){
   ...r,group,index:b.items.indexOf(r),section:b.name,order:r.fixed?r.answers.map((_,j)=>j):shuffle(r.answers.map((_,j)=>j)),pick:null
  }))));
  let i=0,ended=false,timer;
- const start=Date.now(),deadline=cfg.time?start+cfg.time*60000:Infinity;
+ const saveKey='answers:'+cfg.attempt;
+ if(cfg.attempt)try{
+  const saved=JSON.parse(sessionStorage.getItem(saveKey));
+  if(saved)for(const q of questions)q.pick=saved[q.group+':'+q.index]??null;
+  if(saved)i=Math.max(0,questions.findIndex(q=>q.pick===null));
+ }catch{}
+ const start=Date.now()-(cfg.elapsed||0),deadline=cfg.time?start+cfg.time*60000:Infinity;
  // Obliczanie z czasu końcowego uwzględnia uśpienie karty telefonu.
  function tick(){
   if(ended)return false;
@@ -1913,7 +2085,9 @@ function exam(cfg,nick,preview){
   if(!tick())return;
   document.querySelectorAll('.answer').forEach((btn,j)=>btn.onclick=()=>{
    if(!tick()||reveal)return;
-   q.pick=q.order[j];render();
+   q.pick=q.order[j];
+   if(cfg.attempt)try{sessionStorage.setItem(saveKey,JSON.stringify(Object.fromEntries(questions.map(x=>[x.group+':'+x.index,x.pick]))))}catch{}
+   render();
   });
   $('#next').onclick=()=>{if(tick()){i++;if(i===questions.length)finish(false);else render()}};
  }
@@ -1935,10 +2109,10 @@ function exam(cfg,nick,preview){
     ${q.order.map((k,n)=>`<div class="${q.correct===k?'good':q.pick===k?'bad':'muted'}">${'ABCDE'[n]}. ${escapeHTML(q.answers[k])} ${k===q.correct?'✓ Poprawna':''} ${q.pick===k?'• Twój wybór':''}</div>`).join('')}
     ${q.pick===null?'<p class="bad">Brak odpowiedzi</p>':''}<p>${escapeHTML(q.explanation)}</p></article><hr>`).join('')}`);
   if(preview)$('#back').onclick=panel;
-  else dispatchScore({action:'submit',id:cfg.id,sec,attempt:cfg.attempt,picks:questions.map(q=>[q.group,q.index,q.pick])});
+  else {try{sessionStorage.removeItem(saveKey)}catch{} dispatchScore({action:'submit',id:cfg.id,sec,attempt:cfg.attempt,picks:questions.map(q=>[q.group,q.index,q.pick])});}
  }
  render();
- if(cfg.time){timer=setInterval(tick,250);document.addEventListener('visibilitychange',tick)}
+ if(cfg.time&&!ended){timer=setInterval(tick,250);document.addEventListener('visibilitychange',tick)}
 }
 load().catch(e=>page('<h2>Nie udało się otworzyć testu</h2><p class="bad">'+escapeHTML(e.message)+'</p><p>Sprawdź połączenie lub poproś o aktualny link.</p>'));
 

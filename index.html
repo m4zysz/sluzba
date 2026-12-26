@@ -4292,6 +4292,9 @@ function SluzbaCore() {
   }, [fullGrafikMode, computeFullGrafikZoom]);
   const activeStaff = useMemo(() => crew.find((c) => c.id === device?.userId) || crew[0] || INITIAL_CREW[0], [crew, device]);
   const userPerms = admin.delegatedPerms?.[device?.userId] || {};
+  const [testProfile,setTestProfile] = useState(null);
+  useEffect(()=>{if(activeTab==='testyPSP' && device?.boundAt)setTestProfile(device.boundAt);},[activeTab,device?.boundAt]);
+  const canUseTests = ['1','2','3','6'].includes(String(device?.userId)) && !device?.mustChangePin;
   const canEditGrafik = isAdmin || Boolean(userPerms.editGrafik);
   const canSeeHarm = isAdmin || Boolean(userPerms.viewHarm);
   const canPostAnnounce = isAdmin || Boolean(userPerms.postAnnounce);
@@ -4389,6 +4392,7 @@ function SluzbaCore() {
   };
 
   const handleUnbindDevice = () => {
+    safeStorage.remove('quiz.bound.v2');
     safeStorage.remove(DEVICE_KEY);
     setDevice(null);
     setAdminModeActive(false);
@@ -8441,10 +8445,10 @@ function SluzbaCore() {
     { id: 'grafik', label: 'Grafik', icon: Calendar },
     { id: 'urlopy', label: 'Urlopy', icon: Sun },
     { id: 'zabezp', label: 'Zabezp.', icon: Bell },
+    ...(canUseTests ? [{ id: 'testyPSP', label: 'Testy', icon: TestIcon }] : []),
     ...(canSeeHarm ? [{ id: 'harm', label: 'Harm.', icon: Clock }] : []),
     ...(isAdmin ? [
       { id: 'admin', label: 'Administrator', icon: Shield, badge: pendingReqCount + pendingSwapCount },
-      { id: 'testyPSP', label: 'Testy', icon: TestIcon },
       { id: 'wladza', label: 'Władza', icon: Key },
     ] : []),
   ];
@@ -8500,7 +8504,7 @@ function SluzbaCore() {
                 const next = !adminModeActive;
                 setAdminModeActive(next);
                 if (!next) {
-                  if (activeTab === 'testyPSP' || activeTab === 'admin' || activeTab === 'wladza' || activeTab === 'harm') setActiveTab('grafik');
+                  if (activeTab === 'admin' || activeTab === 'wladza' || activeTab === 'harm') setActiveTab('grafik');
                   if (grafikViewMode === 'summary') setGrafikViewMode('sheet');
                 }
                 addAudit(next ? 'Aktywowano tryb administratora (widok pełny)' : 'Deaktywowano tryb administratora (widok czytelny)');
@@ -8552,8 +8556,8 @@ function SluzbaCore() {
         {activeTab === 'zabezp' && renderZabezpTab()}
                 {activeTab === 'harm' && canSeeHarm && renderHarmTab()}
         {activeTab === 'admin' && isAdmin && renderAdminTab()}
-        {isAdmin && <section hidden={activeTab !== 'testyPSP'} style={{display:activeTab==='testyPSP'?'block':'none'}}>
-          <iframe title="Testy wiedzy i wyniki" src="./testy.html" allow="clipboard-write" style={{width:'100%',height:'calc(100dvh - 150px)',minHeight:480,border:0,borderRadius:16,background:'#f4f7fb'}} />
+        {canUseTests && (activeTab==='testyPSP'||(testProfile && testProfile===device?.boundAt)) && <section hidden={activeTab !== 'testyPSP'} style={{display:activeTab==='testyPSP'?'block':'none'}}>
+          <iframe title="Testy wiedzy i wyniki" key={device.boundAt} src="./testy.html?v=lobby1" allow="clipboard-write" style={{width:'100%',height:'calc(100dvh - 150px)',minHeight:480,border:0,borderRadius:16,background:'#f4f7fb'}} />
         </section>}
         {activeTab === 'wladza' && isAdmin && renderWladzaTab()}
         <footer className="mt-4 pt-2 text-center text-[11px] font-semibold text-slate-500 print:hidden">

@@ -121,6 +121,29 @@ dialog:not([open]){display:none}
 .empty{padding:10px 0}.fleet select{max-width:100%}.choice:has(:checked),.selected{border-color:#d25c20;background:#fff7ef;color:#84330b}
 @media(min-width:941px){.hero{background-size:35% auto}}
 @media(max-width:620px){.hero{background-size:47% auto;padding:18px}.hero h1{font-size:25px}.hero p{max-width:58%}.controls button{font-size:12px}.past .line small{font-size:11px}}
+dialog:has(.results){width:min(96%,760px)}
+.results .views,.results .filters,#metrics,.results .score{display:grid;gap:10px;margin:14px 0}
+.results .views{grid-template-columns:1fr 1fr;background:#edf3f2;padding:4px;border-radius:12px}
+.views button{border:0;background:transparent}
+.views [aria-pressed=true]{background:white;color:#06765d;box-shadow:0 1px 5px #15373122}
+.results .filters{grid-template-columns:1.4fr 1fr 1.1fr}
+#metrics{grid-template-columns:repeat(3,1fr)}
+#metrics div{background:#edf8f4;border-radius:12px;padding:12px}
+#metrics strong{display:block;color:#065d4a;font-size:21px}
+.results .score{grid-template-columns:minmax(0,1fr) auto;margin:0;align-items:center}
+.results .score button{padding:7px 12px;margin-top:5px}
+.results .danger{color:#ab3028;border-color:#efcbc9}
+.results .danger:hover{background:#fff2ef}
+#status{margin-top:12px;font-size:13px}
+#notice:not(:empty){padding:10px;background:#fff5e9;color:#773a13;border-radius:9px;margin:8px 0}
+@media(max-width:620px){
+.results .filters{grid-template-columns:1fr 1fr}
+#findScore{grid-column:1/-1;font-size:16px}
+.results .filters select{font-size:13px;padding:10px 4px}
+#metrics div{padding:8px}#metrics small{font-size:11px}#metrics strong{font-size:17px}
+.results .score{font-size:14px}.results .score small,.results .score p{font-size:12px}
+.results .score button{min-height:40px}
+}
 </style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 
@@ -1444,12 +1467,17 @@ function dispatchScore(body){
   area.innerHTML='<p class="info">Wysyłanie wyniku do prowadzącego…</p>';
   try{
    const data=await api(body);
-   check(data.saved&&data.attempt===body.attempt,'Brak potwierdzenia zapisu.');
+   check(data.removed||data.saved&&data.attempt===body.attempt,'Brak potwierdzenia zapisu.');
    done=true;
    window.removeEventListener('online',retry);
    try{if(JSON.parse(localStorage.getItem(key))?.attempt===body.attempt)localStorage.removeItem(key)}catch{}
-   area.innerHTML='<p class="good">✓ Wynik zapisany u prowadzącego.</p>';
+   area.innerHTML=data.removed?'<p>Wynik został usunięty przez prowadzącego.</p>':'<p class="good">✓ Wynik zapisany u prowadzącego.</p>';
   }catch(e){
+   if(e.message==='Nie znaleziono próby.'){
+    done=true;window.removeEventListener('online',retry);
+    try{if(JSON.parse(localStorage.getItem(key))?.attempt===body.attempt)localStorage.removeItem(key)}catch{}
+    area.textContent='Ta próba już nie istnieje. Skontaktuj się z prowadzącym.';return;
+   }
    area.innerHTML=`<p class="bad">Nie potwierdzono wysłania. ${escapeHTML(e.message)} ${stored?'Wynik czeka na tym urządzeniu.':'Pozostaw tę kartę otwartą.'} Ponowię za 15 sekund.</p><button>Ponów teraz</button>`;
    area.querySelector('button').onclick=retry;
    timer=setTimeout(retry,15000);
@@ -1458,49 +1486,104 @@ function dispatchScore(body){
  window.addEventListener('online',retry);retry();
 }
 const stamp=ms=>new Date(ms).toLocaleString('pl-PL',{timeZone:'Europe/Warsaw'});
-let sessions=[];
+let sessions=[],historyVersion=0;
 async function historyView(){
  const area=$('#archive');if(!area)return;
- area.innerHTML='<p>Pobieranie historii…</p>';
+ const version=++historyVersion; if(!area.children.length)area.textContent='Pobieranie historii…';
  try{
-  sessions=await api({action:'list'},true);
-  area.innerHTML=sessions.map(s=>`<button class="tile"><span class="line"><small>${stamp(s.date)}</small><span class="state ${s.opened?'live':''}">${s.opened?'Aktywny':'Zamknięty'}</span></span><b>${escapeHTML(s.name)}</b><span>${countText(s.total)} · Wyniki: ${s.count}</span><em>Otwórz wyniki →</em></button>`).join('')||'<p class="empty">Po wygenerowaniu QR pojawi się tu pierwszy test.</p>';
+  const data=await api({action:'list'}); if(version!==historyVersion||!area.isConnected)return; sessions=data;
+  area.innerHTML=sessions.map(s=>`<button class="tile"><span class="line"><small>${stamp(s.date)}</small><span class="state ${s.opened?'live':''}">${s.opened?'Aktywny':'Zamknięty'}</span></span><b>${escapeHTML(s.name)}</b><span>${countText(s.total)} · Wyniki: ${s.count}${s.trash?' · Kosz: '+s.trash:''}</span><em>Otwórz wyniki →</em></button>`).join('')||'<p class="empty">Po wygenerowaniu QR pojawi się tu pierwszy test.</p>';
   area.querySelectorAll('.tile').forEach((el,i)=>el.onclick=()=>watch(sessions[i].id));
- }catch(e){area.textContent=e.message}
+ }catch(e){if(version===historyVersion)area.textContent=e.message}
 }
-function watch(id){
+function watch(id,bin=false){
  const s=sessions.find(x=>x.id===id);
- show(`<h2>${escapeHTML(s?.name||'Wyniki testu')}</h2><p>${s?stamp(s.date):''}</p>
- <div class="line controls"><button id="again" ${s?.opened===false?'disabled':''}>Kod QR</button><button id="csv">Pobierz CSV</button><button id="stop">${s?.opened===false?'Wznów zapisy':'Zamknij zapisy'}</button></div>
- <select class="full" aria-label="Filtr samochodu" id="filter"><option value="">Wszystkie grupy</option>${numbers.map(n=>'<option>'+n+'</option>').join('')}</select><div id="status" class="info">Pobieranie…</div><div id="scores"></div><button class="full" id="sessions">Wróć do historii</button>`);
- $('#again').onclick=()=>shareSession(id);
- $('#sessions').onclick=()=>{dialog.close();historyView()};
- $('#stop').onclick=async()=>{
-  try{
-   $('#stop').disabled=true;
-   await api({action:'toggle',id,opened:s?.opened===false},true);
-   await historyView();watch(id);
-  }catch(e){$('#status').textContent=e.message;$('#stop').disabled=false}
- };
- const target=$('#scores'),status=$('#status'),download=$('#csv');
- download.disabled=true;
- async function refresh(){
-  if(!dialog.open||!target.isConnected)return;
-  try{
-   const all=await api({action:'results',id},true);
-   if(!target.isConnected)return;
-   const filter=$('#filter');
-   function paint(){
-   const rows=all.filter(r=>!filter.value||r.car===filter.value);
-   status.textContent='Liczba wyników: '+rows.length+' • Aktualizacja co 15 s • '+new Date().toLocaleTimeString('pl-PL');
-   target.innerHTML=rows.map(r=>`<div class="line score"><div><b>${escapeHTML(r.nick)}</b><p>${escapeHTML(r.car||'—')} • samochód ${r.vehicleScore??'—'}/15</p><p>${stamp(r.date)}</p></div><div>${r.score}/${r.total} · <b>${Math.round(100*r.score/r.total)}%</b><p>Czas: ${duration(r.sec)}</p></div></div>`).join('');
-   download.disabled=!rows.length;download.onclick=()=>exportResults(rows,id);
-   }
-   filter.onchange=paint;paint();
-  }catch(e){status.textContent='Dane nieaktualne. '+e.message}
-  if(dialog.open&&target.isConnected)setTimeout(refresh,15000);
+ show(`<section class="results"><h2>${escapeHTML(s?.name||'Wyniki testu')}</h2>
+ <small>${s?stamp(s.date):''} · ${s?.opened===false?'Zapisy zamknięte':'Zapisy otwarte'}</small>
+ <div class="line controls"><button id="again" ${s?.opened===false?'disabled':''}>Kod QR</button>
+ <button id="stop">${s?.opened===false?'Wznów zapisy':'Zamknij zapisy'}</button>
+ <button id="refresh">Odśwież</button></div>
+ <div class="views"><button id="active" aria-pressed="${!bin}">Wyniki</button><button id="bin" aria-pressed="${bin}">Kosz</button></div>
+ ${bin?'<p>Usunięte wyniki pozostają tutaj do przywrócenia lub trwałego usunięcia. Nie wliczają się do statystyk.</p>':''}
+ <div class="filters"><input type="search" id="findScore" aria-label="Szukaj uczestnika" placeholder="Imię lub nazwisko">
+ <select aria-label="Filtr samochodu" id="filter"><option value="">Wszystkie grupy</option>${numbers.map(n=>'<option>'+n+'</option>').join('')}</select>
+ <select aria-label="Sortowanie" id="sort"><option value="date">Najnowsze</option><option value="score">Najwięcej punktów</option><option value="name">Nazwisko A–Z</option><option value="time">Najkrótszy czas</option></select></div>
+ <div id="metrics"></div><div class="line controls"><button id="csv" disabled>Pobierz CSV</button>
+ <button class="danger" id="bulk" disabled></button></div>
+ <p id="status" role="status">Pobieranie…</p><p id="notice" role="status"></p><div id="scores"></div>
+ <button class="full" id="sessions">Wróć do historii</button></section>`);
+ const target=$('#scores'),status=$('#status'),notice=$('#notice'),download=$('#csv'),bulk=$('#bulk'),reload=$('#refresh'),filter=$('#filter'),search=$('#findScore'),sort=$('#sort'),stop=$('#stop');
+ let all=[],rows=[],busy=false,timer,updated='',fresh=false;
+ function lock(value){
+  target.inert=value;
+  bulk.disabled=download.disabled=value||!fresh||!rows.length;
+  stop.disabled=reload.disabled=value;
  }
- refresh();
+ const alive=()=>dialog.open&&target.isConnected;
+ const schedule=()=>{clearTimeout(timer);if(alive())timer=setTimeout(refresh,15000)};
+ const fold=v=>normalized(v).replaceAll('ł','l').normalize('NFD').replace(/\p{M}/gu,'');
+ $('#again').onclick=()=>shareSession(id);
+ $('#sessions').onclick=()=>dialog.close();
+ $('#active').onclick=()=>watch(id);
+ $('#bin').onclick=()=>watch(id,true);
+ stop.onclick=async()=>{
+  if(busy)return;
+  busy=true;lock(true);clearTimeout(timer);
+  try{
+   const opened=s?.opened===false;
+   await api({action:'toggle',id,opened});
+   if(s)s.opened=opened;
+   if(alive())watch(id,bin);
+  }catch(e){if(alive()){notice.textContent=e.message;busy=false;lock(false);schedule()}}
+ };
+ function paint(){
+  const term=fold(search.value.trim());
+  rows=all.filter(r=>(!filter.value||r.car===filter.value)&&(!term||fold(r.nick+' '+r.last+' '+r.first).includes(term)));
+  const cmp={score:(a,b)=>b.score-a.score,name:(a,b)=>a.last.localeCompare(b.last,'pl')||a.first.localeCompare(b.first,'pl'),time:(a,b)=>a.sec-b.sec};
+  if(cmp[sort.value])rows.sort(cmp[sort.value]);
+  const avg=fn=>rows.reduce((n,r)=>n+fn(r),0)/rows.length;
+  $('#metrics').innerHTML=[['Widoczne',rows.length+' / '+all.length],['Średni wynik',rows.length?Math.round(avg(r=>100*r.score/r.total))+'%':'—'],['Średni czas',rows.length?duration(Math.round(avg(r=>r.sec))):'—']].map(([label,v])=>'<div><small>'+label+'</small><strong>'+v+'</strong></div>').join('');
+  const html=rows.map((r,i)=>`<article class="score"><div><b>${escapeHTML(r.nick)}</b><p>${escapeHTML(r.car)} · samochód ${r.vehicleScore}/15</p><small>${stamp(r.date)}</small></div>
+  <div><strong>${r.score}/${r.total} · ${Math.round(100*r.score/r.total)}%</strong><p>Czas ${duration(r.sec)}</p>
+  <button data-index="${i}" class="${bin?'':'danger'}" aria-label="${bin?'Przywróć':'Usuń'} wynik – ${escapeHTML(r.nick)}">${bin?'Przywróć':'Usuń'}</button>${bin?'<br><button data-purge class="danger" data-index="'+i+'" aria-label="Usuń trwale wynik – '+escapeHTML(r.nick)+'">Usuń trwale</button>':''}</div></article>`).join('')||'<p class="empty">'+(all.length?'Brak wyników dla tych filtrów.':bin?'Kosz jest pusty.':'Nie ma jeszcze wyników.')+'</p>';
+  if(target.innerHTML!==html)target.innerHTML=html;
+  target.inert=busy||!fresh;
+  bulk.textContent=(bin?'Usuń trwale':'Do kosza')+' · '+(filter.value||term?'widoczne':'wszystkie')+' ('+rows.length+')';
+  bulk.disabled=download.disabled=!rows.length||!fresh||busy;
+ }
+ async function refresh(){
+  if(!alive()||busy)return;
+  clearTimeout(timer);busy=true;lock(true);
+  try{
+   const data=await api({action:bin?'trash':'results',id});
+   if(!alive())return;
+   all=data;fresh=true;updated=new Date().toLocaleTimeString('pl-PL');
+   status.textContent='Aktualizacja co 15 s · Ostatnia o '+updated;
+  }catch(e){fresh=false;status.textContent='Dane nieaktualne. '+e.message}
+  finally{busy=false;if(alive()){paint();lock(false);schedule()}}
+ }
+ async function change(action,list){
+  if(!alive()||busy||!fresh||!list.length)return;
+  const ids=list.map(r=>r.rid);
+  const scope=list.length===1?list[0].nick+' · '+list[0].car+' · '+stamp(list[0].date):'Liczba widocznych wyników: '+list.length;
+  const message=action==='purge'?'Trwale usunąć z kosza? Tej operacji nie można cofnąć.':'Przenieść do kosza? Wyniki można później przywrócić.';
+  if(action!=='restore'&&!window.confirm(message+'\n'+(s?.name||'')+'\n'+scope))return;
+  clearTimeout(timer);busy=true;fresh=false;lock(true);notice.textContent='Zapisywanie…';paint();
+  try{
+   const res=await api({action,id,ids});
+   if(!alive())return;
+   notice.textContent=({remove:'Przeniesiono do kosza',restore:'Przywrócono',purge:'Usunięto trwale'})[action]+' · '+res.changed;
+   all=all.filter(r=>!ids.includes(r.rid));paint();
+   historyView();
+  }catch(e){notice.textContent='Nie potwierdzono zmiany. '+e.message}
+  finally{busy=false;if(alive())refresh()}
+ }
+ target.onclick=e=>{const b=e.target.closest('button[data-index]');if(b)change(b.hasAttribute('data-purge')?'purge':bin?'restore':'remove',[rows[+b.dataset.index]])};
+ bulk.onclick=()=>change(bin?'purge':'remove',rows);
+ download.onclick=()=>exportResults(rows,id);
+ search.oninput=filter.onchange=sort.onchange=paint;
+ reload.onclick=refresh;
+ paint();refresh();
 }
 function exportResults(rows,id){
  function cell(s){

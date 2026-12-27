@@ -50,7 +50,7 @@
       } catch (e) {}
     })();
   </script>
-  <title>SŁUŻBA! PSP — Grafik, Podsumowanie Półrocza, Łapankowi i Ewidencja 1:1 (v10.1)</title>
+  <title>SŁUŻBA! PSP — Grafik, Podsumowanie Półrocza, Łapankowi i Ewidencja 1:1 (v10.2)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
   <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
@@ -136,13 +136,36 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .period-panel button:hover,.period-bar button:hover{box-shadow:0 0 0 2px #3c88b9}
 @media(max-width:540px){.period-bar>div{width:100%}.period-bar button{flex-grow:1}.period-grid{grid-template-columns:1fr 1fr}.period-grid article div button{flex-grow:1;padding:5px}.period-panel{padding:9px}.period-grid article{padding:8px}.period-grid small{min-height:30px}.period-grid article>div:first-child{align-items:flex-start;flex-direction:column}.period-grid article>div:last-child{gap:4px}}
 @media(max-width:360px){.period-grid{grid-template-columns:1fr}}@media print{.period-bar,.period-panel{display:none}}
+</style><style>.jr{background:white;border:1px solid #d5e0eb;border-radius:16px;padding:clamp(10px,2vw,20px);color:#132f4d;font-size:14px}
+.jr h2{font-size:20px;font-weight:850}
+.jr p,.jr small,.jr summary{font-size:12px;color:#4e6178;margin:4px 0 9px}
+.jr summary{cursor:pointer;font-weight:700}
+.jr [role=alert]{color:#a62315;background:#fff0eb;padding:10px;border-radius:10px}
+.jr-line{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.jr button{background:#e8eff7;color:#103860;border:0;font-size:13px;font-weight:750;border-radius:10px;padding:8px 13px;min-height:39px;cursor:pointer}
+.jr button:hover{background:#cedef1}.jr button:disabled{opacity:.55;cursor:default}
+.jr .jr-submit,.jr .jr-submit:hover{background:#123658;color:white}
+.jr-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:10px;align-items:end;border:0;padding:12px 0}
+.jr label{display:block;font-size:12px;font-weight:bold;min-width:0}
+.jr select,.jr input{display:block;width:100%;min-width:0;box-sizing:border-box;font:inherit;font-weight:500;min-height:40px;padding:6px;border:1px solid #bccdde;background:white;border-radius:8px;margin-top:4px}
+.jr article{padding:14px 0;border-top:1px solid #dce5ef;overflow-wrap:anywhere}
+.jr-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:6px 0;font-weight:700}
+.jr-values>div{border-radius:9px;padding:10px;background:#f0f4f8}
+.jr-values>div+div{background:#e0f6ee;color:#075b4a}
+.jr-values small{display:block;margin:0 0 5px;text-transform:uppercase;letter-spacing:.06em;font-size:10px}
+.jr-check{background:#fffbef;border:1px solid #edbe69;padding:12px;border-radius:12px;margin:8px 0}
+.jr-scroll,.jr pre{max-height:40vh;overflow:auto;margin:10px 0}
+.jr details{max-width:100%}.jr pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
+@media(max-width:850px){.jr-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.jr select,.jr input{font-size:16px}}
+@media(max-width:370px){.jr-filters,.jr-values{grid-template-columns:1fr}}
+@media(max-width:520px){.jr-filters label:nth-child(-n+2){grid-column:1/-1}.jr-filters button{grid-column:1/-1}.jr .jr-submit{margin-right:8px}.jr-values{font-size:13px}}
 </style></head>
 <body class="bg-slate-100 text-slate-900 overflow-x-hidden">
   <div id="root">
     <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0F294A;font-family:system-ui,sans-serif;padding:20px;">
       <div style="background:#fff;border-radius:20px;padding:28px;max-width:420px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3);">
         <div style="width:52px;height:52px;border-radius:16px;background:#EA580C;color:#fff;font-weight:900;font-size:26px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">S!</div>
-        <div style="font-size:20px;font-weight:900;color:#0F294A;margin-bottom:8px;">Uruchamianie SŁUŻBA! v10.1…</div>
+        <div style="font-size:20px;font-weight:900;color:#0F294A;margin-bottom:8px;">Uruchamianie SŁUŻBA! v10.2…</div>
         <div id="loader-msg" style="font-size:13px;color:#475569;line-height:1.5;">
           Trwa pierwsze przygotowanie aplikacji (ok. 1–3 sekundy). Nie zamykaj okna.
         </div>
@@ -329,6 +352,25 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
         }
         queue=value;write(DIRTY_KEY,'1');clearTimeout(timer);timer=setTimeout(flush,650);setBadge('☁ Oczekuje na zapis','#c2410c');
       }
+      window.sluzbaJournal=async request=>{
+        if(!ready||!session||session!==token())throw Error('Zaloguj się ponownie.');
+        const restore=request.action==='restore';
+        if(restore){
+          if(queue||pulling||busy||localStorage.getItem(DIRTY_KEY)==='1')throw Error('Poczekaj na synchronizację danych i spróbuj ponownie.');
+          busy=true;
+        }
+        try{
+          const {data,error}=await sb.rpc('sluzba_journal_v1',{p:{...request,token:session,revision}});
+          if(error)throw Error(error.message);
+          if(!session||session!==token())throw Error('Zmieniono profil.');
+          if(!restore)return data;
+          const fresh=data.conflict?await account({action:'read'}):data;
+          if(session!==token())throw Error('Zmieniono profil.');
+          if(queue){backup();queue=null;alert('Zmiany wprowadzone podczas przywracania zachowano w lokalnej kopii. Sprawdź aktualny grafik.')}
+          local(fresh,true);setBadge('☁ Zsynchronizowano','#047857');
+          if(data.conflict)throw Error('Dane się zmieniły. Pobrano nową wersję. Odśwież dziennik i sprawdź wpis.');
+        }finally{if(restore){busy=false;if(queue)flush()}}
+      };
       window.changeMonthLock=async(month,locked)=>{
         if(!ready||!session||session!==token())throw Error('Zaloguj się ponownie.');
         if(queue&&!busy){await flush();throw Error('Sprawdź zapisane zmiany i ponownie wybierz blokadę.')}
@@ -437,7 +479,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 const { useState, useEffect, useRef, useMemo, useCallback } = React;
 
 // ============================================================================
-// SŁUŻBA! PSP ZMIANA 1 — KOMPLETNA APLIKACJA (v10.1: Dziury z domyślną służbą + Podsumowanie półrocza m-c po m-cu + Ewidencja 1:1)
+// SŁUŻBA! PSP ZMIANA 1 — KOMPLETNA APLIKACJA (v10.2: Dziury z domyślną służbą + Podsumowanie półrocza m-c po m-cu + Ewidencja 1:1)
 // Zgodna z ewidencja-27.1.2-I-okres-2027_ZMIANA 1.xlsm:
 // - jedno źródło prawdy `entries` (leaves = selektor pochodny) + migracja v7→v8
 // - dziura w Harmonogramie = domyślnie służba (oznaczenie dz*) -> +24h do odbioru WS; opcja Wolne na dziurze (0h)
@@ -951,7 +993,7 @@ function hasScheduleForMonth(staffSchedule, dk) {
   return Object.keys(staffSchedule).some((k) => k.slice(0, 7) === ym);
 }
 
-// Reguła PSP 24/48 (v10.1): w dzień służby naszej zmiany funkcjonariusz domyślnie pełni służbę — TAKŻE w dziurze harmonogramu!
+// Reguła PSP 24/48 (v10.2): w dzień służby naszej zmiany funkcjonariusz domyślnie pełni służbę — TAKŻE w dziurze harmonogramu!
 // Dziura jest oznaczona (isHole=true, znacznik dz*) i wypracowuje +24h do odbioru jako WS (albo można kliknąć „Wolne na dziurze 0h”).
 // Dni spoza roku bazowego (np. 31.12 poprz. roku) nie generują domyślnych służb (brak widmowego +7h na 01.01).
 function getGrafikCellMeta(staff, dk, entries, schedules, firstShiftDate = '2027-01-03', swaps = []) {
@@ -1021,7 +1063,7 @@ function getAdminSettings(admin) {
   };
 }
 
-// Ewidencja 1:1 (v10.1) — zgodna z arkuszami Edycja + Zestawienie w ewidencja-27.1.2-I-okres-2027_ZMIANA 1.xlsm:
+// Ewidencja 1:1 (v10.2) — zgodna z arkuszami Edycja + Zestawienie w ewidencja-27.1.2-I-okres-2027_ZMIANA 1.xlsm:
 // - służba w dziurze daje 17h + 7h = 24h (generuje +24h → do odbioru jako WS), służba 8h (D8/K8/PA8 lub harm=8) daje 8h bez 7h nazajutrz
 // - DEL/SZK liczone 1:1 jak Edycja R211/R216/R442/R663: w godzinach pozostawania w służbie wg harmonogramu (17h/7h/8h), poza harmonogramem 8h w dni robocze
 // - urlopy/L4/opieka/krew wg harmonogramu (17h/7h/8h; 0h w dziurze)
@@ -4617,7 +4659,7 @@ function SluzbaCore() {
         createSnapshot('Przed importem JSON');
         setLoginLog(d.loginLog); setAdmin(d.admin);
         addAudit('Przywrócono dane z kopii JSON');
-        showToast('Przywrócono dane z kopii JSON (v10.1)!');
+        showToast('Przywrócono dane z kopii JSON (v10.2)!');
       } catch {
         showToast('Nie udało się odczytać pliku JSON.', 'error');
       }
@@ -7622,6 +7664,7 @@ function SluzbaCore() {
 
   const renderWladzaTab = () => (
     <div className="space-y-3 text-xs">
+      <section className="period-panel"><div className="period-title"><div><h2>Historia wszystkich urządzeń</h2><p>Sprawdź autora zmiany i przywróć poprzednią wartość.</p></div><button onClick={()=>{setAdminSection('journal');setActiveTab('admin');window.scrollTo(0,0)}}>Dziennik zmian</button></div></section>
       {isAdmin&&lockPanel()}
       <section className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
         <div><h2 className="text-base font-black text-[#0F294A]">Dostęp do aplikacji</h2>
@@ -7632,7 +7675,7 @@ function SluzbaCore() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="font-black text-[#0F294A]">Kopia zapasowa danych (pobieranie i wgrywanie) • Migawki ({snapshots.length}/5)</div>
           <div className="text-[11px] font-bold text-slate-600">
-            Wersja: v10.1 • Wpisy: {Object.keys(entries).length} • Zamiany: {swaps.length} • Zdarzenia: {events.length}
+            Wersja: v10.2 • Wpisy: {Object.keys(entries).length} • Zamiany: {swaps.length} • Zdarzenia: {events.length}
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -7753,7 +7796,7 @@ function SluzbaCore() {
       </div>
 
       <div className="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm space-y-1.5">
-        <div className="font-black text-[#0F294A]">Dziennik zmian (ostatnie {Math.min(auditLog.length, 30)} z {auditLog.length})</div>
+        <div className="font-black text-[#0F294A]">Historia tego urządzenia (ostatnie {Math.min(auditLog.length, 30)} z {auditLog.length})</div>
         {(auditTrimmed || auditLog.length >= 2000) && (
           <div role="alert" className="font-bold text-amber-950 bg-amber-50 border border-amber-400 rounded-xl px-2.5 py-1.5">
             ⚠ Osiągnięto limit 2000 wpisów dziennika — najstarsze wpisy zostały obcięte (pobierz Historię CSV).
@@ -7809,7 +7852,7 @@ function SluzbaCore() {
         <div className="bg-white rounded-2xl p-2 border border-slate-200 shadow-sm flex gap-1.5 overflow-x-auto">
           {[
             ['reqs', `Wnioski (${pendingReqCount + pendingSwapCount})`],
-            ['months','Blokady miesięcy'],['crew', 'Konta i uprawnienia'],
+            ['journal','Dziennik zmian'],['months','Blokady miesięcy'],['crew', 'Konta i uprawnienia'],
             ['ewidencja', 'Ewidencja 1:1'],
           ].map(([id, lbl]) => (
             <button key={id} type="button" onClick={() => setAdminSection(id)} className={`shrink-0 min-h-[36px] px-3 py-1.5 rounded-xl font-black ${adminSection === id ? 'bg-[#0F294A] text-white' : 'bg-slate-100 text-slate-800'}`}>
@@ -7819,6 +7862,7 @@ function SluzbaCore() {
         </div>
 
 
+        {adminSection==='journal'&&isAdmin&&<ChangeJournal crew={crew} showToast={showToast}/> }
         {adminSection==='months'&&isAdmin&&lockPanel()}
         {adminSection === 'crew' && (
           <div className="space-y-2.5">
@@ -9484,6 +9528,78 @@ function SluzbaCore() {
       <CodesLegendModal open={legendOpen} onClose={() => setLegendOpen(false)} />
     </div>
   );
+}
+
+const journalTypes={entries:'Grafik',leave:'Urlopy',schedules:'Harmonogram',lapanka:'Łapanka',podzialBojowy:'Podział bojowy',requests:'Wnioski',swaps:'Zamiany',events:'Zadania',closedMonths:'Blokady miesięcy',crew:'Załoga',delegatedPerms:'Uprawnienia',monthlyNorms:'Normy miesięczne',prevOvertime:'Nadgodziny I',prevOvertimeH2:'Nadgodziny II',settings:'Ustawienia',entitlements:'Wymiar urlopu',userLeaveUnlockUntil:'Dostęp do urlopów',globalLeaveUnlockUntil:'Dostęp całej zmiany'};
+const journalLabels={year:'Rok',minD:'Minimum D',minK:'Minimum K',minPA:'Minimum PA',maxAbsent:'Limit nieobecnych',minStaffing:'Minimalna obsada',firstShiftDate:'Pierwsza służba',normMode:'Tryb normy',shiftNumber:'Zmiana',editGrafik:'Grafik',editLeave:'Urlopy',viewHours:'Godziny',viewHarm:'Harmonogram',postAnnounce:'Zadania'};
+const journalDate=v=>Number.isFinite(new Date(v).getTime())?new Date(v).toLocaleString('pl-PL',{timeZone:'Europe/Warsaw',dateStyle:'short',timeStyle:'medium'}):'—';
+function ChangeJournal({crew,showToast}){
+  const [filters,filter]=useState({actor:'',person:'',kind:'',month:''});
+  const [pages,page]=useState([null]),[rev,reload]=useState(0);
+  const [rows,setRows]=useState([]),[pending,wait]=useState(true),[error,fail]=useState('');
+  const [check,preview]=useState(null),[saving,save]=useState(false);
+  useEffect(()=>{
+    let live=true;
+    wait(true);fail('');preview(null);
+    window.sluzbaJournal({...filters,action:'list',before:pages[pages.length-1]}).then(r=>{if(live)setRows(r)}).catch(e=>{if(live){fail(e.message);setRows([])}}).finally(()=>{if(live)wait(false)});
+    return ()=>{live=false};
+  },[filters,pages,rev]);
+  const change=(k,v)=>{filter({...filters,[k]:v});page([null])};
+  const refresh=()=>{page([null]);reload(n=>n+1)};
+  const open=async r=>{
+    save(true);fail('');
+    try{const items=await window.sluzbaJournal({action:'preview',id:r.id});if(!items?.length||items.length!==r.amount)throw Error('Odśwież dziennik.');preview({r,items})}
+    catch(e){fail(e.message);showToast(e.message,'error')}finally{save(false)}
+  };
+  const restore=async()=>{
+    save(true);fail('');
+    try{
+      await window.sluzbaJournal({action:'restore',id:check.r.id});
+      showToast('Przywrócono poprzedni stan. Operacja jest w dzienniku.');refresh();window.scrollTo(0,0);
+    }catch(e){fail(e.message);showToast(e.message,'error')}finally{save(false);preview(null)}
+  };
+  const title=r=>[journalTypes[r.kind]||r.kind,r.subject&&profileName(r.subject),r.day_key?.length===10?formatDatePL(r.day_key):r.day_key,
+    r.kind==='lapanka'?r.field.split('|')[0]:r.kind==='settings'?journalLabels[r.field]||r.field:null].filter(Boolean).join(' · ');
+  function value(r,v){
+    if(r.kind==='closedMonths')return v?'Zamknięty':'Otwarty';
+    if(v==null)return ['entries','leave'].includes(r.kind)?'Domyślnie (bez wpisu)':'Brak wpisu';
+    if(['entries','leave'].includes(r.kind))return (v.code||'Puste pole')+(v.hours?' · '+v.hours+' h':'')+(v.source==='wniosek'?' · z wniosku':'');
+    if(r.kind==='delegatedPerms')return Object.keys(v).filter(k=>v[k]).map(k=>journalLabels[k]||k).join(', ')||'Bez uprawnień';
+    if(r.kind.endsWith('UnlockUntil'))return +v===-1?'Bezterminowo':+v?journalDate(+v):'Wyłączony';
+    if(r.kind==='requests')return [statusPL(v.status),String(v.type||'').toUpperCase(),v.dateFrom,v.dateTo!==v.dateFrom&&v.dateTo,v.note].filter(Boolean).join(' · ');
+    if(r.kind==='swaps')return [statusPL(v.status),v.otherName,v.dateOut,v.dateIn,v.hours+' h'].filter(Boolean).join(' · ');
+    if(r.kind==='events')return [v.title,v.vehicle,v.time,v.timeEnd,v.note].filter(Boolean).join(' · ');
+    if(r.kind==='podzialBojowy')return Object.entries(v).map(([k,ids])=>k+' – '+(Array.isArray(ids)?ids.map(id=>crew.find(c=>'crew:'+c.id===id)?.short||id).join(', '):'')).join(' / ')||'Brak obsady';
+    if(r.kind==='crew')return [v.rank,v.name,v.role,v.position].filter(Boolean).join(' · ');
+    return typeof v==='object'?JSON.stringify(v):String(v);
+  }
+  const pair=(r,reverse=false)=><div className="jr-values">{(reverse?['became','was']:['was','became']).map((k,i)=><div key={k}><small>{(reverse?['Teraz','Po przywróceniu']:['Przed','Po'])[i]}</small>{value(r,r[k])}</div>)}</div>;
+  const people=crew.map(c=><option key={c.id} value={c.id}>{profileName(c.name)}</option>);
+  return <section className="jr" aria-label="Centralny dziennik">
+    <div className="jr-line"><h2>Dziennik zmian</h2><button disabled={pending||saving} onClick={refresh}>Odśwież</button></div>
+    <p>Zapisy ze wszystkich urządzeń od wersji 10.2. Czas warszawski. Przywrócenie dodaje nowy wpis.</p>
+    <fieldset disabled={saving} className="jr-filters">
+      <label>Kto zmienił<select value={filters.actor} onChange={e=>change('actor',e.target.value)}><option value="">Wszyscy</option>{people}<option value="system">System</option></select></label>
+      <label>Kogo dotyczy<select value={filters.person} onChange={e=>change('person',e.target.value)}><option value="">Cała załoga</option>{people}</select></label>
+      <label>Obszar<select value={filters.kind} onChange={e=>change('kind',e.target.value)}><option value="">Wszystkie</option>{Object.entries(journalTypes).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+      <label>Miesiąc służby<input type="month" value={filters.month} onChange={e=>change('month',e.target.value)}/></label>
+      <button onClick={()=>{filter({actor:'',person:'',kind:'',month:''});page([null])}}>Wyczyść filtry</button>
+    </fieldset>
+    {error&&<p role="alert">{error}</p>}
+    {pending?<p role="status">Pobieranie historii…</p>:!rows.length&&!error?<p>Brak zmian dla wybranych filtrów.</p>:rows.slice(0,25).map(r=><article key={r.id}>
+      <div className="jr-line"><b>{title(r)}</b><small>#{r.id} · {journalDate(r.stamp)}</small></div>
+      <p>{profileName(r.author)} · {r.restored_from?'Przywrócenie z #'+r.restored_from:r.was==null?'Dodanie':r.became==null?'Usunięcie':'Zmiana'}</p>
+      {pair(r)}
+      <div className="jr-line"><details><summary>Pełne wartości</summary><pre>{JSON.stringify({przed:r.was,po:r.became},null,2)}</pre></details>
+        {r.reason?<small>{r.reason}</small>:<button disabled={saving} onClick={()=>open(r)}>Przywróć{r.amount>1?' razem ('+r.amount+')':''}</button>}
+      </div>
+      {check?.r.id===r.id&&<div className="jr-check"><b>Potwierdź przywrócenie</b><p>{r.amount>1?'Wszystkie pokazane zmiany zostaną cofnięte razem. ':''}Brak wcześniejszego wpisu oznacza usunięcie dodanej wartości.</p>
+        <div className="jr-scroll">{check.items.map(item=><div key={item.id}><b>{title(item)}</b>{pair(item,true)}<details><summary>Pełne wartości do przywrócenia</summary><pre>{JSON.stringify({teraz:item.became,po:item.was},null,2)}</pre></details></div>)}</div>
+        <div className="jr-line"><button disabled={saving} onClick={()=>preview(null)}>Anuluj</button><button className="jr-submit" onClick={restore} disabled={saving}>{saving?'Zapisywanie…':'Potwierdź przywrócenie'}</button></div>
+      </div>}
+    </article>)}
+    <div className="jr-line"><button disabled={saving||pending||pages.length===1} onClick={()=>page(pages.slice(0,-1))}>Nowsze</button><small>Strona {pages.length}</small><button disabled={saving||pending||rows.length<26} onClick={()=>page([...pages,rows[24].id])}>Starsze</button></div>
+  </section>
 }
 
 function matchesProfile(c,q,position=false){

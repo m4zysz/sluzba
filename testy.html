@@ -1423,7 +1423,7 @@ let service;
 function client(){
  return service??=window.supabase.createClient('https://vcaemtwxwhiaxzwuwtcm.supabase.co','sb_publishable_ffNRk20jM6VHwlNzLLHQhw_nXwxKDUs',{auth:{storageKey:'sluzba-testy-v1',persistSession:false,autoRefreshToken:true,detectSessionInUrl:false}});
 }
-const owners={'1':'Paweł Chmielewski','2':'Adam Kaczmarczyk','3':'Tomasz Mażysz','6':'Dominik Pawluk'};
+const owners=Object.fromEntries(['1','2','3','6'].map(id=>[id,'Profil '+id]));
 const deviceKey='sluzba_psp_zm1_device_v8',authKey='quiz.bound.v2';
 function profile(){
  try{
@@ -1435,62 +1435,60 @@ function profile(){
 }
 const current=profile(),staff=String(current?.userId||'');
 let credential=null;
-function remember(token){
- credential=token;
- localStorage.setItem(authKey,JSON.stringify({staff,token,bound:current.boundAt}));
-}
 function checkDevice(){
  if(current&&(profile()?.boundAt!==current.boundAt||String(profile()?.userId)!==staff)){
   credential=null;location.reload();throw Error('Profil został zmieniony.');
  }
 }
-window.addEventListener('storage',e=>{if(e.key===deviceKey)checkDevice();if(current&&e.key===authKey)location.reload()});
-async function autoAccess(){
- if(!current)return false;
- let item;
- try{item=JSON.parse(localStorage.getItem(authKey))}catch{}
- if(item?.staff===staff&&item.bound===current.boundAt){
-  credential=item.token;
-  try{init(await api({action:'base'}));return true}
-  catch(e){
-   credential=null;
-   if(e.message!=='Urządzenie wymaga aktywacji.')throw e;
-   localStorage.removeItem(authKey);
-  }
+window.addEventListener('storage',e=>{if(e.key===deviceKey&&current){credential=null;location.reload()}});
+async function enterTests(){
+ if(!current||!parent.sluzbaAccount){
+  page('<h1>Testy wiedzy</h1><p>Wejdź na swój imienny profil w SŁUŻBIE i otwórz zakładkę Testy. Uczestnicy korzystają bezpośrednio z kodu QR.</p><a class="action full" target="_top" href="./">Przejdź do SŁUŻBY</a>');return;
  }
- if(staff==='3')return false;
- page(`<span class="pill">Pierwsze uruchomienie</span><h1>${owners[staff]}</h1><p>Poproś Tomasza Mażysza o jednorazowy kod do Testów. Aktywuj tylko swoje urządzenie. Kolejne wejścia z tego profilu nie wymagają hasła przez 90 dni.</p>
- <form><label>Kod aktywacyjny<input class="full" id="activation" required autocomplete="off" placeholder="16 znaków"></label><button class="primary">Aktywuj urządzenie</button><p id="failure" role="alert"></p></form>`);
+ const {setup}=await parent.sluzbaAccount({action:'quizStatus'});
+ page(`<span class="pill">Testy · ${owners[staff]}</span><h1>${setup?'Ustaw PIN do Testów':'Odblokuj Testy'}</h1>
+ <p>${setup?'Wybierz od 4 do 10 cyfr. Użyj innego PIN-u niż w grafiku. Unikaj prostych ciągów.':'Wpisz swój dodatkowy PIN. Po pięciu błędnych próbach odczekaj 10 minut.'}</p>
+ <form><label>PIN do Testów<input type="password" inputmode="numeric" pattern="[0-9]{4,10}" autocomplete="${setup?'new-password':'current-password'}" class="full" id="quizPin" required maxlength="10"></label>
+ ${setup?'<label>Powtórz PIN<input type="password" inputmode="numeric" class="full" autocomplete="new-password" id="repeat" required maxlength="10"></label>':''}
+ <button class="primary">${setup?'Zapisz PIN i otwórz Testy':'Otwórz Testy'}</button>
+ <p id="failure" role="alert"></p></form>`);
  $('form').onsubmit=async e=>{
-  e.preventDefault();const btn=$('form button');btn.disabled=true;
+  e.preventDefault();const btn=$('form button'),err=$('#failure');btn.disabled=true;err.textContent='';
   try{
-   const r=await api({action:'activate',staff,code:$('#activation').value.replace(/[\s-]/g,'')});
-   remember(r.token);init(await api({action:'base'}));
-  }catch(err){$('#failure').textContent=err.message;btn.disabled=false}
+   checkDevice();const pin=$('#quizPin').value;
+   if(setup)check(pin===$('#repeat').value,'PIN-y nie są identyczne.');
+   const grant=await parent.sluzbaAccount({action:'quizPin',pin,setup});
+   credential=grant.token;
+   init(await api({action:'base'}));
+  }catch(e){err.textContent=e.message;btn.disabled=false}
  };
- return true;
 }
-function accessPanel(){
- show(`<h2>Dostęp do Testów</h2><p>Wybierz osobę i przekaż jej kod prywatnie. Kod działa raz, przez 15 minut. Nowy kod zastępuje poprzedni.</p>
- <select id="person" class="full">${['6','1','2'].map(k=>'<option value="'+k+'">'+owners[k]+'</option>').join('')}</select>
- <button class="primary" id="issueCode">Wygeneruj kod</button><div id="codeStatus" role="status"></div>
- <button id="withdraw" class="full danger">Odłącz urządzenia tej osoby</button>`);
- const box=$('#codeStatus'),person=$('#person'),issue=$('#issueCode'),revoke=$('#withdraw');
- person.onchange=()=>box.replaceChildren();
- async function run(action){
-  const target=person.value;
-  if(action==='revoke'&&!confirm('Odłączyć wszystkie urządzenia i unieważnić kod dla osoby: '+owners[target]+'?'))return;
-  issue.disabled=revoke.disabled=person.disabled=true;box.replaceChildren();
-  try{
-   const r=await api({action,target});
-   if(!r.code){box.textContent='Urządzenia odłączone.';return}
-   box.innerHTML='<input aria-label="Kod jednorazowy" class="full" readonly><button>Kopiuj kod</button>';
-   const field=box.querySelector('input');field.value=r.code;
-   box.querySelector('button').onclick=async e=>{const btn=e.currentTarget;try{await navigator.clipboard.writeText(field.value);btn.textContent='Skopiowano'}catch{field.select()}};
-  }catch(e){box.textContent=e.message}
-  finally{issue.disabled=revoke.disabled=person.disabled=false}
- }
- issue.onclick=()=>run('issue');revoke.onclick=()=>run('revoke');
+async function removeSession(s){
+ const id=s.id;
+ show('<h2>Usuń cały test</h2><p id="checkDrop">Sprawdzam stan sesji…</p>');
+ const box=$('#checkDrop');
+ try{
+  const c=await api({action:'inspectSession',id});
+  if(!box.isConnected||!dialog.open)return;
+  show(`<h2>Usunąć cały test?</h2><p>${stamp(s.date)}</p><h3>${escapeHTML(s.name)}</h3>
+   <div class="bad">Usuniesz sesję, wszystkie wyniki, także te w koszu, i listę oczekujących. Kod QR przestanie działać. Tej operacji nie można cofnąć.</div>
+   <p>Ukończone próby: ${c.completed} (w koszu: ${c.trash}) · Niedokończone: ${c.attempts-c.completed} · W poczekalni: ${c.waiting}</p>
+   <form id="dropForm"><label>Wpisz <b>USUŃ</b> dla potwierdzenia<input autocomplete="off" class="full" id="confirmDrop" required></label>
+   <button id="dropNow" class="full danger" disabled>Usuń test bezpowrotnie</button>
+   <button type="button" class="full" id="cancelDrop">Anuluj</button><p id="dropError" role="alert"></p></form>`);
+  const field=$('#confirmDrop'),btn=$('#dropNow'),cancel=$('#cancelDrop'),error=$('#dropError');
+  field.oninput=()=>btn.disabled=field.value.trim()!=='USUŃ';
+  cancel.onclick=()=>watch(id);
+  $('#dropForm').onsubmit=async ev=>{
+   ev.preventDefault();if(btn.disabled)return;
+   btn.disabled=field.disabled=cancel.disabled=true;
+   try{
+    const r=await api({action:'dropSession',id,counts:c,confirm:field.value.trim()});
+    check(r.deleted,'Brak potwierdzenia.');
+    if(field.isConnected)dialog.close();await historyView();
+   }catch(e){error.textContent=e.message;cancel.disabled=false;cancel.textContent='Wróć do wyników'}
+  };
+ }catch(e){box.textContent=e.message}
 }
 function openRoom(id){
  const qr=$('#qr');
@@ -1514,7 +1512,7 @@ function openRoom(id){
    msg.textContent=r.opened?'Start zamknie zapisy. Wszyscy rozpoczną po 6 sekundach.':'Zapisy wstrzymane. Wznów je w widoku wyników.';
    go.textContent='Start dla wszystkich ('+r.people.length+')';
    go.disabled=!r.opened||!r.people.length;
-  }catch(e){msg.textContent=e.message+' Ponawiam połączenie…';go.disabled=true;count.textContent='Brak aktualizacji'}
+  }catch(e){if(e.message==='Nie znaleziono testu.'){show('<h2>Test usunięty</h2>');return}msg.textContent=e.message+' Ponawiam połączenie…';go.disabled=true;count.textContent='Brak aktualizacji'}
   finally{busy=false;if(alive())timer=setTimeout(sync,2000)}
  }
  go.onclick=()=>sync(true);sync();
@@ -1554,7 +1552,7 @@ function waitRoom(id,ticket,nick,car){
    }
    msg.textContent='Czekamy na start. Pozostaw tę kartę otwartą.';
    timer=setTimeout(sync,leaving?1:2500);
-  }catch(e){msg.textContent='Brak połączenia. Ponawiam…';timer=setTimeout(sync,1500)}
+  }catch(e){if(e.message==='Nie znaleziono testu.'){saveWait(id,null);clearInterval(tick);page('<h2>Test został usunięty</h2>');return}msg.textContent='Brak połączenia. Ponawiam…';timer=setTimeout(sync,1500)}
   finally{busy=false}
  }
  leave.onclick=()=>{leaving=true;leave.disabled=true;sync()};
@@ -1569,6 +1567,7 @@ async function api(body){
  const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),30000);
  try{
   const {data,error}=await client().rpc('sluzba_testy_v1',{p:body}).abortSignal(ctrl.signal);
+  if(error?.message==='Urządzenie wymaga aktywacji.'&&current){credential=null;location.reload()}
   if(error)throw Error(error.code==='PGRST202'?'Uruchom instalację modułu w SQL Editor.':error.message||'Sprawdź połączenie z Supabase.');
   return data;
  }finally{clearTimeout(timeout)}
@@ -1623,7 +1622,7 @@ function dispatchScore(body){
    try{if(JSON.parse(localStorage.getItem(key))?.attempt===body.attempt)localStorage.removeItem(key)}catch{}
    area.innerHTML=data.removed?'<p>Wynik został usunięty przez prowadzącego.</p>':'<p class="good">✓ Wynik zapisany u prowadzącego.</p>';
   }catch(e){
-   if(e.message==='Nie znaleziono próby.'){
+   if(['Nie znaleziono próby.','Nie znaleziono testu.'].includes(e.message)){
     done=true;window.removeEventListener('online',retry);
     try{if(JSON.parse(localStorage.getItem(key))?.attempt===body.attempt)localStorage.removeItem(key)}catch{}
     area.textContent='Ta próba już nie istnieje. Skontaktuj się z prowadzącym.';return;
@@ -1643,7 +1642,9 @@ async function historyView(){
  try{
   const data=await api({action:'list'}); if(version!==historyVersion||!area.isConnected)return; sessions=data;
   area.innerHTML=sessions.map(s=>`<button class="tile"><span class="line"><small>${stamp(s.date)}</small><span class="state ${s.opened?'live':''}">${s.started?'Po starcie':s.opened?(s.lobby?'Poczekalnia':'Aktywny'):'Zamknięty'}</span></span><b>${escapeHTML(s.name)}</b><span>${countText(s.total)} · Wyniki: ${s.count}${s.trash?' · Kosz: '+s.trash:''}</span><em>Otwórz wyniki →</em></button>`).join('')||'<p class="empty">Po wygenerowaniu QR pojawi się tu pierwszy test.</p>';
-  area.querySelectorAll('.tile').forEach((el,i)=>el.onclick=()=>watch(sessions[i].id));
+  const tiles=area.querySelectorAll('.tile'),search=$('#filterHistory');
+  tiles.forEach((el,i)=>el.onclick=()=>watch(sessions[i].id));
+  search.oninput=()=>{let n=0;tiles.forEach((el,i)=>{const hit=normalized(sessions[i].name+' '+stamp(sessions[i].date)).includes(normalized(search.value.trim()));el.style.display=hit?'':'none';if(hit)n++});$('#found').textContent='Widoczne testy: '+n+' / '+tiles.length};search.oninput();
  }catch(e){if(version===historyVersion)area.textContent=e.message}
 }
 function watch(id,bin=false){
@@ -1652,7 +1653,7 @@ function watch(id,bin=false){
  <small>${s?stamp(s.date):''} · ${s?.started?'Test uruchomiony':s?.opened===false?'Zapisy zamknięte':'Zapisy otwarte'}</small>
  <div class="line controls"><button id="again" ${s?.opened===false?'disabled':''}>${s?.lobby?'Poczekalnia i QR':'Kod QR'}</button>
  <button id="stop">${s?.opened===false?'Wznów zapisy':'Zamknij zapisy'}</button>
- <button id="refresh">Odśwież</button></div>
+ <button id="refresh">Odśwież</button><button class="danger" id="dropSession">Usuń cały test</button></div>
  <div class="views"><button id="active" aria-pressed="${!bin}">Wyniki</button><button id="bin" aria-pressed="${bin}">Kosz</button></div>
  ${bin?'<p>Usunięte wyniki pozostają tutaj do przywrócenia lub trwałego usunięcia. Nie wliczają się do statystyk.</p>':''}
  <div class="filters"><input type="search" id="findScore" aria-label="Szukaj uczestnika" placeholder="Imię lub nazwisko">
@@ -1673,6 +1674,7 @@ function watch(id,bin=false){
  const alive=()=>dialog.open&&target.isConnected;
  const schedule=()=>{clearTimeout(timer);if(alive())timer=setTimeout(refresh,15000)};
  const fold=v=>normalized(v).replaceAll('ł','l').normalize('NFD').replace(/\p{M}/gu,'');
+ $('#dropSession').onclick=()=>removeSession(s);
  $('#again').onclick=()=>shareSession(id);
  $('#sessions').onclick=()=>dialog.close();
  $('#active').onclick=()=>watch(id);
@@ -1823,33 +1825,7 @@ function parse(src,file){
 async function load(){
  check(window.supabase,'Nie udało się pobrać biblioteki Supabase. Sprawdź połączenie.');
  if(params.has('session'))return joinSession(params.get('session'));
- if(await autoAccess())return;
- $('#role').textContent='Testy • Prowadzący';
- page(`<div class="eyebrow" style="color:#b34816">SŁUŻBA! / TESTY</div><h1>Panel prowadzącego</h1><p>${current?'Potwierdź dostęp na swoim urządzeniu. Kolejne wejścia z tego profilu przez 90 dni nie wymagają ponownego logowania.':'Zaloguj się kontem prowadzącego. Aby zapamiętać urządzenie, otwórz Testy ze swojego profilu w aplikacji SŁUŻBA!.'}</p><form>
- <label class="field" for="email">E-mail prowadzącego</label><input id="email" type="email" required class="full" autocomplete="username">
- <label class="field" for="password">Hasło do testów</label><input id="password" class="full" required type="password" autocomplete="current-password">
- <button class="primary">Zaloguj się</button><p class="note" role="alert" id="failure"></p></form>`);
- $('form').onsubmit=async e=>{
-  e.preventDefault();const btn=$('form button');btn.disabled=true;$('#failure').textContent='Logowanie…';
-  try{
-   const {error}=await client().auth.signInWithPassword({email:$('#email').value.trim(),password:$('#password').value});
-   if(error)throw Error('Logowanie nie powiodło się. Sprawdź konto prowadzącego i połączenie.');
-   if(current){const r=await api({action:'activate',staff});remember(r.token)}
-   const data=await api({action:'base'},true);
-   if(!data.empty)return init(data);
-   page('<h2>Pierwsze uruchomienie</h2><p>Wybierz plik baza.json z folderu Prywatne. Zapiszę go w bazie Supabase dla prowadzących.</p><input class="full" id="bankFile" type="file" accept=".json"><button class="primary" id="seed">Zapisz bazę pytań</button><p id="issue" role="alert"></p>');
-   $('#seed').onclick=async()=>{
-    $('#seed').disabled=true;
-    try{
-     const file=$('#bankFile').files[0];check(file,'Wybierz plik.');
-     const base=JSON.parse(await file.text());
-     check(base.cars.length===4&&base.banks.length===13,'Nieprawidłowa baza.');
-     for(const b of [...base.cars,...base.banks])validate(b.items);
-     await api({action:'seed',base},true);init(await api({action:'base'},true));
-    }catch(err){$('#issue').textContent=err.message;$('#seed').disabled=false}
-   };
-  }catch(err){if($('#failure'))$('#failure').textContent=err.message;btn.disabled=false}
- };
+ return enterTests();
 }
 function init(data){
  cars.push(...data.cars);
@@ -1878,10 +1854,9 @@ function panel(){
  $('#role').innerHTML=icon('user')+'Panel prowadzącego';
  view.innerHTML=`<section class="hero"><div class="eyebrow">PANEL PROWADZĄCEGO</div><h1>Konfigurator testu</h1><p>Jeden kod QR dla czterech grup. Każdy otrzyma własny zestaw.</p></section>
  <section class="card admin"><label>Nazwa sesji<input id="sessionName" maxlength="100" value="Zmiana 1 • ${new Date().toLocaleDateString('pl-PL')}"></label>
- <button id="logout">${credential?'Odłącz Testy':'Wyloguj z testów'}</button>
+ <button id="logout">Zablokuj Testy</button>
  <button id="history">Odśwież wyniki</button></section>
- ${(!current||staff==='3')?'<button id="access" class="full">Dostęp prowadzących · kody aktywacyjne</button>':''}
- ${vehicles()}<section class="card past"><div class="line"><h2>Historia testów</h2><small>Od najnowszego</small></div><div id="archive"></div></section><div class="columns"><section class="card">
+ ${vehicles()}<section class="card past"><div class="line"><h2>Historia testów</h2><small>Od najnowszego</small></div><input type="search" class="full" id="filterHistory" aria-label="Szukaj testu" placeholder="Szukaj po nazwie lub dacie testu"><div id="archive"></div><small id="found"></small></section><div class="columns"><section class="card">
  <div class="line"><h2>Dodatkowe działy</h2><button id="upload">${icon('upload')}Wgraj pliki</button></div>
  <input id="files" type="file" accept=".json,.csv" multiple hidden>
  <div class="line head"><button class="text" id="toggle"></button><span>Liczba pytań</span></div>
@@ -1899,13 +1874,7 @@ function panel(){
  if(sessionTitle)$('#sessionName').value=sessionTitle;
  if(minutes){$('#limited').checked=true;$('#minutes').disabled=false;$('#minutes').value=minutes;$('#limitText').textContent='Włączony'}
  $('[value="'+modeChoice+'"]').checked=true;
- if($('#access'))$('#access').onclick=accessPanel;
- $('#logout').onclick=async()=>{try{
-  if(credential){
-   if(!confirm('Odłączyć Testy na tym urządzeniu? Kolejne wejście będzie wymagało aktywacji.'))return;
-   await api({action:'forget'});localStorage.removeItem(authKey);credential=null
-  }
-  await client().auth.signOut({scope:'local'});location.reload()}catch(e){alert(e.message)}};
+ $('#logout').onclick=async()=>{try{await api({action:'forget'})}finally{credential=null;location.reload()}};
  $('#history').onclick=()=>{historyView();$('#archive').scrollIntoView({behavior:'smooth'})};
  historyView();
  $('#limited').onchange=e=>{

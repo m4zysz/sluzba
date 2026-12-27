@@ -50,7 +50,7 @@
       } catch (e) {}
     })();
   </script>
-  <title>SŁUŻBA! PSP — Grafik, Podsumowanie Półrocza, Łapankowi i Ewidencja 1:1 (v10.4.1)</title>
+  <title>SŁUŻBA! PSP — Grafik, Podsumowanie Półrocza, Łapankowi i Ewidencja 1:1 (v10.4.2)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
   <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
@@ -281,7 +281,7 @@ header .shell-actions>button svg{width:14px}
     <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0F294A;font-family:system-ui,sans-serif;padding:20px;">
       <div style="background:#fff;border-radius:20px;padding:28px;max-width:420px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3);">
         <div style="width:52px;height:52px;border-radius:16px;background:#EA580C;color:#fff;font-weight:900;font-size:26px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">S!</div>
-        <div style="font-size:20px;font-weight:900;color:#0F294A;margin-bottom:8px;">Uruchamianie SŁUŻBA! v10.4.1…</div>
+        <div style="font-size:20px;font-weight:900;color:#0F294A;margin-bottom:8px;">Uruchamianie SŁUŻBA! v10.4.2…</div>
         <div id="loader-msg" style="font-size:13px;color:#475569;line-height:1.5;">
           Trwa pierwsze przygotowanie aplikacji (ok. 1–3 sekundy). Nie zamykaj okna.
         </div>
@@ -4038,10 +4038,27 @@ function SluzbaCore() {
   const [more,setMore]=useState(false),[filterOpen,setFilterOpen]=useState(false),[shiftsOnly,setShiftsOnly]=useState(false);
   const [auditPanelOpen, setAuditPanelOpen] = useState(false);
   const [indivStaffId,setIndivStaffId]=useState(device?.userId||'1');
-  const [fitScreen, setFitScreen] = useState(false);
-  const [grafikZoom,setGrafikZoom]=useState(100);
-  const [fullGrafikMode, setFullGrafikMode] = useState(false);
-  const prevZoomRef=useRef(100);
+  const zoomKey = device?.userId ? 'sluzba.grafik.zoom.v1.' + device.userId : null;
+  const [zoomChoice, setZoomChoice] = useState({percent:30, fit:false});
+  const [fittedZoom, setFittedZoom] = useState(30);
+  const fullGrafikMode = zoomChoice.fit;
+  const fitScreen = fullGrafikMode;
+  const grafikZoom = fullGrafikMode ? fittedZoom : zoomChoice.percent;
+
+  React.useLayoutEffect(() => {
+    let saved;
+    try { if (zoomKey) saved = JSON.parse(localStorage.getItem(zoomKey)); } catch {}
+    const n = saved?.percent;
+    setZoomChoice(Number.isInteger(n) && n >= 20 && n <= 160
+      ? {percent:n, fit:saved.fit === true}
+      : {percent:30, fit:false});
+  }, [zoomKey]);
+
+  function chooseZoom(percent, fit = false) {
+    const next = {percent:Math.min(160, Math.max(20, percent)), fit};
+    setZoomChoice(next);
+    try { if (zoomKey) localStorage.setItem(zoomKey, JSON.stringify(next)); } catch {}
+  }
   const grafikWrapRef = useRef(null);
   const [legendOpen, setLegendOpen] = useState(false);
   const [recentCodes, setRecentCodes] = useState(['WS', 'UW', 'DEL', 'KREW']);
@@ -4272,26 +4289,15 @@ function SluzbaCore() {
     return Math.max(20,Math.min(100,Math.floor(availW/width*100)));
   },[isAdmin,admin.delegatedPerms,device?.userId,showAdminCols,settings.year,grafikMonth,shiftsOnly]);
 
-  const toggleFullGrafik = useCallback(() => {
-    if (!fullGrafikMode) {
-      prevZoomRef.current = grafikZoom;
-      setFitScreen(true);
-      setFullGrafikMode(true);
-      setGrafikZoom(computeFullGrafikZoom());
-    } else {
-      setFullGrafikMode(false);
-      setFitScreen(false);
-      setGrafikZoom(prevZoomRef.current||100);
-    }
-  }, [fullGrafikMode, grafikZoom, computeFullGrafikZoom]);
+  const toggleFullGrafik = () => chooseZoom(zoomChoice.percent, !fullGrafikMode);
 
-  useEffect(() => {
-    if (!fullGrafikMode) return undefined;
-    const update = () => setGrafikZoom(computeFullGrafikZoom());
+  React.useLayoutEffect(() => {
+    if (!fullGrafikMode || activeTab !== 'grafik') return;
+    const update = () => setFittedZoom(computeFullGrafikZoom());
     update();
     window.addEventListener('resize', update);
     return () => window.removeEventListener('resize', update);
-  }, [fullGrafikMode, computeFullGrafikZoom]);
+  }, [fullGrafikMode, computeFullGrafikZoom, activeTab, grafikViewMode]);
   const activeStaff = useMemo(() => crew.find((c) => c.id === device?.userId) || crew[0] || INITIAL_CREW[0], [crew, device]);
   const userPerms = admin.delegatedPerms?.[device?.userId] || {};
   const [testProfile,setTestProfile] = useState(null);
@@ -7492,7 +7498,7 @@ function SluzbaCore() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="font-black text-[#0F294A]">Kopia zapasowa danych (pobieranie i wgrywanie) • Migawki ({snapshots.length}/5)</div>
           <div className="text-[11px] font-bold text-slate-600">
-            Wersja: v10.4.1 • Wpisy: {Object.keys(entries).length} • Zamiany: {swaps.length} • Zdarzenia: {events.length}
+            Wersja: v10.4.2 • Wpisy: {Object.keys(entries).length} • Zamiany: {swaps.length} • Zdarzenia: {events.length}
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -8111,9 +8117,9 @@ function SluzbaCore() {
           </button>
           {activeTab === 'grafik' && (
             <div className="shrink-0 inline-flex items-center gap-1 bg-white/10 rounded-xl px-1.5 py-0.5 text-xs font-black whitespace-nowrap">
-              <button type="button" onClick={() => { setFitScreen(false); setFullGrafikMode(false); setGrafikZoom((z) => Math.max(20, z - 5)); }} className="px-1.5 py-0.5 hover:bg-white/20 rounded" title="Oddal grafik (min. 20%)">-</button>
+              <button type="button" onClick={() => chooseZoom(grafikZoom - 5)} className="px-1.5 py-0.5 hover:bg-white/20 rounded" title="Oddal grafik (min. 20%)">-</button>
               <button type="button" onClick={toggleFullGrafik} className={`min-w-[36px] text-center rounded px-1 py-0.5 ${fullGrafikMode ? 'bg-[#EA580C] text-white' : 'hover:bg-white/20'}`} title={fullGrafikMode ? 'Wróć do normalnego widoku' : 'Pokaż cały grafik na ekranie'}>{grafikZoom}%</button>
-              <button type="button" onClick={() => { setFitScreen(false); setFullGrafikMode(false); setGrafikZoom((z) => Math.min(160, z + 10)); }} className="px-1.5 py-0.5 hover:bg-white/20 rounded" title="Przybliż grafik (maks. 160%)">+</button>
+              <button type="button" onClick={() => chooseZoom(grafikZoom + 10)} className="px-1.5 py-0.5 hover:bg-white/20 rounded" title="Przybliż grafik (maks. 160%)">+</button>
             </div>
           )}
           <button type="button" onClick={() => setWidgetModalOpen(true)} title="Widżet na telefon" aria-label="Widżet na telefon" className="shrink-0 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-xl bg-white/10 hover:bg-white/20">

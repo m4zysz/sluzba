@@ -50,7 +50,7 @@
       } catch (e) {}
     })();
   </script>
-  <title>SŁUŻBA! PSP — Grafik, Podsumowanie Półrocza, Łapankowi i Ewidencja 1:1 (v10.4.2)</title>
+  <title>SŁUŻBA! PSP — Grafik, Podsumowanie Półrocza, Łapankowi i Ewidencja 1:1 (v10.4.3)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
   <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
@@ -281,7 +281,7 @@ header .shell-actions>button svg{width:14px}
     <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0F294A;font-family:system-ui,sans-serif;padding:20px;">
       <div style="background:#fff;border-radius:20px;padding:28px;max-width:420px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3);">
         <div style="width:52px;height:52px;border-radius:16px;background:#EA580C;color:#fff;font-weight:900;font-size:26px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">S!</div>
-        <div style="font-size:20px;font-weight:900;color:#0F294A;margin-bottom:8px;">Uruchamianie SŁUŻBA! v10.4.2…</div>
+        <div style="font-size:20px;font-weight:900;color:#0F294A;margin-bottom:8px;">Uruchamianie SŁUŻBA! v10.4.3…</div>
         <div id="loader-msg" style="font-size:13px;color:#475569;line-height:1.5;">
           Trwa pierwsze przygotowanie aplikacji (ok. 1–3 sekundy). Nie zamykaj okna.
         </div>
@@ -366,7 +366,7 @@ header .shell-actions>button svg{width:14px}
       }
 
       const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'sluzba-owner-v1'}});
-      const KEY='sluzba_psp_zm1_device_v8',AUTH='sluzba-session-v1',REV='sluzba-revision-v1';
+      const KEY='sluzba_psp_zm1_device_v8',AUTH='sluzba-session-v1',REV='sluzba-revision-v1',GATE='sluzba-profile-gate-v1';
       const origSetItem=Storage.prototype.setItem;
       const write=(k,v)=>origSetItem.call(localStorage,k,v);
       const token=()=>localStorage.getItem(AUTH);
@@ -384,14 +384,34 @@ header .shell-actions>button svg{width:14px}
           if(session===token()){backup();clear();location.reload()}
           throw Error('Sesja wygasła.');
         }
+        if(data?.gateRequired){localStorage.removeItem(GATE);const e=Error(data.error||'Odblokuj listę profili.');e.gateRequired=true;throw e;}
         if(data?.error)throw Error(data.error);
         return data;
       }
       window.sluzbaAccount=account;
-      window.loginProfiles=async()=>{
-        const {data,error}=await sb.rpc('sluzba_profile_labels_v1');
-        if(error||!Array.isArray(data)||!data.length)throw Error('Brak listy');
+      async function profileGate(body){
+        const {data,error}=await sb.rpc('sluzba_profile_gate_v1',{p:body});
+        if(error)throw Error(error.message);
+        if(data?.error)throw Error(data.error);
         return data;
+      }
+      window.loginProfiles=async()=>{
+        const saved=localStorage.getItem(GATE);
+        if(!saved)return {locked:true};
+        const data=await profileGate({action:'labels',gate:saved});
+        if(data?.locked)localStorage.removeItem(GATE);
+        return data;
+      };
+      window.unlockProfileGate=async(code)=>{
+        const data=await profileGate({action:'unlock',code});
+        if(!data?.gate||!Array.isArray(data.labels))throw Error('Nie udało się odblokować listy.');
+        write(GATE,data.gate);return data.labels;
+      };
+      window.changeProfileGate=async(code)=>{
+        if(!session||session!==token())throw Error('Sesja zmieniona. Odśwież stronę.');
+        const data=await profileGate({action:'change',code,token:session});
+        if(!data?.gate)throw Error('Nie udało się zmienić kodu.');
+        write(GATE,data.gate);return true;
       };
       function backup(){
         if(localStorage.getItem(DIRTY_KEY)==='1'&&localStorage.getItem(STORAGE_KEY)){
@@ -411,7 +431,7 @@ header .shell-actions>button svg{width:14px}
           if(error)throw Error('Sprawdź e-mail i hasło do konta prowadzącego.');
         }
         let grant;
-        try{grant=await account({action:'login',staff,pin:staff==='3'?undefined:pin.trim(),next})}
+        try{grant=await account({action:'login',staff,pin:staff==='3'?undefined:pin.trim(),next,gate:localStorage.getItem(GATE)})}
         finally{if(staff==='3')await sb.auth.signOut({scope:'local'}).catch(()=>{})}
         if(grant.setup)return grant;
         backup();clear();
@@ -4009,11 +4029,24 @@ function SluzbaCore() {
   );
 
   // Logowanie
-  const [labels,setLabels]=useState(null);
+  const [labels,setLabels]=useState([]);
+  const [gateChecked,setGateChecked]=useState(false);
+  const [gateUnlocked,setGateUnlocked]=useState(false);
+  const [gateCode,setGateCode]=useState('');
+  const [gateError,setGateError]=useState('');
+  const [gateBusy,setGateBusy]=useState(false);
+  const [gateNew,setGateNew]=useState('');
+  const [gateConfirm,setGateConfirm]=useState('');
+  const [gateChangeBusy,setGateChangeBusy]=useState(false);
   useEffect(()=>{
     if(device)return;
     let live=true;
-    window.loginProfiles().then(rows=>{if(live)setLabels(rows)}).catch(()=>{if(live)setLabels([])});
+    window.loginProfiles().then(data=>{
+      if(!live)return;
+      if(Array.isArray(data?.labels)){setLabels(data.labels);setGateUnlocked(true);}
+      else{setLabels([]);setGateUnlocked(false);}
+    }).catch(()=>{if(live)setGateError('Nie udało się sprawdzić dostępu. Spróbuj ponownie.')})
+      .finally(()=>{if(live)setGateChecked(true)});
     return ()=>{live=false};
   },[device]);
   const [loginRole, setLoginRole] = useState('');
@@ -4358,16 +4391,42 @@ function SluzbaCore() {
   // AKCJE: LOGOWANIE, ENTRIES, EDYCJA MASOWA, URLOPY, WNIOSKI, CZAT, KOPIE
   // ============================================================================
 
+  const handleUnlockGate=async()=>{
+    if(gateBusy)return;
+    setGateBusy(true);setGateError('');
+    try{
+      const rows=await window.unlockProfileGate(gateCode.trim());
+      setLabels(rows);setGateUnlocked(true);setGateCode('');setLoginRole('');setLoginPin('');setLoginError('');
+    }catch(e){setGateError(e.message)}
+    finally{setGateBusy(false)}
+  };
+  const handleChangeGate=async()=>{
+    if(gateChangeBusy)return;
+    if(!/^[0-9]{6,12}$/.test(gateNew.trim())||gateNew.trim()!==gateConfirm.trim()){
+      showToast('Podaj dwa takie same nowe kody (6–12 cyfr).','error');return;
+    }
+    setGateChangeBusy(true);
+    try{
+      await window.changeProfileGate(gateNew.trim());
+      setGateNew('');setGateConfirm('');
+      showToast('Zmieniono kod dostępu do listy. PIN-y bez zmian.');
+    }catch(e){showToast(e.message,'error')}
+    finally{setGateChangeBusy(false)}
+  };
   const handleBindDevice=async()=>{
     if(signing)return;
     setSigning(true);setLoginError('');
     try{
       if(!loginRole)throw Error('Wybierz swój profil.');
+      if(loginRole!=='3'&&!gateUnlocked)throw Error('Najpierw odblokuj listę profili.');
       if(!loginPin.trim())throw Error('Uzupełnij dane logowania.');
       if(setupPersonal&&(firstPinInput.trim().length<6||firstPinInput.trim()!==firstPinConfirm.trim()))throw Error('Podaj dwa takie same nowe PIN-y. Minimum 6 znaków.');
       const r=await window.sluzbaLogin(loginRole,loginPin,ownerMail,setupPersonal?firstPinInput.trim():undefined);
       if(r.setup)setSetupPersonal(true);
-    }catch(e){setLoginError(e.message)}
+    }catch(e){
+      if(e.gateRequired){setGateUnlocked(false);setLabels([]);setLoginRole('');setLoginPin('');setSetupPersonal(false);setGateError(e.message);}
+      else setLoginError(e.message);
+    }
     finally{setSigning(false)}
   };
   const handleUnbindDevice=()=>window.sluzbaLogout();
@@ -5196,14 +5255,26 @@ function SluzbaCore() {
           </div>
 
           <div className="space-y-3 text-xs">
-            <label className="block space-y-1">
-              <span className="font-black text-slate-800">Wybierz swoje konto</span>{labels?.length===0&&<div role="alert">Nie udało się pobrać nazwisk. Sprawdź połączenie lub wybierz numer profilu.</div>}
+            {!gateUnlocked&&loginRole!=='3'&&<>
+              {!gateChecked?<p className="text-center text-slate-600">Sprawdzam dostęp do listy…</p>:<>
+                <p className="text-slate-700">Wpisz kod dostępu do zmiany. To urządzenie zapamięta dostęp do listy.</p>
+                <label className="block font-bold">Kod dostępu do listy
+                  <input type="password" inputMode="numeric" autoComplete="off" maxLength={12} value={gateCode} onChange={e=>setGateCode(e.target.value)} onKeyDown={e=>e.key==='Enter'&&handleUnlockGate()} className="mt-1 w-full border rounded-xl px-3 py-3 text-base"/>
+                </label>
+                {gateError&&<div role="alert" className="bg-red-50 border border-red-300 text-red-900 rounded-xl p-2.5 font-bold">{gateError}</div>}
+                <button type="button" disabled={gateBusy||!gateCode.trim()} onClick={handleUnlockGate} className="w-full py-3 rounded-xl bg-[#EA580C] text-white font-black text-sm">{gateBusy?'Sprawdzam kod…':'Odblokuj listę'}</button>
+              </>}
+              <button type="button" onClick={()=>{setLoginRole('3');setLoginPin('');setLoginError('')}} className="w-full py-2 text-[#0F294A] font-bold">Logowanie administratora</button>
+            </>}
+            {(gateUnlocked||loginRole==='3')&&<>
+            {gateUnlocked?<label className="block space-y-1">
+              <span className="font-black text-slate-800">Wybierz swoje konto</span>{labels.length===0&&<div role="alert">Brak profili. Skontaktuj się z administratorem.</div>}
               <select value={loginRole} onChange={e=>{setLoginRole(e.target.value);setLoginPin('');setSetupPersonal(false);setLoginError('');setFirstPinInput('');setFirstPinConfirm('')}} className="w-full min-h-[36px] border border-slate-300 rounded-xl px-3 py-2 font-bold bg-slate-50">
 
-                <option value="" disabled>{labels===null?'Wczytywanie profili…':'Wybierz swój profil'}</option>
-                {(labels?.length?labels:crew).map(c=><option key={c.id} value={c.id}>{labels?.length?c.id+'. '+profileName(c.name):'Profil nr '+c.id}</option>)}
+                <option value="" disabled>Wybierz swój profil</option>
+                {labels.map(c=><option key={c.id} value={c.id}>{profileName(c.name)}</option>)}
               </select>
-            </label>
+            </label>:<button type="button" onClick={()=>{setLoginRole('');setLoginPin('');setLoginError('')}} className="font-bold text-slate-600">← Powrót do kodu dostępu</button>}
 
             {loginRole==='3'&&<label className="block font-bold">E-mail prowadzącego
               <input type="email" autoComplete="username" value={ownerMail} onChange={e=>setOwnerMail(e.target.value)} className="mt-1 w-full border rounded-xl px-3 py-3 text-base"/></label>}
@@ -5217,7 +5288,7 @@ function SluzbaCore() {
 
             <button type="button" disabled={signing||!loginRole} onClick={handleBindDevice} className="w-full min-h-[36px] py-3 rounded-xl bg-[#EA580C] hover:bg-orange-700 text-white font-black text-sm shadow">
               {signing?'Sprawdzam konto…':setupPersonal?'Ustaw PIN i zaloguj':'Zaloguj na tym urządzeniu'}
-            </button>
+            </button></>}
           </div>
         </div>
       </div>
@@ -7489,6 +7560,15 @@ function SluzbaCore() {
   const renderWladzaTab = () => (
     <div className="space-y-3 text-xs">
       <section className="period-panel"><div className="period-title"><div><h2>Historia wszystkich urządzeń</h2><p>Sprawdź autora zmiany i przywróć poprzednią wartość.</p></div><button onClick={()=>{setAdminSection('journal');setActiveTab('admin');window.scrollTo(0,0)}}>Dziennik zmian</button></div></section>
+      {hasAdminPrivilege&&<section className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+        <h2 className="text-base font-black text-[#0F294A]">Kod dostępu do listy profili</h2>
+        <p className="text-slate-600">Nowe urządzenia wpisują ten kod tylko raz. Zmiana kodu unieważni poprzednie dostępy do listy, ale nie zmieni indywidualnych PIN-ów ani nie wyloguje aktywnych sesji.</p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <label className="font-bold">Nowy kod (6–12 cyfr)<input type="password" inputMode="numeric" autoComplete="new-password" maxLength={12} value={gateNew} onChange={e=>setGateNew(e.target.value)} className="mt-1 w-full border rounded-xl px-3 py-3"/></label>
+          <label className="font-bold">Powtórz kod<input type="password" inputMode="numeric" autoComplete="new-password" maxLength={12} value={gateConfirm} onChange={e=>setGateConfirm(e.target.value)} className="mt-1 w-full border rounded-xl px-3 py-3"/></label>
+        </div>
+        <button type="button" disabled={gateChangeBusy||!gateNew||!gateConfirm} onClick={handleChangeGate} className="px-4 py-3 bg-[#0F294A] text-white rounded-xl font-bold">{gateChangeBusy?'Zapisywanie…':'Zmień kod dostępu'}</button>
+      </section>}
       <section className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
         <div><h2 className="text-base font-black text-[#0F294A]">Dostęp do aplikacji</h2>
         <p className="text-slate-600 mt-1">Właściciel • jedyny administrator</p></div>
@@ -7498,7 +7578,7 @@ function SluzbaCore() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="font-black text-[#0F294A]">Kopia zapasowa danych (pobieranie i wgrywanie) • Migawki ({snapshots.length}/5)</div>
           <div className="text-[11px] font-bold text-slate-600">
-            Wersja: v10.4.2 • Wpisy: {Object.keys(entries).length} • Zamiany: {swaps.length} • Zdarzenia: {events.length}
+            Wersja: v10.4.3 • Wpisy: {Object.keys(entries).length} • Zamiany: {swaps.length} • Zdarzenia: {events.length}
           </div>
         </div>
         <div className="flex flex-wrap gap-2">

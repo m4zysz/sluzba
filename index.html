@@ -50,7 +50,7 @@
       } catch (e) {}
     })();
   </script>
-  <title>SŁUŻBA! PSP — Grafik, Podsumowanie Półrocza, Łapankowi i Ewidencja 1:1 (v10.4.3)</title>
+  <title>SŁUŻBA! PSP — Grafik, Podsumowanie Półrocza, Łapankowi i Ewidencja 1:1 (v10.4.4)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
   <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
@@ -281,7 +281,7 @@ header .shell-actions>button svg{width:14px}
     <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0F294A;font-family:system-ui,sans-serif;padding:20px;">
       <div style="background:#fff;border-radius:20px;padding:28px;max-width:420px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3);">
         <div style="width:52px;height:52px;border-radius:16px;background:#EA580C;color:#fff;font-weight:900;font-size:26px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">S!</div>
-        <div style="font-size:20px;font-weight:900;color:#0F294A;margin-bottom:8px;">Uruchamianie SŁUŻBA! v10.4.3…</div>
+        <div style="font-size:20px;font-weight:900;color:#0F294A;margin-bottom:8px;">Uruchamianie SŁUŻBA! v10.4.4…</div>
         <div id="loader-msg" style="font-size:13px;color:#475569;line-height:1.5;">
           Trwa pierwsze przygotowanie aplikacji (ok. 1–3 sekundy). Nie zamykaj okna.
         </div>
@@ -378,7 +378,9 @@ header .shell-actions>button svg{width:14px}
       }
       async function account(body){
         if(body.action!=='login'&&(!session||session!==token()))throw Error('Sesja zmieniona. Odśwież stronę.');
-        const {data,error}=await sb.rpc('sluzba_app_v1',{p:{...body,token:session}});
+        const requestedSession=session;
+        const {data,error}=await sb.rpc('sluzba_app_v1',{p:{...body,token:requestedSession}});
+        if(requestedSession!==session || (body.action!=='login' && requestedSession!==token()))throw Error('Sesja zmieniona. Odśwież stronę.');
         if(error)throw Error(error.message);
         if(data?.expired){
           if(session===token()){backup();clear();location.reload()}
@@ -420,7 +422,9 @@ header .shell-actions>button svg{width:14px}
         }
       }
       function local(row,notify){
-        const str=JSON.stringify(unpackFromCloud(row));
+        const state=unpackFromCloud(row);
+        if(!state || !row.updated_at)throw Error('Niekompletna odpowiedź serwera. Zachowano lokalne dane.');
+        const str=JSON.stringify(state);
         write(STORAGE_KEY,str);revision=row.updated_at;write(REV,revision);
         localStorage.removeItem(DIRTY_KEY);
         if(notify)window.dispatchEvent(new StorageEvent('storage',{key:STORAGE_KEY,newValue:str}));
@@ -447,11 +451,15 @@ header .shell-actions>button svg{width:14px}
       async function pull(force=false){
         if(!ready||busy||pulling||queue||document.hidden&&!force)return;
         pulling=true;
+        // Podczas pobierania danych zapis mógł już zakończyć się nowszą wersją.
+        const startRevision=revision;
+        const canApply=()=>!queue&&!busy&&session===token()&&startRevision===revision&&localStorage.getItem(DIRTY_KEY)!=='1';
         try{
           const r=await account({action:'read'});
-          if(!queue&&!busy&&session===token()&&r.updated_at!==revision)local(r,true);
-          if(!queue&&!busy)setBadge('☁ Połączono','#047857');
-        }catch{setBadge('☁ Brak połączenia','#b91c1c')}
+          if(!canApply())return;
+          if(r.updated_at!==revision)local(r,true);
+          setBadge('☁ Połączono','#047857');
+        }catch{if(canApply())setBadge('☁ Nie udało się odświeżyć','#b91c1c')}
         finally{pulling=false}
       }
       async function flush(){
@@ -463,18 +471,29 @@ header .shell-actions>button svg{width:14px}
           const saved=await account({action:'save',revision,payload});
           if(saved.conflict){
             const latest=await account({action:'read'});
-            backup();queue=null;local(latest,true);
+            backup();local(latest,true);queue=null;
             setBadge('Konflikt • pobrano aktualne dane','#b91c1c');
             alert('Ktoś zmienił dane w tym samym czasie. Zachowano lokalną kopię. Sprawdź najnowszy grafik i ponów swoją zmianę.');
             return;
           }
+          if(!saved.updated_at)throw Error('Brak potwierdzenia zapisu.');
           revision=saved.updated_at;write(REV,revision);
-          if(!queue)localStorage.removeItem(DIRTY_KEY);
-          setBadge('☁ Zapisano','#047857');
+          if(queue)setBadge('☁ Oczekuje na zapis','#c2410c');
+          else{
+            localStorage.removeItem(DIRTY_KEY);
+            setBadge('☁ Zapisano','#047857');
+          }
         }catch(e){
           if(/Brak uprawnień|Nieprawidłowy grafik|Miesiąc .*zamknięty/.test(e.message)){
-            backup();const latest=await account({action:'read'});queue=null;local(latest,true);setBadge('Cofnięto niedozwoloną zmianę','#b91c1c');alert(e.message);
-          }else{if(!queue)queue=item;retry=5000;setBadge('☁ Brak zapisu • ponawiam','#b91c1c')}
+            try{
+              const latest=await account({action:'read'});
+              backup();local(latest,true);queue=null;
+              setBadge('Cofnięto niedozwoloną zmianę','#b91c1c');alert(e.message);
+              return;
+            }catch{/* Zachowaj dane do ponowienia po powrocie połączenia. */}
+          }
+          if(!queue)queue=item;
+          retry=5000;setBadge('☁ Brak zapisu • ponawiam','#b91c1c');
         }finally{busy=false;if(queue){clearTimeout(timer);timer=setTimeout(flush,retry)}}
       }
       function commit(value,localOnly=false){
@@ -877,7 +896,7 @@ function getPolishHolidays(year) {
     [`${year}-08-15`]: { name: 'Wniebowzięcie', isDayOff: true },
     [`${year}-11-01`]: { name: 'Wszystkich Św.', isDayOff: true },
     [`${year}-11-11`]: { name: 'Niepodległości', isDayOff: true },
-    [`${year}-12-24`]: { name: 'Wigilia', isDayOff: true },
+    ...(year >= 2025 ? { [`${year}-12-24`]: { name: 'Wigilia', isDayOff: true } } : {}),
     [`${year}-12-25`]: { name: 'Boże Nar. I', isDayOff: true },
     [`${year}-12-26`]: { name: 'Boże Nar. II', isDayOff: true },
   };
@@ -1041,7 +1060,7 @@ function parseLapankaEntries(rawText, defaultRole = 'ZAM') {
 }
 
 function getApprovedSwaps(swaps) {
-  return (Array.isArray(swaps) ? swaps : []).filter((sw) => sw && sw.status !== 'rejected' && sw.status !== 'pending');
+  return (Array.isArray(swaps) ? swaps : []).filter((sw) => sw && (sw.status == null || sw.status === 'approved'));
 }
 
 function getStaffSwapEffectsForDay(staffId, dk, swaps) {
@@ -1069,13 +1088,19 @@ function getStaffSwapEffectsForDay(staffId, dk, swaps) {
   return { outgoingReplace, incomingOtherDuty, carryOther7h, incomingReinforce };
 }
 
+function initialSwapDates(day, shiftDates) {
+  const dateOut = shiftDates.find(d => d >= day) || '';
+  const next = dateOut ? shiftDateKey(dateOut, 1) : '';
+  return {dateOut, dateIn: next.slice(0, 4) === day.slice(0, 4) ? next : ''};
+}
+
 function validateCrossShiftSwap(sw, settings, existingSwaps) {
   const errors = [];
   const warnings = [];
   const mode = sw.mode || 'mutual';
   const ourShift = settings.shiftNumber || 1;
-  const activeOut = sw.dateOut ? getActiveShiftOnDate(sw.dateOut, settings.firstShiftDate, ourShift) : null;
-  const activeIn = sw.dateIn ? getActiveShiftOnDate(sw.dateIn, settings.firstShiftDate, ourShift) : null;
+  const activeOut = mode !== 'outgoing' && sw.dateOut ? getActiveShiftOnDate(sw.dateOut, settings.firstShiftDate, ourShift) : null;
+  const activeIn = mode !== 'incoming' && sw.dateIn ? getActiveShiftOnDate(sw.dateIn, settings.firstShiftDate, ourShift) : null;
 
   if ((mode === 'mutual' || mode === 'incoming') && !parseDateKey(sw.dateOut || '')) {
     errors.push('Podaj poprawną datę służby na naszej zmianie.');
@@ -1096,6 +1121,11 @@ function validateCrossShiftSwap(sw, settings, existingSwaps) {
     errors.push('Wpisz nazwisko kolegi z innej zmiany.');
   }
 
+  if (settings.year && ((activeOut && parseDateKey(sw.dateOut)?.y !== settings.year) ||
+      (activeIn && parseDateKey(sw.dateIn)?.y !== settings.year))) {
+    errors.push(`Wybierz daty z roku grafiku (${settings.year}).`);
+  }
+
   if (mode === 'mutual' && sw.dateIn && sw.dateOut) {
     const nextAfterIn = shiftDateKey(sw.dateIn, 1);
     const prevBeforeIn = shiftDateKey(sw.dateIn, -1);
@@ -1108,10 +1138,10 @@ function validateCrossShiftSwap(sw, settings, existingSwaps) {
   }
 
   const dup = (existingSwaps || []).some((x) => {
-    if (x.id === sw.id || x.status === 'rejected') return false;
+    if ((sw.id && x.id === sw.id) || ['rejected','withdrawn'].includes(x.status)) return false;
     if (sw.staffId) {
-      return (sw.dateOut && x.staffId === sw.staffId && x.dateOut === sw.dateOut) ||
-        (sw.dateIn && x.staffId === sw.staffId && x.dateIn === sw.dateIn);
+      return (activeOut && x.staffId === sw.staffId && x.dateOut === sw.dateOut) ||
+        (activeIn && x.staffId === sw.staffId && x.dateIn === sw.dateIn);
     }
     return Boolean(
       sw.dateOut && !x.staffId && x.dateOut === sw.dateOut &&
@@ -1203,18 +1233,31 @@ function getAdminSettings(admin) {
 // - służba w dziurze daje 17h + 7h = 24h (generuje +24h → do odbioru jako WS), służba 8h (D8/K8/PA8 lub harm=8) daje 8h bez 7h nazajutrz
 // - DEL/SZK liczone 1:1 jak Edycja R211/R216/R442/R663: w godzinach pozostawania w służbie wg harmonogramu (17h/7h/8h), poza harmonogramem 8h w dni robocze
 // - urlopy/L4/opieka/krew wg harmonogramu (17h/7h/8h; 0h w dziurze)
+const formatEntryHours = h => String(h).replace('.', ',') + 'h';
+function parseEntryHours(value) {
+  const text = String(value ?? '').trim().replace(',', '.');
+  if (!/^\d+(?:\.\d+)?$/.test(text)) return null;
+  const hours = Number(text);
+  return hours >= 0.5 && hours <= 24 ? hours : null;
+}
+
+function entryLabel(code, hours) {
+  return isDelSzkCode(code) && hours > 0 ? code + ' ' + formatEntryHours(hours) : code;
+}
+
+function isShortDuty(meta, harm) {
+  if (meta.isSwapOutDuty) return Number(meta.swapInfo.hours) === 8;
+  return isDuty8hCode(meta.code) || (!meta.isOverride && harm === 8);
+}
+
 function getEwidencjaDayEntry(staff, dk, entries, schedules, firstShiftDate = '2027-01-03', swaps = []) {
-  const val = getGrafikCellValue(staff, dk, entries, schedules, firstShiftDate, swaps);
+  const current = getGrafikCellMeta(staff, dk, entries, schedules, firstShiftDate, swaps);
+  const val = current.code;
   const prevDk = shiftDateKey(dk, -1);
   const prevVal = getGrafikCellValue(staff, prevDk, entries, schedules, firstShiftDate, swaps);
   const harmToday = getEffectiveScheduleVal(schedules?.[staff.id], dk);
   const harmPrev = getEffectiveScheduleVal(schedules?.[staff.id], prevDk);
-  const monthScheduled = hasScheduleForMonth(schedules?.[staff.id], dk);
   const swEff = getStaffSwapEffectsForDay(staff.id, dk, swaps);
-  const p = parseDateKey(dk);
-  const hols = p ? getPolishHolidays(p.y) : {};
-  const isWorkday = p ? getWeekdayIdx(p.m0, p.d, p.y) < 5 && !hols[dk]?.isDayOff : false;
-
   const prevSwEff = getStaffSwapEffectsForDay(staff.id, prevDk, swaps);
   const swapCarry7 = swEff.carryOther7h ? 7 : (!swEff.incomingOtherDuty && isSwapOutCode(prevVal) && !prevSwEff.incomingOtherDuty ? 7 : 0);
   // Zejście 7h ze zwykłej służby 24h dnia poprzedniego (nawet gdy dziś jest inny wpis: np. WS, UW, zamiana 02.01→03.01)
@@ -1234,8 +1277,7 @@ function getEwidencjaDayEntry(staff, dk, entries, schedules, firstShiftDate = '2
   if (isSwapOutReplacedCode(val)) return mk(val, carry7, 0, 0);
 
   if (isDutyCode(val)) {
-    const isExplicit = Object.prototype.hasOwnProperty.call(entries || {}, `${staff.id}|${dk}`);
-    const dh = (isDuty8hCode(val) || (!isExplicit && harmToday === 8)) ? 8 : 17;
+    const dh = isShortDuty(current, harmToday) ? 8 : 17;
     return mk(val, dh + carry7, 0, 0);
   }
   if (/^\d+(\.\d+)?$/.test(val)) {
@@ -1247,7 +1289,12 @@ function getEwidencjaDayEntry(staff, dk, entries, schedules, firstShiftDate = '2
   if (isDelSzkCode(val)) {
     const customH = Number(entries?.[`${staff.id}|${dk}`]?.hours);
     const hasCustom = Number.isFinite(customH) && customH > 0;
-    const dh = hasCustom ? customH : (monthScheduled ? (typeof harmToday === 'number' ? harmToday : 0) : (isWorkday ? 8 : 0));
+    // Zejście po 17h może pochodzić z ostatniego dnia poprzedniego miesiąca.
+    let dh = hasCustom ? customH : (harmToday || 0);
+    if (!hasCustom && !harmToday && !hasScheduleForMonth(schedules?.[staff.id], dk)) {
+      const p = parseDateKey(dk);
+      if (p && getWeekdayIdx(p.m0, p.d, p.y) < 5 && !getPolishHolidays(p.y)[dk]?.isDayOff) dh = 8;
+    }
     return mk(val, dh + carry7, 0, 0, dh);
   }
   if (isExcusedCode(val)) {
@@ -1260,7 +1307,12 @@ function getEwidencjaDayEntry(staff, dk, entries, schedules, firstShiftDate = '2
   }
   if (swapCarry7 > 0) return mk('7z', swapCarry7, 0, 0);
   if (prevDutyCarry7 > 0) return mk('7', 7, 0, 0);
-  if (isDelSzkCode(prevVal) && harmPrev === 17 && !(Number(entries?.[`${staff.id}|${prevDk}`]?.hours) > 0)) return mk('7d', 7, 0, 0, 7);
+  if (isDelSzkCode(prevVal) && harmPrev === 17) {
+    // Po imporcie II półrocza 01.07 może zawierać jawne 7h z planu 30.06.
+    // Własny wymiar DEL/SZK rozliczono już w całości poprzedniego dnia.
+    if (Number(entries?.[`${staff.id}|${prevDk}`]?.hours) > 0) return mk('');
+    return mk('7d', 7, 0, 0, 7);
+  }
   if (isExcusedCode(prevVal) && harmPrev === 17 && !Object.prototype.hasOwnProperty.call(entries || {}, `${staff.id}|${dk}`) && !(Number(entries?.[`${staff.id}|${prevDk}`]?.hours) > 0)) {
     const isLv = ['UW', 'UD', 'UT', 'T'].includes(prevVal);
     const isCk = prevVal === 'C';
@@ -1273,6 +1325,7 @@ function getEwidencjaDayEntry(staff, dk, entries, schedules, firstShiftDate = '2
 }
 
 function computeMonthlyRollover(period, crew, entries, schedules, admin, swaps = []) {
+  const today = getTodayIsoWarsaw();
   const settings = getAdminSettings(admin);
   const norms = getMonthlyNormsArray(admin);
   const mStart = period === 'H1' ? 0 : 6;
@@ -1314,7 +1367,7 @@ function computeMonthlyRollover(period, crew, entries, schedules, admin, swaps =
       staffPeriodNorm += monthNorm;
       const monthKey = toDateKey(settings.year, m, 1).slice(0, 7);
       const imported = Object.entries(entries || {}).some(([k, v]) => k.startsWith(`${c.id}|${monthKey}`) && v?.by === 'import-ewidencja' && isDutyCode(v.code));
-      if (imported || toDateKey(settings.year, m, dim) < getTodayIsoWarsaw()) { closedBalance += monthDiff; closedMonths += 1; }
+      if (imported || toDateKey(settings.year, m, dim) < today) { closedBalance += monthDiff; closedMonths += 1; }
       carry = cumBalance;
     }
     byStaff[c.id] = { staff: c, months, endBalance: carry, closedBalance, closedMonths, periodNominal: staffPeriodNorm };
@@ -1382,11 +1435,14 @@ function evaluateShiftDay(dk, entries, lapanka, crew, schedules, firstShiftDate 
   // Wliczanie kolegów z innych zmian przychodzących w ramach Zamian (bez podwójnego liczenia z Łapanką)
   const swapInDetails = [];
   const swapOutDetails = [];
+  const incomingNames = new Set();
   getApprovedSwaps(swaps).forEach((sw) => {
     if ((sw.mode === 'mutual' || sw.mode === 'incoming') && sw.dateOut === dk && String(sw.otherName || '').trim()) {
       const cleanOther = cleanPersonName(sw.otherName);
       const alreadyInLap = [...existingNamesLower].some((n) => samePersonName(n, cleanOther));
-      if (!alreadyInLap) {
+      const identity = `${sw.otherShift}|${cleanOther}`;
+      if (!alreadyInLap && !incomingNames.has(identity)) {
+        incomingNames.add(identity);
         const r = ['D', 'K', 'PA'].includes(sw.otherRole) ? sw.otherRole : 'K';
         if (r === 'D') d += 1;
         else if (r === 'K') { k += 1; if (sw.otherHasCE !== false) ceDrivers += 1; }
@@ -1574,6 +1630,7 @@ function proposeH2Schedule(crew, year = 2027, firstShiftDate = '2027-01-03', tar
 }
 
 function computePeriodSummary(scope, crew, entries, schedules, admin, swaps = []) {
+  const today = getTodayIsoWarsaw();
   const settings = getAdminSettings(admin);
   const norms = getMonthlyNormsArray(admin);
   const mStart = scope === 'H2' ? 6 : 0;
@@ -1628,7 +1685,7 @@ function computePeriodSummary(scope, crew, entries, schedules, admin, swaps = []
       const cumBalance = carry + mDiff;
       const monthKey = toDateKey(settings.year, m, 1).slice(0, 7);
       const imported = Object.entries(entries || {}).some(([k, v]) => k.startsWith(`${c.id}|${monthKey}`) && v?.by === 'import-ewidencja' && isDutyCode(v.code));
-      if (imported || toDateKey(settings.year, m, daysInMonth(settings.year, m)) < getTodayIsoWarsaw()) { closedBalance += mDiff; closedMonths += 1; }
+      if (imported || toDateKey(settings.year, m, daysInMonth(settings.year, m)) < today) { closedBalance += mDiff; closedMonths += 1; }
       const mWsToGive = cumBalance >= 24 ? Math.floor(cumBalance / 24) : 0;
       const mRemAfterWs = cumBalance >= 24 ? cumBalance - mWsToGive * 24 : cumBalance;
 
@@ -1649,7 +1706,8 @@ function computePeriodSummary(scope, crew, entries, schedules, admin, swaps = []
       dutyH += mDuty; excusedH += mExc; delSzkH += mDel; leaveH += mLv; sickH += mSick; otherExcH += mOth;
       carry = cumBalance;
     }
-    const realNorm = Math.max(0, staffNominal - excusedH);
+    // Nadwyżka usprawiedliwień nie przechodzi na kolejny miesiąc.
+    const realNorm = monthIndices.reduce((sum, m) => sum + months[m].realNorm, 0);
     const executed = dutyH + excusedH;
     const diff = dutyH - realNorm;
     const endBalance = carry;
@@ -1719,15 +1777,25 @@ function validateLeaveRequestInput(req, year = 2027) {
   if (req.dateTo < req.dateFrom) return { ok: false, error: 'Data „Do” nie może być wcześniejsza niż „Od”.' };
   const diffDays = daysBetweenKeys(req.dateFrom, req.dateTo) + 1;
   if (diffDays > 31) return { ok: false, error: 'Maksymalny zakres jednego wniosku to 31 dni — podziel na kilka wniosków.' };
+  if (req.type === 'krew' && req.staffId && req.staffId === req.zkStaffId)
+    return { ok: false, error: 'Wybierz inną osobę na zastępstwo za krew.' };
   if (req.type === 'krew' && !req.zkStaffId) return { ok: false, error: 'Dla wniosku „Krew” wskaż funkcjonariusza na zastępstwo (ZK).' };
   return { ok: true };
 }
 
+function canUndoRequest(req, entries) {
+  // Cofnięcie wniosku nie może zastąpić późniejszej ręcznej zmiany ani nowego wniosku.
+  const keys = Object.keys(req.prevSnapshot || {});
+  return req.status === 'approved' && Boolean(req.decidedAt) && keys.length > 0 && keys.every(key => {
+    const current = entries[key];
+    return current?.source === 'wniosek' && current.ts === req.decidedAt;
+  });
+}
+
 function analyzeRequestImpact(req, entries, lapanka, schedules, admin, crew, swaps = []) {
-  const p1 = parseDateKey(req.dateFrom || '');
-  const p2 = parseDateKey(req.dateTo || '');
-  if (!p1 || !p2) return { level: 'error', label: 'Błędny zakres dat', notes: ['Nieprawidłowy format daty.'] };
   const settings = getAdminSettings(admin);
+  const validity = validateLeaveRequestInput(req, settings.year);
+  if (!validity.ok) return { level: 'error', label: 'Sprawdź wniosek', notes: [validity.error] };
   const staff = crew.find((c) => c.id === req.staffId);
   const notes = []; let level = 'ok'; let cur = req.dateFrom; let guard = 0;
 
@@ -1735,7 +1803,7 @@ function analyzeRequestImpact(req, entries, lapanka, schedules, admin, crew, swa
     const isShift = isShiftDayZm1Key(cur, settings.firstShiftDate);
     const curVal = staff ? getGrafikCellValue(staff, cur, entries, schedules, settings.firstShiftDate, swaps) : '';
     if (!isShift && ['ws', 'krew'].includes(req.type)) {
-      notes.push(`${formatDateWithDayPL(cur)}: dzień bez służby Zmiany 1.`);
+      notes.push(`${formatDateWithDayPL(cur)}: dzień bez służby Zmiany ${settings.shiftNumber}.`);
       if (level === 'ok') level = 'warn';
     }
     if (curVal && !['D', 'K', 'PA'].includes(curVal)) {
@@ -1743,15 +1811,12 @@ function analyzeRequestImpact(req, entries, lapanka, schedules, admin, crew, swa
       if (level === 'ok') level = 'warn';
     }
     if (isShift) {
-      const info = evaluateShiftDay(cur, entries, lapanka, crew, schedules, settings.firstShiftDate, swaps);
-      const staffMeta = staff ? getGrafikCellMeta(staff, cur, entries, schedules, settings.firstShiftDate, swaps) : null;
-      const isCurrentlyCounting = staffMeta ? (isDutyCode(staffMeta.code) && !staffMeta.isSwap) : false;
-      const zk = req.type === 'krew' && req.zkStaffId ? crew.find((c) => c.id === req.zkStaffId) : null;
-      // zastępca ZK uzupełnia stan tylko, jeśli sam nie był już na służbie
-      const zkAddsPerson = Boolean(zk) && !isDutyCode(getGrafikCellValue(zk, cur, entries, schedules, settings.firstShiftDate, swaps));
-      const afterTotal = isCurrentlyCounting && !zkAddsPerson ? info.total - 1 : info.total;
+      // Symuluj oba wpisy, żeby uwzględnić zamiany i zastępcę już na służbie.
+      const proposed = { ...entries, [req.staffId + '|' + cur]: {code: norm(req.type)} };
+      if (req.type === 'krew' && req.zkStaffId) proposed[req.zkStaffId + '|' + cur] = {code:'ZK'};
+      const afterTotal = evaluateShiftDay(cur, proposed, lapanka, crew, schedules, settings.firstShiftDate, swaps).total;
       if (afterTotal < settings.minStaffing) {
-        notes.push(`${formatDateWithDayPL(cur)}: stan spadnie do ${afterTotal}/${settings.minStaffing}!`);
+        notes.push(`${formatDateWithDayPL(cur)}: obsada po zmianie ${afterTotal}/${settings.minStaffing}!`);
         level = 'error';
       }
       if (req.type === 'krew' && req.zkStaffId) {
@@ -1779,7 +1844,7 @@ function analyzeRequestImpact(req, entries, lapanka, schedules, admin, crew, swa
 
 function sanitizeCsvCell(v) {
   const s = String(v ?? '');
-  const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+  const safe = /^(?:\s*[=+@-]|[\t\r\n])/.test(s) ? `'${s}` : s;
   return `"${safe.replace(/"/g, '""')}"`;
 }
 
@@ -1823,10 +1888,11 @@ function stepRedo(history, currentEntries) {
   };
 }
 function buildDateRangeKeys(staffId, dkA, dkB) {
-  const start = dkA <= dkB ? dkA : dkB; const end = dkA <= dkB ? dkB : dkA;
-  const keys = []; let cur = start; let guard = 0;
-  while (cur <= end && guard < 31) { keys.push(`${staffId}|${cur}`); cur = shiftDateKey(cur, 1); guard += 1; }
-  return keys;
+  const a = parseDateKey(dkA), b = parseDateKey(dkB);
+  if (!a || !b || a.y !== b.y) return [];
+  const start = dkA <= dkB ? dkA : dkB;
+  const length = Math.abs(daysBetweenKeys(dkA, dkB)) + 1;
+  return Array.from({length}, (_,i) => staffId + '|' + shiftDateKey(start, i));
 }
 
 
@@ -1838,6 +1904,22 @@ function buildDateRangeKeys(staffId, dkA, dkB) {
 // ============================================================================
 
 const REF_ZM1_ANCHOR_ISO = '2027-01-03';
+
+function useWarsawDate() {
+  const [day, setDay] = useState(getTodayIsoWarsaw);
+  useEffect(() => {
+    const refresh = () => setDay(getTodayIsoWarsaw());
+    const timer = setInterval(refresh, 30000);
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('pageshow', refresh);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('pageshow', refresh);
+    };
+  }, []);
+  return day;
+}
 
 function getTodayIsoWarsaw() {
   try {
@@ -3534,6 +3616,72 @@ function runPspRegressionTests(crew, schedules, entries, lapanka, admin) {
   add('T109','Ostrzeżenie o zmianie grafiku po zapisaniu podziału',evaluatePodzialBojowy({PA:['crew:14'],'GCBA 5/32':['crew:8']},pool105).warnings.some(w=>w.includes('w grafiku PA')),'wymaga sprawdzenia');
   const task110=evaluateDispatchTask({dateKey:day101,vehicle:'GCBA 5/32',assignedIds:['1']},{['1|'+day101]:{code:'PA'}},{},INITIAL_CREW,initSch,{});
   add('T110','Dyspozytor nie zapewnia obsady kierowcy ani dowódcy wyjazdu',!task110.hasCommander&&!task110.hasCE&&task110.warnings.some(w=>w.includes('PA')),'kontrola wyjazdu');
+  // Scenariusze brzegowe z własnymi danymi, niezależne od grafiku jednostki.
+  const member = { id: 'test', role: 'K', short: 'Test' };
+  const borderSchedule = { test: { '2027-01-31': 17 } };
+  const training = { 'test|2027-01-31': { code: 'SZK' }, 'test|2027-02-01': { code: 'DEL' } };
+  const borderHours = ['2027-01-31', '2027-02-01'].map(dk => getEwidencjaDayEntry(member, dk, training, borderSchedule).delSzkH);
+  add('T111', 'SZK i DEL na przełomie miesięcy zachowują 17 + 7 godzin', borderHours[0] === 17 && borderHours[1] === 7, borderHours.join(' + '));
+
+  const partial = computePeriodSummary('H1', [member], { 'test|2027-01-03': {code:'C', hours:17} },
+    { test: { '2027-01-03': 8 } }, { prevOvertime: {test: 4} }).rows[0];
+  const sumReal = Object.values(partial.months).reduce((s,m) => s + m.realNorm, 0);
+  add('T112', 'Usprawiedliwienie ponad normę miesiąca nie obniża normy innych miesięcy',
+    partial.realNorm === sumReal && partial.diff + 4 === partial.endBalance, `${partial.realNorm}h / ${sumReal}h`);
+
+  const swapSettings = {year:2027, firstShiftDate:'2027-01-03', shiftNumber:1};
+  const incoming = {mode:'incoming', dateOut:'2027-01-03', otherName:'Testowy', otherShift:3};
+  const checkIncoming = validateCrossShiftSwap({...incoming, dateIn:'2027-01-04'}, swapSettings, []);
+  add('T113', 'Przyjście z innej zmiany ignoruje ukrytą datę wyjścia', checkIncoming.ok && checkIncoming.detectedOtherShift === 3, `Zmiana ${checkIncoming.detectedOtherShift}`);
+  const incomingList = ['approved','approved','withdrawn'].map((status,i)=>({
+    ...incoming, status, id:String(i), otherName:i===2?'Wycofany':'Testowy'
+  }));
+  const external = getOnDutyPoolForDay(incoming.dateOut, {}, {}, [], {}, swapSettings.firstShiftDate, incomingList);
+  add('T114', 'Powielone i wycofane zamiany nie zawyżają stanu ani obsady wozów',
+    external.dayInfo.swapInCount === 1 && external.pool.length === 1 && external.pool[0].name.includes('Testowy'), `Obsada: ${external.pool.length}`);
+  const outsideYear = validateCrossShiftSwap({...incoming,dateOut:'2028-01-01'}, swapSettings, []);
+  add('T115', 'Zamiana musi mieścić się w roku grafiku', !outsideYear.ok, outsideYear.errors.join(' '));
+  const lastDay = initialSwapDates('2027-12-31', ['2027-12-31']);
+  const noMore = initialSwapDates('2027-12-31', ['2027-01-03', '2027-12-29']);
+  add('T116', 'Formularz zamiany nie cofa do stycznia ani nie wychodzi poza rok',
+    lastDay.dateOut === '2027-12-31' && !lastDay.dateIn && !noMore.dateOut && !noMore.dateIn, '31 grudnia');
+  add('T117', 'Godziny wpisane z przecinkiem lub kropką, granice i błędne wartości',
+    parseEntryHours('6,5') === 6.5 && parseEntryHours('7.5') === 7.5 && parseEntryHours('0,5') === 0.5 &&
+    parseEntryHours('24') === 24 && ['', '0', '-1', '0,4', '25', '1e1', '6,,5'].every(x => parseEntryHours(x) === null), '0,5–24h');
+  const manualHoursOK = ['DEL','SZK'].every(code => {
+    const manual = {'test|2027-06-30':{code, hours:6.5}};
+    const afterDuty = getEwidencjaDayEntry(member,'2027-06-30',manual,{test:{'2027-06-29':17}},'2027-01-03');
+    if (afterDuty.totalH !== 13.5 || afterDuty.delSzkH !== 6.5) return false;
+    return [{}, {'2027-07-01':7}].every(july => {
+      const plan = {test:{'2027-06-30':17,...july}};
+      const first = getEwidencjaDayEntry(member,'2027-06-30',manual,plan,'2027-01-01');
+      return first.delSzkH === 6.5 && first.totalH === 6.5 &&
+        getEwidencjaDayEntry(member,'2027-07-01',manual,plan,'2027-01-01').totalH === 0;
+    });
+  });
+  add('T118', 'Ręczne DEL i SZK bez dodatkowych 7h po zmianie półrocza', manualHoursOK, '30.06 i 01.07');
+  const sampleCopy = {...getDefaultAppState(), crew:[{...member, name:'Test'}], entries:{'test|2027-01-03':{code:'DEL',hours:'6,5'}}};
+  const verifiedCopy = validateBackup(sampleCopy);
+  add('T119', 'Przywrócenie ręcznych godzin i odrzucenie niepełnej kopii', verifiedCopy.ok &&
+    verifiedCopy.data.entries['test|2027-01-03']?.hours === 6.5 && !validateBackup({}).ok &&
+    !validateBackup({...sampleCopy, entries:{'test|2027-02-31':{code:'D'}}}).ok, 'Kopia JSON');
+  const longRange = buildDateRangeKeys('test','2028-02-29','2028-01-01');
+  add('T120', 'Zaznaczenie wstecz obejmuje cały zakres i dzień przestępny',
+    longRange.length === 60 && longRange[0] === 'test|2028-01-01' && longRange[59] === 'test|2028-02-29', longRange.length + ' dni');
+  const decision = {status:'approved', decidedAt:'ts1', prevSnapshot:{a:null,b:null}};
+  const decidedCell = {source:'wniosek', ts:'ts1'};
+  add('T121', 'Cofnięcie wniosku chroni późniejsze wpisy obu osób',
+    canUndoRequest(decision,{a:decidedCell,b:decidedCell}) && !canUndoRequest(decision,{a:decidedCell}) &&
+    !canUndoRequest(decision,{a:decidedCell,b:{source:'grafik',ts:'ts1'}}) &&
+    !canUndoRequest(decision,{a:{...decidedCell,ts:'ts2'},b:decidedCell}), 'KREW + ZK');
+  const bloodReq = {staffId:'a', type:'krew', dateFrom:'2027-01-03', dateTo:'2027-01-03'};
+  add('T122', 'Krew wymaga zastępstwa przez inną osobę', !validateLeaveRequestInput({...bloodReq,zkStaffId:'a'}).ok &&
+    validateLeaveRequestInput({...bloodReq,zkStaffId:'b'}).ok, 'ZK');
+  add('T123', 'Kalendarz rozróżnia służbę 8h i ręczny wpis całodobowy',
+    isShortDuty({code:'K'},8) && isShortDuty({code:'K8',isOverride:true},17) &&
+    !isShortDuty({code:'K',isOverride:true},8) && isShortDuty({isSwapOutDuty:true,swapInfo:{hours:8}},17), '8h / 24h');
+  add('T124', 'Eksport zachowuje godziny i neutralizuje formuły po odstępie',
+    entryLabel('SZK',6.5) === 'SZK 6,5h' && sanitizeCsvCell('  =1').includes("'  =1"), 'CSV');
   return tests;
 }
 
@@ -3602,7 +3750,7 @@ function validateAndMigrate(raw) {
   const validEntries = {};
   Object.entries(entries).forEach(([k, v]) => {
     if (typeof k === 'string' && k.includes('|') && v && typeof v === 'object') {
-      const parsedH = Number(v.hours);
+      const parsedH = Number(String(v.hours ?? '').replace(',', '.'));
       validEntries[k] = {
         code: norm(v.code),
         source: ['grafik', 'wniosek', 'plan-urlopow'].includes(v.source) ? v.source : 'grafik',
@@ -3636,6 +3784,34 @@ function validateAndMigrate(raw) {
       },
     },
   };
+}
+
+// Pełna kopia ma inne wymagania niż częściowe dane wczytywane przy starcie.
+function validateBackup(raw) {
+  const record = value => Boolean(value && typeof value === 'object' && !Array.isArray(value));
+  const invalid = error => ({ok:false, error});
+  if (!Array.isArray(raw?.crew) || !raw.crew.length || !record(raw.schedules) ||
+      !record(raw.admin) || !(record(raw.entries) || record(raw.grafikOverrides) || record(raw.leaves))) {
+    return invalid('Wybierz pełną kopię SŁUŻBY z załogą, harmonogramem i grafikiem.');
+  }
+  if (new Set(raw.crew.map(c => c?.id)).size !== raw.crew.length ||
+      raw.crew.some(c => !c?.id || typeof c.name !== 'string' || typeof c.short !== 'string')) {
+    return invalid('Sprawdź dane i identyfikatory załogi.');
+  }
+  for (const key of ['requests','events','swaps','auditLog','loginLog']) {
+    if (raw[key] != null && (!Array.isArray(raw[key]) || !raw[key].every(record))) {
+      return invalid('Nieprawidłowa lista w kopii (' + key + ').');
+    }
+  }
+  if (Object.values(raw.schedules).some(row => !record(row)) ||
+      Object.entries(raw.entries || {}).some(([k,v]) => !parseDateKey(k.split('|')[1]) || !record(v) || typeof v.code !== 'string')) {
+    return invalid('Uszkodzone wpisy grafiku lub harmonogramu.');
+  }
+  const settings = getAdminSettings(raw.admin);
+  if (!Number.isInteger(settings.year) || parseDateKey(settings.firstShiftDate)?.y !== settings.year) {
+    return invalid('Rok i data pierwszej służby są niespójne.');
+  }
+  return validateAndMigrate(raw);
 }
 
 function loadInitialState() {
@@ -3895,7 +4071,6 @@ function countedEntryHours(meta, staff, dk, entries, schedules, firstShiftDate, 
   if (!isDelSzkCode(meta.code)) return 0;
   return getEwidencjaDayEntry(staff, dk, entries, schedules, firstShiftDate, swaps).delSzkH;
 }
-const formatEntryHours = h => String(h).replace('.', ',') + 'h';
 
 const GrafikCell = React.memo(function GrafikCell({
   staff, dk, val, countedHours = 0, isHole, isExtra, swapInfo, harmVal, isShift, isSelected, hasPendingReq, comfortable, fitScreen, canInteract, onCellClick,
@@ -3911,7 +4086,7 @@ const GrafikCell = React.memo(function GrafikCell({
   const showDelSzkH = isDelSzkCode(val);
   const ariaLabel = `${staff.short}, ${formatDateWithDayPL(dk)}, wpis: ${val || (isHole ? 'wolne na dziurze' : 'brak')}${showDelSzkH ? ` (${formatEntryHours(countedHours)})` : ''}${holeDesc}${harmVal ? `, harmonogram ${harmVal}h` : ''}${swapDesc}`;
   const isCustomHours = /^\d+(\.\d+)?$/.test(norm(val));
-  const displayVal = isCustomHours ? `${norm(val)}h` : val;
+  const displayVal = isCustomHours ? formatEntryHours(val) : val;
   const showStar = isExtra && !isHole;
   const cornerHours = !showDelSzkH && !isCustomHours && (harmVal === 17 || harmVal === 7 || harmVal === 8) ? harmVal : null;
 
@@ -3991,7 +4166,10 @@ function SluzbaCore() {
   const [admin, setAdmin] = useState(init.admin);
 
   const [snapshots, setSnapshots] = useState(() => {
-    try { return JSON.parse(safeStorage.get(SNAPSHOTS_KEY) || '[]'); } catch { return []; }
+    try {
+      const items = JSON.parse(safeStorage.get(SNAPSHOTS_KEY) || '[]');
+      return Array.isArray(items) ? items.filter(s => s?.data) : [];
+    } catch { return []; }
   });
   const [device] = useState(() => {
     try { return JSON.parse(safeStorage.get(DEVICE_KEY) || 'null'); } catch { return null; }
@@ -4011,18 +4189,14 @@ function SluzbaCore() {
     [settings.year, settings.firstShiftDate]
   );
 
-  const todayKey = useMemo(() => {
-    const now = new Date();
-    const k = toDateKey(now.getFullYear(), now.getMonth(), now.getDate());
-    return k.startsWith(`${settings.year}-`) ? k : settings.firstShiftDate;
-  }, [settings.year, settings.firstShiftDate]);
+  const realTodayKey = useWarsawDate();
+  const todayKey = realTodayKey.startsWith(`${settings.year}-`) ? realTodayKey : settings.firstShiftDate;
 
   const defaultMonthIdx = useMemo(() => {
     const p = parseDateKey(todayKey);
     return p ? p.m0 : 0;
   }, [todayKey]);
 
-  const realTodayKey = useMemo(() => getTodayIsoWarsaw(), []);
   const currentShiftNow = useMemo(
     () => getActiveShiftOnDate(realTodayKey, settings.firstShiftDate, settings.shiftNumber),
     [realTodayKey, settings.firstShiftDate, settings.shiftNumber]
@@ -4124,23 +4298,24 @@ function SluzbaCore() {
 
   // Zabezpieczenia i Ogłoszenia
   const [eventForm, setEventForm] = useState(() => ({ id: null, dateKey: todayKey, time: '08:00', timeEnd: '', type: 'zabezpieczenie', vehicle: 'GBA 3/16', assignedIds: [], title: '', note: '' }));
-  const [todaySelectedDate, setTodaySelectedDate] = useState(() => todayKey);
+  const [previewDate, setPreviewDate] = useState(null);
+  const todaySelectedDate = previewDate?.startsWith(settings.year + '-') ? previewDate : todayKey;
+  const setTodaySelectedDate = dk => setPreviewDate(dk === todayKey ? null : dk);
   const [activeBattleUnit, setActiveBattleUnit] = useState('GBA 3/16');
-  const [meldunekModalText, setMeldunekModalText] = useState(null);
+  const [meldunek, setMeldunek] = useState(null);
+  const meldunekModalText = meldunek?.text;
   const [confirmDeleteEvId, setConfirmDeleteEvId] = useState(null);
 
   // Modale i potwierdzenia
   const [cellModal, setCellModal] = useState(null);
-  const [delSzkPrompt, setDelSzkPrompt] = useState(null);
   const [lapankaModal, setLapankaModal] = useState(null);
   const [swapModalOpen, setSwapModalOpen] = useState(false);
   const [swapModalTab, setSwapModalTab] = useState('new'); // new | list
   const [swapForm, setSwapForm] = useState(() => ({
     mode: 'mutual',
     staffId: '1',
-    dateOut: todayKey,
-    dateIn: shiftDateKey(todayKey, 1),
-    otherShift: 2,
+    ...initialSwapDates(todayKey, allShiftDates),
+    otherShift: (settings.shiftNumber % 3) + 1,
     otherName: '',
     otherRole: 'D',
     otherHasCE: true,
@@ -4267,7 +4442,7 @@ function SluzbaCore() {
   const isClosed=useCallback(dk=>!!admin.closedMonths?.[String(dk).slice(0,7)],[admin.closedMonths]);
   const stopClosed=useCallback((from,to=from)=>{
     const start=String(from||'').slice(0,7), end=String(to||from||'').slice(0,7);
-    const found=start&&Object.keys(admin.closedMonths||{}).find(m=>start<=m&&m<=end);
+    const found=start&&Object.keys(admin.closedMonths||{}).find(m=>admin.closedMonths[m]&&start<=m&&m<=end);
     if(found)showToast(MONTHS_PL[Number(found.slice(-2))-1]+' '+found.slice(0,4)+' • miesiąc zamknięty. Tylko podgląd.','error');
     return !!found;
   },[admin.closedMonths,showToast]);
@@ -4291,7 +4466,7 @@ function SluzbaCore() {
   };
   const lockPanel=()=>(
     <section className="period-panel">
-      <div className="period-title"><h2>Blokady miesięcy · {settings.year}</h2><strong>{Object.keys(closed).length} / 12 zamkniętych</strong></div>
+      <div className="period-title"><h2>Blokady miesięcy · {settings.year}</h2><strong>{Object.keys(closed).filter(m => closed[m] && m.startsWith(settings.year + '-')).length} / 12 zamkniętych</strong></div>
       <p>Zamknij rozliczony miesiąc. Aby zmienić jego dane lub wspólne ustawienia grafiku, najpierw go odblokuj.</p>
       <div className="period-grid">{MONTHS_PL.map((name,i)=>{
         const stamp=closed[monthId(i)],n=pendingIn(i);
@@ -4384,7 +4559,8 @@ function SluzbaCore() {
     if (canManageLeave) return true;
     const g = admin.globalLeaveUnlockUntil || 0;
     const u = admin.userLeaveUnlockUntil?.[staffId] || 0;
-    return g === -1 || u === -1 || g > nowMs || u > nowMs;
+    const now = Date.now();
+    return g === -1 || u === -1 || g > now || u > now;
   };
 
   // ============================================================================
@@ -4447,16 +4623,35 @@ function SluzbaCore() {
   };
 
   const saveEntriesBatch = useCallback((keys, newCode, mode = 'set', source = 'grafik', extraMeta = null) => {
-    if (!keys || keys.length === 0 || stopCells(keys)) return;
+    if (!keys?.length || stopCells(keys)) return false;
+    if (source === 'plan-urlopow') {
+      if (!canManageLeave && (!isLeaveUnlockedFor(activeStaff.id) || keys.some(k => k.split('|')[0] !== activeStaff.id))) {
+        showToast('Plan urlopów jest zablokowany.', 'error');
+        return false;
+      }
+      const conflicts = keys.filter(k => entries[k]?.code && !leaves[k]);
+      if (conflicts.length && !window.confirm(`W grafiku są inne wpisy (${conflicts.length}), m.in. ${entries[conflicts[0]].code} z dnia ${formatDatePL(conflicts[0].split('|')[1])}. Zastąpić je?`)) return false;
+    }
     const actor = isAdmin ? 'Admin' : activeStaff.short;
     const ts = new Date().toISOString();
     const canonical = mode === 'default' ? '' : norm(newCode);
+    // Powtórne nałożenie tego samego kodu pędzlem lub na zakres zachowuje własne godziny.
+    if (isDelSzkCode(canonical) && !extraMeta?.hours) {
+      keys = keys.filter(k => entries[k]?.code !== canonical || !(entries[k]?.hours > 0));
+      if (!keys.length) {
+        setSelectedKeys([]);
+        showToast('Zachowano ręcznie wpisane godziny ' + canonical + '.', 'info');
+        return false;
+      }
+    }
+    const label = mode === 'default' ? '(domyślne)' : (entryLabel(canonical, extraMeta?.hours) || '(puste)');
     setUndoStack((h) => pushUndoState(h, entries));
     const prevSnapshotLabels = {};
     keys.forEach((k) => {
       const [sid, dk] = k.split('|');
       const st = crew.find((c) => c.id === sid);
-      prevSnapshotLabels[k] = st ? getGrafikCellValue(st, dk, entries, schedules, settings.firstShiftDate, swaps) : '';
+      const oldCode = st ? getGrafikCellValue(st, dk, entries, schedules, settings.firstShiftDate, swaps) : '';
+      prevSnapshotLabels[k] = entryLabel(oldCode, entries[k]?.hours);
     });
     setEntries((prev) => {
       const next = { ...prev };
@@ -4473,7 +4668,7 @@ function SluzbaCore() {
       const next = { ...prev };
       keys.forEach((k) => {
         next[k] = [
-          { ts, actor, from: prevSnapshotLabels[k] || '—', to: mode === 'default' ? '(domyślne)' : (canonical || '(puste)') },
+          { ts, actor, from: prevSnapshotLabels[k] || '—', to: label },
           ...(next[k] || []),
         ].slice(0, 15);
       });
@@ -4482,7 +4677,6 @@ function SluzbaCore() {
     if (mode === 'set' && canonical) {
       setRecentCodes((prev) => [canonical, ...prev.filter((c) => c !== canonical)].slice(0, 6));
     }
-    const label = mode === 'default' ? '(domyślne)' : (canonical || '(puste)');
     if (keys.length === 1) {
       const [sid, dk] = keys[0].split('|');
       const st = crew.find((c) => c.id === sid);
@@ -4493,11 +4687,16 @@ function SluzbaCore() {
     setSelectedKeys([]);
     setCellModal(null);
     setLeaveModalDate(null);
-  }, [entries, crew, schedules, settings.firstShiftDate, swaps, isAdmin, activeStaff, addAudit, stopClosed]);
+    return true;
+  }, [entries, crew, schedules, settings.firstShiftDate, swaps, isAdmin, activeStaff, addAudit, stopClosed, canManageLeave, leaves, admin.globalLeaveUnlockUntil, admin.userLeaveUnlockUntil]);
 
   const setLeaveEntry = (staffId, dk, code) => {
     const clean = norm(code);
     const key = `${staffId}|${dk}`;
+    if (!clean && !leaves[key]) {
+      showToast('Brak wpisu urlopowego do usunięcia.', 'info');
+      return;
+    }
     if (!clean) saveEntriesBatch([key], '', 'default', 'plan-urlopow');
     else saveEntriesBatch([key], clean, 'set', 'plan-urlopow');
   };
@@ -4557,7 +4756,7 @@ function SluzbaCore() {
     sorted.forEach((k) => {
       const [sid, dk] = k.split('|');
       const st = crew.find((c) => c.id === sid);
-      prevLabels[k] = st ? getGrafikCellValue(st, dk, entries, schedules, settings.firstShiftDate, swaps) : '';
+      prevLabels[k] = st ? entryLabel(getGrafikCellValue(st, dk, entries, schedules, settings.firstShiftDate, swaps), entries[k]?.hours) : '';
     });
     setUndoStack((h) => pushUndoState(h, entries));
     setEntries((prev) => {
@@ -4576,7 +4775,7 @@ function SluzbaCore() {
       sorted.forEach((k, idx) => {
         const item = clipboardRow[idx % clipboardRow.length];
         const val = norm(typeof item === 'object' ? item?.code : item);
-        next[k] = [{ ts, actor, from: prevLabels[k] || '—', to: val || '(puste)' }, ...(next[k] || [])].slice(0, 15);
+        next[k] = [{ ts, actor, from: prevLabels[k] || '—', to: entryLabel(val, item?.hours) || '(puste)' }, ...(next[k] || [])].slice(0, 15);
       });
       return next;
     });
@@ -4587,11 +4786,12 @@ function SluzbaCore() {
 
   const submitRequest = () => {
     if(stopClosed(reqForm.dateFrom,reqForm.dateTo))return;
-    const val = validateLeaveRequestInput(reqForm, settings.year);
+    const staffId = isAdmin ? indivStaffId : activeStaff.id;
+    const val = validateLeaveRequestInput({...reqForm,staffId}, settings.year);
     if (!val.ok) { showToast(val.error, 'error'); return; }
     const req = {
       id: `req_${Date.now()}`,
-      staffId: isAdmin ? indivStaffId : activeStaff.id,
+      staffId,
       type: reqForm.type,
       dateFrom: reqForm.dateFrom,
       dateTo: reqForm.dateTo,
@@ -4610,7 +4810,7 @@ function SluzbaCore() {
 
   const handleSaveSwap = () => {
     const chosenStaffId = isAdmin ? swapForm.staffId : activeStaff.id;
-    const candidate = { ...swapForm, staffId: swapForm.mode === 'incoming' ? swapForm.staffId : chosenStaffId };
+    const candidate = { ...swapForm, staffId: chosenStaffId };
     const v = validateCrossShiftSwap(candidate, settings, swaps);
     if (!v.ok) {
       showToast(v.errors[0], 'error');
@@ -4668,6 +4868,12 @@ function SluzbaCore() {
     const req = requests.find((r) => r.id === reqId);
     if(req&&stopClosed(req.dateFrom,req.dateTo))return;
     if (!req) return;
+    if (decision === 'undo') {
+      if (!canUndoRequest(req, entries)) {
+        showToast('Od zatwierdzenia zmieniły się wpisy. Sprawdź grafik i dziennik zmian.', 'error');
+        return;
+      }
+    } else if (req.status !== 'pending') return;
     if (decision !== 'withdrawn' && !isAdmin) {
       showToast('Tylko Dowódca (administrator) może zatwierdzać lub odrzucać wnioski.', 'error');
       return;
@@ -4685,26 +4891,27 @@ function SluzbaCore() {
       const historyUpdates = {};
       const staff = crew.find((c) => c.id === req.staffId);
       const zkStaff = req.zkStaffId ? crew.find((c) => c.id === req.zkStaffId) : null;
-      let cur = req.dateFrom;
-      let guard = 0;
-
-      setUndoStack((h) => pushUndoState(h, entries));
-      while (cur <= req.dateTo && guard < 32) {
+      const validity = validateLeaveRequestInput(req, settings.year);
+      if (!validity.ok || !staff || (req.type === 'krew' && !zkStaff)) {
+        showToast(validity.error || 'Sprawdź skład zmiany i zastępstwo.', 'error');
+        return;
+      }
+      // Wniosek i jego wpisy cofamy razem w panelu administratora.
+      setUndoStack({past:[],future:[]});
+      for (let cur = req.dateFrom; cur <= req.dateTo; cur = shiftDateKey(cur, 1)) {
         const k = `${req.staffId}|${cur}`;
         const prevVal = staff ? getGrafikCellValue(staff, cur, entries, schedules, settings.firstShiftDate, swaps) : '';
         prevCells[k] = Object.prototype.hasOwnProperty.call(entries, k) ? { ...entries[k] } : '__DEFAULT__';
         nextEntries[k] = { code: norm(req.type), source: 'wniosek', by: actor, ts: nowIso, version: Number(entries[k]?.version ?? 0) + 1 };
-        historyUpdates[k] = { ts: nowIso, actor, from: prevVal || '—', to: `${norm(req.type)} (wniosek)` };
+        historyUpdates[k] = { ts: nowIso, actor, from: entryLabel(prevVal, entries[k]?.hours) || '—', to: `${norm(req.type)} (wniosek)` };
 
         if (req.type === 'krew' && req.zkStaffId) {
           const zkKey = `${req.zkStaffId}|${cur}`;
           const prevZk = zkStaff ? getGrafikCellValue(zkStaff, cur, entries, schedules, settings.firstShiftDate, swaps) : '';
           prevCells[zkKey] = Object.prototype.hasOwnProperty.call(entries, zkKey) ? { ...entries[zkKey] } : '__DEFAULT__';
           nextEntries[zkKey] = { code: 'ZK', source: 'wniosek', by: actor, ts: nowIso, version: Number(entries[zkKey]?.version ?? 0) + 1 };
-          historyUpdates[zkKey] = { ts: nowIso, actor, from: prevZk || '—', to: 'ZK (wniosek krew)' };
+          historyUpdates[zkKey] = { ts: nowIso, actor, from: entryLabel(prevZk, entries[zkKey]?.hours) || '—', to: 'ZK (wniosek krew)' };
         }
-        cur = shiftDateKey(cur, 1);
-        guard += 1;
       }
 
       setEntries(nextEntries);
@@ -4718,8 +4925,8 @@ function SluzbaCore() {
       setRequests((prev) => prev.map((r) => (r.id === reqId ? { ...r, status: 'approved', prevSnapshot: prevCells, decidedAt: nowIso } : r)));
       addAudit(`Zatwierdzono wniosek ${norm(req.type)} (${formatDatePL(req.dateFrom)})`);
       showToast('Wniosek zatwierdzony i wpisany do Grafiku.');
-    } else if (decision === 'undo' && req.prevSnapshot) {
-      setUndoStack((h) => pushUndoState(h, entries));
+    } else if (decision === 'undo') {
+      setUndoStack({past:[],future:[]});
       setEntries((prev) => {
         const next = { ...prev };
         Object.entries(req.prevSnapshot).forEach(([k, v]) => {
@@ -4731,8 +4938,8 @@ function SluzbaCore() {
       setCellHistory((prev) => {
         const next = { ...prev };
         Object.entries(req.prevSnapshot).forEach(([k, v]) => {
-          const toLabel = v === '__DEFAULT__' ? '(przywr. domyślne)' : (typeof v === 'object' ? (v?.code || '(puste)') : (v || '(puste)'));
-          next[k] = [{ ts: nowIso, actor, from: norm(req.type), to: toLabel }, ...(next[k] || [])].slice(0, 15);
+          const toLabel = v === '__DEFAULT__' ? '(przywr. domyślne)' : (entryLabel(v?.code ?? v, v?.hours) || '(puste)');
+          next[k] = [{ ts: nowIso, actor, from: entries[k].code, to: toLabel }, ...(next[k] || [])].slice(0, 15);
         });
         return next;
       });
@@ -4791,7 +4998,9 @@ function SluzbaCore() {
     crew.forEach((c) => {
       const line = [c.id, c.rank, c.name, c.role];
       for (let d = 1; d <= dim; d += 1) {
-        line.push(getGrafikCellValue(c, toDateKey(settings.year, grafikMonth, d), entries, schedules, settings.firstShiftDate, swaps));
+        const dk = toDateKey(settings.year, grafikMonth, d);
+        const meta = getGrafikCellMeta(c, dk, entries, schedules, settings.firstShiftDate, swaps);
+        line.push(entryLabel(meta.code, meta.hours));
       }
       rows.push(line.map(sanitizeCsvCell).join(';'));
     });
@@ -4837,20 +5046,21 @@ function SluzbaCore() {
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const res = validateAndMigrate(JSON.parse(reader.result));
+        const res = validateBackup(JSON.parse(reader.result));
         if (!res.ok) { showToast(`Błąd kopii: ${res.error}`, 'error'); return; }
         const d = res.data;
-        setCrew(d.crew); setSchedules(d.schedules); setEntries(d.entries);
-        setLapanka(d.lapanka); setSwaps(d.swaps || []); setRequests(d.requests); setEvents(d.events);
-        setCellHistory(d.cellHistory); setAuditLog(d.auditLog);
-        createSnapshot('Przed importem JSON');
-        setLoginLog(d.loginLog); setAdmin(d.admin);
+        if (!window.confirm(`Przywrócić kopię z pliku „${file.name}” (${d.crew.length} osób)? Zastąpi ona bieżące dane. Przed zmianą powstanie lokalna migawka.`)) return;
+        if (!createSnapshot('Przed importem JSON')) return;
+        applyBackup(d);
+        setAuditLog(d.auditLog);
+        setLoginLog(d.loginLog);
         addAudit('Przywrócono dane z kopii JSON');
-        showToast('Przywrócono dane z kopii JSON (v10.2)!');
+        showToast('Przywrócono dane z kopii JSON.');
       } catch {
         showToast('Nie udało się odczytać pliku JSON.', 'error');
       }
     };
+    reader.onerror = () => showToast('Nie udało się odczytać pliku kopii.', 'error');
     reader.readAsText(file);
   };
 
@@ -4887,7 +5097,8 @@ function SluzbaCore() {
       ? Number(ewidImportOpts.overrideShiftNumber)
       : pv.shiftInfo.shiftNumber;
 
-    createSnapshot(`Przed importem Ewidencji (${pv.period} ${pv.year})`);
+    if (!createSnapshot(`Przed importem Ewidencji (${pv.period} ${pv.year})`)) return;
+    setUndoStack({past:[],future:[]});
 
     if (ewidImportOpts.replaceCrew && pv.staff.length > 0) {
       setCrew(pv.staff.map(({ rawExcelName, matchedExisting, fuzzyFixed, count17, count8, totalHours, ...clean }) => clean));
@@ -4915,7 +5126,6 @@ function SluzbaCore() {
     if (ewidImportOpts.clearPeriodEntries || (ewidImportOpts.importActuals && pv.actualCount > 0)) {
       const mMin = pv.period === 'H1' ? 1 : 7;
       const mMax = pv.period === 'H1' ? 6 : 12;
-      setUndoStack((h) => pushUndoState(h, entries));
       setEntries((prev) => {
         const next = {};
         if (ewidImportOpts.clearPeriodEntries) {
@@ -5079,11 +5289,31 @@ function SluzbaCore() {
     return true;
   };
 
+  const applyBackup = d => {
+    // Starsza kopia nie otwiera miesięcy ani nie wskrzesza trwale usuniętych wniosków.
+    const deletedRequestIds = admin.deletedRequestIds || [];
+    setCrew(d.crew);
+    setSchedules(d.schedules);
+    setEntries(d.entries);
+    setLapanka(d.lapanka);
+    setSwaps(d.swaps);
+    setRequests(d.requests.filter(r => !deletedRequestIds.includes(r.id)));
+    setEvents(d.events);
+    setCellHistory(d.cellHistory);
+    setAdmin({...d.admin, deletedRequestIds, closedMonths: admin.closedMonths || {}});
+    setUndoStack({past:[],future:[]});
+    setSelectedKeys([]);
+    setClipboardRow(null);
+    setXlsPreview(null);
+    setEwidImportPreview(null);
+  };
+
   const restoreSnapshot = (snap) => {
-    const d = snap.data;
-    setCrew(d.crew); setSchedules(d.schedules); setEntries(d.entries || migrateV7ToV8(d));
-    setLapanka(d.lapanka); setSwaps(d.swaps || []); setRequests((d.requests || []).filter(r=>!admin.deletedRequestIds?.includes(r.id))); setEvents(d.events || []);
-    setCellHistory(d.cellHistory || {}); setAdmin({...d.admin,deletedRequestIds:admin.deletedRequestIds||[]});setUndoStack({past:[],future:[]});
+    const res = validateBackup(snap.data);
+    if (!res.ok) return showToast(res.error, 'error');
+    if (!window.confirm(`Przywrócić migawkę „${snap.label}” z ${formatIsoTimePL(snap.ts)}? Bieżące dane zostaną zastąpione.`)) return;
+    if (!createSnapshot('Przed przywróceniem migawki')) return;
+    applyBackup(res.data);
     addAudit(`Przywrócono migawkę z ${formatIsoTimePL(snap.ts)}`);
     showToast('Przywrócono stan z migawki.');
   };
@@ -5100,7 +5330,7 @@ function SluzbaCore() {
         if (isDutyCode(meta.code) || meta.isSwapOutDuty) {
           const val = meta.code;
           const harm = getEffectiveScheduleVal(schedules?.[staff.id], dk);
-          const is8h = meta.isSwapOutDuty ? Number(meta.swapInfo?.hours || 24) === 8 : (isDuty8hCode(val) || harm === 8);
+          const is8h = isShortDuty(meta, harm);
         const endDk = is8h ? dk : shiftDateKey(dk, 1);
         const endTime = is8h ? '150000' : '070000';
         lines.push(
@@ -5155,19 +5385,14 @@ function SluzbaCore() {
     [grafikMonth, entries, lapanka, schedules, admin, crew, swaps]
   );
 
-  const needRolloverH1 = (activeTab === 'grafik' && grafikMonth < 6) || (activeTab === 'admin' && adminSection === 'ewidencja' && ewidPeriod === 'H1');
-  const needRolloverH2 = (activeTab === 'grafik' && grafikMonth >= 6) || (activeTab === 'admin' && adminSection === 'ewidencja' && ewidPeriod === 'H2');
-  const rolloverH1 = useMemo(
-    () => (needRolloverH1 ? computeMonthlyRollover('H1', crew, entries, schedules, admin, swaps) : null),
-    [needRolloverH1, crew, entries, schedules, admin, swaps]
+  // Obliczamy tylko półrocze używane na otwartym ekranie.
+  const showRoster = activeTab === 'grafik' || (activeTab === 'admin' && adminSection === 'roster');
+  const showRecords = activeTab === 'admin' && adminSection === 'ewidencja';
+  const visiblePeriod = showRecords ? ewidPeriod : showRoster ? (grafikMonth < 6 ? 'H1' : 'H2') : null;
+  const activeGrafikRollover = useMemo(
+    () => visiblePeriod ? computeMonthlyRollover(visiblePeriod, crew, entries, schedules, admin, swaps) : null,
+    [visiblePeriod, crew, entries, schedules, admin, swaps, realTodayKey]
   );
-  const rolloverH2 = useMemo(
-    () => (needRolloverH2 ? computeMonthlyRollover('H2', crew, entries, schedules, admin, swaps) : null),
-    [needRolloverH2, crew, entries, schedules, admin, swaps]
-  );
-  const activeGrafikRollover = grafikMonth < 6
-    ? (rolloverH1 || computeMonthlyRollover('H1', crew, entries, schedules, admin, swaps))
-    : (rolloverH2 || computeMonthlyRollover('H2', crew, entries, schedules, admin, swaps));
 
   const pendingReqMaps = useMemo(() => {
     const byDay = new Set();
@@ -5220,8 +5445,8 @@ function SluzbaCore() {
   }, [crew, entries, admin.entitlements, settings.year, settings.firstShiftDate]);
 
   const memoSummaryData = useMemo(
-    () => (canViewHours && grafikViewMode === 'summary' ? computePeriodSummary(summaryScope, crew, entries, schedules, admin, swaps) : null),
-    [canViewHours, grafikViewMode, summaryScope, crew, entries, schedules, admin, swaps]
+    () => (activeTab === 'grafik' && canViewHours && grafikViewMode === 'summary' ? computePeriodSummary(summaryScope, crew, entries, schedules, admin, swaps) : null),
+    [activeTab, canViewHours, grafikViewMode, summaryScope, crew, entries, schedules, admin, swaps, realTodayKey]
   );
 
   const eventsByDate = useMemo(() => {
@@ -5343,7 +5568,7 @@ function SluzbaCore() {
   // ============================================================================
 
   const renderTodayTab = () => {
-    const viewDk = parseDateKey(todaySelectedDate) ? todaySelectedDate : todayKey;
+    const viewDk = todaySelectedDate;
     const isShiftDay = isShiftDayZm1Key(viewDk, settings.firstShiftDate);
     const allowDispatch=canEditGrafik&&!isClosed(viewDk);
     const { pool, dayInfo } = getOnDutyPoolForDay(viewDk, entries, lapanka, crew, schedules, settings.firstShiftDate, swaps);
@@ -5351,7 +5576,7 @@ function SluzbaCore() {
       const code = getGrafikCellValue(c, viewDk, entries, schedules, settings.firstShiftDate, swaps);
       return code && !isDutyCode(code);
     });
-    const nextShiftDk = allShiftDates.find((dk) => dk >= todayKey) || allShiftDates[allShiftDates.length-1] || settings.firstShiftDate;
+    const nextShiftDk = allShiftDates.find((dk) => dk >= todayKey);
     const nextMine = (() => {
       for (let m = 0; m < 12; m += 1) {
         const dim = daysInMonth(settings.year, m);
@@ -5421,7 +5646,7 @@ function SluzbaCore() {
       const txt = buildShiftMeldunekText({
         dk: viewDk, settings, crew, entries, schedules, lapanka, swaps, events, podzialForDay,
       });
-      setMeldunekModalText(txt);
+      setMeldunek({ text: txt, date: viewDk });
     };
 
     return (
@@ -5435,7 +5660,7 @@ function SluzbaCore() {
               <div><button aria-label="Trzy dni wcześniej" disabled={shiftDateKey(viewDk,-3).slice(0,4)!==String(settings.year)} onClick={()=>setTodaySelectedDate(shiftDateKey(viewDk,-3))}>−3</button>
               <input aria-label="Data podglądu" type="date" min={settings.year+'-01-01'} max={settings.year+'-12-31'} value={viewDk} onChange={e=>{if(e.target.value&&e.target.validity.valid)setTodaySelectedDate(e.target.value)}}/>
               <button aria-label="Trzy dni później" disabled={shiftDateKey(viewDk,3).slice(0,4)!==String(settings.year)} onClick={()=>setTodaySelectedDate(shiftDateKey(viewDk,3))}>+3</button></div>
-              <div><button onClick={()=>setTodaySelectedDate(nextShiftDk)}>Najbliższa służba</button><button onClick={openMeldunek}>Meldunek</button></div>
+              <div><button disabled={!nextShiftDk} onClick={()=>setTodaySelectedDate(nextShiftDk)}>{nextShiftDk ? 'Najbliższa służba' : 'Brak kolejnej służby w tym roku'}</button><button onClick={openMeldunek}>Meldunek</button></div>
             </div>
           </div>
           {(isShiftDay||dayInfo.total>0)&&<div className="duty-counts">
@@ -5983,8 +6208,7 @@ function SluzbaCore() {
                   setSwapForm((p) => ({
                     ...p,
                     staffId: isAdmin ? p.staffId : activeStaff.id,
-                    dateOut: isShiftDayZm1Key(todayKey, settings.firstShiftDate) ? todayKey : (allShiftDates.find((d) => d >= todayKey) || settings.firstShiftDate),
-                    dateIn: shiftDateKey(isShiftDayZm1Key(todayKey, settings.firstShiftDate) ? todayKey : (allShiftDates.find((d) => d >= todayKey) || settings.firstShiftDate), 1),
+                    ...initialSwapDates(todayKey, allShiftDates),
                     otherShift: ((settings.shiftNumber || 1) % 3) + 1,
                   }));
                   setSwapModalTab('new');
@@ -6044,7 +6268,7 @@ function SluzbaCore() {
           {canEditGrafik && selectedKeys.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5 bg-orange-50 border border-orange-300 rounded-xl p-2">
               <span className="font-black text-[#9A3412]">Zaznaczono: {selectedKeys.length} kom.</span>
-              {['WS', 'UW', 'UD', 'D', 'K', 'PA', 'DEL'].map((c) => (
+              {['WS', 'UW', 'UD', 'D', 'K', 'PA', 'DEL', 'SZK'].map((c) => (
                 <button key={c} type="button" onClick={() => saveEntriesBatch(selectedKeys, c, 'set', 'grafik')} className={`px-2.5 py-1 rounded-lg border font-black ${cellBadgeStyle(c)}`}>{c}</button>
               ))}
               <button type="button" onClick={() => saveEntriesBatch(selectedKeys, '', 'set', 'grafik')} className="px-2.5 py-1 rounded-lg bg-slate-200 text-slate-900 font-black">Puste</button>
@@ -6868,10 +7092,11 @@ function SluzbaCore() {
               const p2 = parseDateKey(leaveRangeForm.dateTo);
               const rangeValid = Boolean(p1 && p2 && p1.y === settings.year && p2.y === settings.year && leaveRangeForm.dateTo >= leaveRangeForm.dateFrom);
               const rangeDays = rangeValid ? daysBetweenKeys(leaveRangeForm.dateFrom, leaveRangeForm.dateTo) + 1 : 0;
-              let shiftCnt = 0; let harmHrs = 0;
+              let shiftCnt = 0; let harmHrs = 0; let newDays = 0;
               if (rangeValid && rangeDays <= 31) {
                 let cur = leaveRangeForm.dateFrom;
                 for (let i = 0; i < rangeDays; i += 1) {
+                  if (leaves[targetId + '|' + cur] !== leaveRangeForm.type) newDays += 1;
                   if (isShiftDayZm1Key(cur, settings.firstShiftDate)) shiftCnt += 1;
                   const hv = getEffectiveScheduleVal(schedules?.[targetId], cur);
                   if (typeof hv === 'number') harmHrs += hv;
@@ -6918,7 +7143,7 @@ function SluzbaCore() {
                       disabled={!rangeValid || rangeDays > 31}
                       onClick={() => {
                         const keys = buildDateRangeKeys(targetId, leaveRangeForm.dateFrom, leaveRangeForm.dateTo);
-                        if(stopCells(keys))return; saveEntriesBatch(keys, leaveRangeForm.type, 'set', 'plan-urlopow');
+                        if (!saveEntriesBatch(keys, leaveRangeForm.type, 'set', 'plan-urlopow')) return;
                         showToast(`Wpisano ${leaveRangeForm.type} na ${keys.length} dni (${formatDatePL(leaveRangeForm.dateFrom)}–${formatDatePL(leaveRangeForm.dateTo)}).`);
                       }}
                       className="min-h-[36px] px-3 py-1 rounded-xl bg-[#EA580C] hover:bg-orange-700 disabled:opacity-40 text-white font-black"
@@ -6929,8 +7154,8 @@ function SluzbaCore() {
                   {rangeValid && rangeDays <= 31 ? (
                     <div className="text-[11px] font-semibold text-slate-700">
                       Zakres: <b>{rangeDays} dni</b> • Służb Zm.{settings.shiftNumber}: <b>{shiftCnt}</b> • Godz. z harm.: <b>{harmHrs}h</b>
-                      {leaveRangeForm.type === 'UW' && rangeDays > lvStat.remUw && <span className="ml-2 text-red-700 font-black">⚠ Przekracza saldo UW ({lvStat.remUw})!</span>}
-                      {leaveRangeForm.type === 'UD' && rangeDays > lvStat.remUd && <span className="ml-2 text-red-700 font-black">⚠ Przekracza saldo UD ({lvStat.remUd})!</span>}
+                      {leaveRangeForm.type === 'UW' && newDays > lvStat.remUw && <span className="ml-2 text-red-700 font-black">⚠ Przekracza saldo UW ({lvStat.remUw})!</span>}
+                      {leaveRangeForm.type === 'UD' && newDays > lvStat.remUd && <span className="ml-2 text-red-700 font-black">⚠ Przekracza saldo UD ({lvStat.remUd})!</span>}
                     </div>
                   ) : (
                     <div className="text-[11px] font-bold text-red-700">Wybierz poprawny zakres dat (maks. 31 dni w roku {settings.year}).</div>
@@ -7021,7 +7246,8 @@ function SluzbaCore() {
                             type="button"
                             onClick={() => {
                               const keys = buildDateRangeKeys(targetId, b.from, b.to);
-                              if(stopCells(keys))return; saveEntriesBatch(keys, '', 'default', 'plan-urlopow');
+                              if (keys.length > 31 && !window.confirm(`Usunąć cały blok ${b.code} (${keys.length} dni)?`)) return;
+                              if (!saveEntriesBatch(keys, '', 'default', 'plan-urlopow')) return;
                               showToast(`Usunięto blok ${b.code} (${b.days} dni).`, 'info');
                             }}
                             className="shrink-0 px-2 py-0.5 rounded-lg bg-red-100 hover:bg-red-200 text-red-900 font-black text-[11px]"
@@ -7578,7 +7804,7 @@ function SluzbaCore() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="font-black text-[#0F294A]">Kopia zapasowa danych (pobieranie i wgrywanie) • Migawki ({snapshots.length}/5)</div>
           <div className="text-[11px] font-bold text-slate-600">
-            Wersja: v10.4.3 • Wpisy: {Object.keys(entries).length} • Zamiany: {swaps.length} • Zdarzenia: {events.length}
+            Wersja: v10.4.4 • Wpisy: {Object.keys(entries).length} • Zamiany: {swaps.length} • Zdarzenia: {events.length}
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -7617,7 +7843,7 @@ function SluzbaCore() {
               <button
                 type="button"
                 onClick={() => {
-                  createSnapshot('Przed przywróceniem ustawień');
+                  if (!createSnapshot('Przed przywróceniem ustawień')) return;
                   const def = getDefaultAppState();
                   setCrew(def.crew); setSchedules(def.schedules); setEntries(def.entries);
                   setLapanka(def.lapanka); setSwaps([]); setRequests([]); setEvents(def.events);
@@ -7718,12 +7944,19 @@ function SluzbaCore() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <div className="font-black text-[#0F294A] flex items-center gap-1.5">
-              <Terminal className="w-4 h-4 text-[#EA580C]" /> Pakiet Testów Regresyjnych PSP (T01–T110)
+              <Terminal className="w-4 h-4 text-[#EA580C]" /> Pakiet Testów Regresyjnych PSP (T01–T124)
             </div>
             <div className="text-slate-600">24/48, 992/1024h, dziury, urlopy, zamiany, Ewidencja 1:1, podział bojowy</div>
           </div>
-          <button type="button" onClick={() => setTestResults(runPspRegressionTests(crew, schedules, entries, lapanka, admin))} className="px-3.5 py-2 rounded-xl bg-[#EA580C] text-white font-black shadow shrink-0">
-            Uruchom testy (110)
+          <button type="button" onClick={() => {
+            setTestResults(null);
+            try {
+              setTestResults(runPspRegressionTests(crew, schedules, entries, lapanka, admin));
+            } catch (error) {
+              showToast('Nie ukończono testów. ' + error.message, 'error');
+            }
+          }} className="px-3.5 py-2 rounded-xl bg-[#EA580C] text-white font-black shadow shrink-0">
+            Uruchom testy (124)
           </button>
         </div>
         {testResults && (
@@ -7746,8 +7979,8 @@ function SluzbaCore() {
   );
 
   const renderAdminTab = () => {
-    const ewidRoll = ewidPeriod === 'H1' ? (rolloverH1 || computeMonthlyRollover('H1', crew, entries, schedules, admin, swaps)) : (rolloverH2 || computeMonthlyRollover('H2', crew, entries, schedules, admin, swaps));
-    const ewidMonthsArr = Array.from({ length: 6 }, (_, i) => ewidRoll.mStart + i);
+    const ewidRoll = activeGrafikRollover;
+    const ewidMonthsArr = showRecords ? Array.from({ length: 6 }, (_, i) => ewidRoll.mStart + i) : [];
     const dimEwid = daysInMonth(settings.year, ewidMonth);
 
     return (
@@ -8229,7 +8462,7 @@ function SluzbaCore() {
                 {activeTab === 'harm' && canSeeHarm && renderHarmTab()}
         {activeTab === 'admin' && isAdmin && renderAdminTab()}
         {canUseTests && (activeTab==='testyPSP'||(testProfile && testProfile===device?.boundAt)) && <section hidden={activeTab !== 'testyPSP'} style={{display:activeTab==='testyPSP'?'block':'none'}}>
-          <iframe title="Testy wiedzy i wyniki" key={device.boundAt} data-profile-name={profileName(activeStaff.name)} src="./testy.html?v=quiz1400b" allow="clipboard-write" style={{width:'100%',height:'calc(100dvh - 150px)',minHeight:480,border:0,borderRadius:16,background:'#f4f7fb'}} />
+          <iframe title="Testy wiedzy i wyniki" key={device.boundAt} data-profile-name={profileName(activeStaff.name)} src="./testy.html?v=10.4.4" allow="clipboard-write" style={{width:'100%',height:'calc(100dvh - 150px)',minHeight:480,border:0,borderRadius:16,background:'#f4f7fb'}} />
         </section>}
         {activeTab === 'wladza' && isAdmin && renderWladzaTab()}
         <footer className="mt-4 pt-2 text-center text-[11px] font-semibold text-slate-500 print:hidden">
@@ -8258,17 +8491,45 @@ function SluzbaCore() {
       </nav>
 
       {/* MODAL: EDYCJA KOMÓRKI GRAFIKU + HISTORIA KOMÓRKI */}
-      <AccessibleModal open={Boolean(cellModal)} onClose={() => { setCellModal(null); setDelSzkPrompt(null); }} title={cellModal ? `${cellModal.staff.short} • ${formatDateWithDayPL(cellModal.dateKey)}` : ''} maxWidth="max-w-[340px] sm:max-w-md">
+      <AccessibleModal open={Boolean(cellModal)} onClose={() => setCellModal(null)} title={cellModal ? `${cellModal.staff.short} • ${formatDateWithDayPL(cellModal.dateKey)}` : ''} maxWidth="max-w-[340px] sm:max-w-md">
         {cellModal && (() => {
           const modalMeta = getGrafikCellMeta(cellModal.staff, cellModal.dateKey, entries, schedules, settings.firstShiftDate, swaps);
           const modalHarmVal = getEffectiveScheduleVal(schedules?.[cellModal.staff.id], cellModal.dateKey);
+          const cellKey = `${cellModal.staff.id}|${cellModal.dateKey}`;
+          const prompt = cellModal.hoursPrompt;
+          const promptHours = parseEntryHours(prompt?.hours);
+          const setPrompt = hoursPrompt => setCellModal(prev => prev && { ...prev, hoursPrompt });
+          const chooseEntry = value => {
+            const code = norm(value);
+            if (isDelSzkCode(code)) {
+              const suggested = modalMeta.code === code && modalMeta.hours > 0
+                ? modalMeta.hours : modalHarmVal === 17 ? 24 : modalHarmVal || 8;
+              setPrompt({code, hours: String(suggested).replace('.', ',')});
+              return;
+            }
+            // Własne godziny bez kodu przechowujemy jak wartości liczbowe z Excela.
+            if (/^[+-]?[\d.,]+$/.test(code)) {
+              const hours = parseEntryHours(code);
+              if (hours === null) {
+                showToast('Wpisz od 0,5 do 24 godzin.', 'error');
+                return;
+              }
+              saveEntriesBatch([cellKey], String(hours));
+              return;
+            }
+            saveEntriesBatch([cellKey], code);
+          };
+          const saveHours = hours => {
+            if (hours !== null && saveEntriesBatch([cellKey], prompt.code, 'set', 'grafik', { hours })) {
+              showToast(`Zapisano ${entryLabel(prompt.code, hours)}.`);
+            }
+          };
           const stepCellDay = (delta) => {
             const nextDk = shiftDateKey(cellModal.dateKey, delta);
             const p = parseDateKey(nextDk);
             if (!p || p.y !== settings.year || stopClosed(nextDk)) return;
             if (p.m0 !== grafikMonth) setGrafikMonth(p.m0);
             const nextMeta = getGrafikCellMeta(cellModal.staff, nextDk, entries, schedules, settings.firstShiftDate, swaps);
-            setDelSzkPrompt(null);
             setCellModal({ staff: cellModal.staff, dateKey: nextDk, value: nextMeta.code });
           };
           return (
@@ -8288,13 +8549,7 @@ function SluzbaCore() {
                   <button
                     key={`rc-${rc}`}
                     type="button"
-                    onClick={() => {
-                      if (rc === 'DEL' || rc === 'SZK') {
-                        setDelSzkPrompt({ keys: [`${cellModal.staff.id}|${cellModal.dateKey}`], code: rc, hours: '8' });
-                      } else {
-                        saveEntriesBatch([`${cellModal.staff.id}|${cellModal.dateKey}`], rc, 'set', 'grafik');
-                      }
-                    }}
+                    onClick={() => chooseEntry(rc)}
                     className={`px-2 py-1 rounded-lg border font-black text-[11px] ${cellBadgeStyle(rc)}`}
                   >
                     {rc}
@@ -8357,101 +8612,79 @@ function SluzbaCore() {
                 <button
                   key={code}
                   type="button"
-                  onClick={() => {
-                    if (isDelSzkCode(code)) {
-                      const defH = modalHarmVal === 17 ? 24 : (modalHarmVal === 8 || modalHarmVal === 7 ? modalHarmVal : 8);
-                      setDelSzkPrompt({ code, hours: String(defH) });
-                    } else {
-                      setDelSzkPrompt(null);
-                      saveEntriesBatch([`${cellModal.staff.id}|${cellModal.dateKey}`], code, 'set', 'grafik');
-                    }
-                  }}
+                  onClick={() => chooseEntry(code)}
                   className={`min-h-[32px] sm:min-h-[40px] py-1 sm:py-2 rounded-lg sm:rounded-xl border text-[11px] sm:text-xs font-black ${cellBadgeStyle(code)}`}
                 >
                   {code}
                 </button>
               ))}
             </div>
-            {delSzkPrompt && (
-              <div className="p-2.5 rounded-xl bg-violet-50 border-2 border-violet-400 space-y-2">
-                <div className="font-black text-violet-950">
-                  {delSzkPrompt.code === 'DEL' ? 'Delegacja (DEL)' : 'Szkolenie (SZK)'} — ile godzin policzyć?
-                </div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {['7', '8', '12', '17', '24'].map((h) => (
-                    <button
-                      key={h}
-                      type="button"
-                      onClick={() => {
-                        const numH = Number(h);
-                        saveEntriesBatch([`${cellModal.staff.id}|${cellModal.dateKey}`], delSzkPrompt.code, 'set', 'grafik', { hours: numH });
-                        setDelSzkPrompt(null);
-                        showToast(`Zapisano ${delSzkPrompt.code} (${numH}h).`);
-                      }}
-                      className="px-3 py-1.5 rounded-lg bg-violet-700 hover:bg-violet-800 text-white font-black"
-                    >
+            {prompt ? (
+              <form className="p-2.5 rounded-xl bg-violet-50 border-2 border-violet-400 space-y-2"
+                onSubmit={e => { e.preventDefault(); saveHours(promptHours); }}>
+                <label htmlFor="entry-hours" className="block font-black text-violet-950">
+                  {prompt.code === 'DEL' ? 'Delegacja (DEL)' : 'Szkolenie (SZK)'} — ile godzin policzyć?
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {[7, 8, 12, 17, 24].map(h => (
+                    <button key={h} type="button" onClick={() => saveHours(h)}
+                      className="flex-1 min-h-[36px] rounded-lg bg-violet-700 hover:bg-violet-800 text-white font-black">
                       {h}h
                     </button>
                   ))}
-                  <input
-                    type="number"
-                    min="0.5"
-                    max="24"
-                    step="0.5"
-                    value={delSzkPrompt.hours}
-                    onChange={(e) => setDelSzkPrompt((p) => ({ ...p, hours: e.target.value }))}
-                    className="w-16 px-2 py-1 rounded-lg border border-violet-400 bg-white font-black text-center"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const numH = Math.max(0.5, Number(delSzkPrompt.hours) || 8);
-                      saveEntriesBatch([`${cellModal.staff.id}|${cellModal.dateKey}`], delSzkPrompt.code, 'set', 'grafik', { hours: numH });
-                      setDelSzkPrompt(null);
-                      showToast(`Zapisano ${delSzkPrompt.code} (${numH}h).`);
-                    }}
-                    className="px-3 py-1.5 rounded-lg bg-[#0F294A] text-white font-black"
-                  >
-                    Zapisz
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <input id="entry-hours" type="text" inputMode="decimal" autoComplete="off"
+                    value={prompt.hours} onFocus={e => e.target.select()}
+                    aria-invalid={promptHours === null} aria-describedby="entry-hours-info"
+                    onChange={e => setPrompt({...prompt, hours: e.target.value})}
+                    className="w-20 min-h-[40px] px-2 py-1 rounded-lg border border-violet-400 bg-white text-base font-black text-center" />
+                  <button type="submit" disabled={promptHours === null}
+                    className="min-h-[40px] px-3 rounded-lg bg-[#0F294A] text-white font-black disabled:opacity-50">
+                    Zapisz {prompt.code}
                   </button>
-                  <button type="button" onClick={() => setDelSzkPrompt(null)} className="px-2 py-1.5 rounded-lg bg-slate-200 text-slate-800 font-bold">
+                  <button type="button" onClick={() => setPrompt(null)} className="min-h-[40px] px-2 rounded-lg bg-slate-200 text-slate-800 font-bold">
                     Anuluj
                   </button>
                 </div>
-              </div>
-            )}
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] font-bold text-slate-600">Szybkie godziny / 8h:</span>
-              <button
-                type="button"
-                title={`Służba 8-godzinna (${cellModal.staff.role}8)`}
-                onClick={() => saveEntriesBatch([`${cellModal.staff.id}|${cellModal.dateKey}`], `${cellModal.staff.role}8`, 'set', 'grafik')}
-                className={`min-h-[36px] px-2.5 py-1 rounded-lg border font-black text-xs ${cellBadgeStyle(`${cellModal.staff.role}8`)}`}
-              >
-                {cellModal.staff.role}8
-              </button>
-              {['7', '8', '12', '17', '24'].map((h) => (
+                <p id="entry-hours-info" className={promptHours === null ? 'text-red-700 font-bold' : 'text-slate-700'}>
+                  Wpisz od 0,5 do 24 godzin, np. 6,5.
+                </p>
+              </form>
+            ) : (<>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-bold text-slate-600">Szybkie godziny / 8h:</span>
                 <button
-                  key={h}
                   type="button"
-                  onClick={() => saveEntriesBatch([`${cellModal.staff.id}|${cellModal.dateKey}`], h, 'set', 'grafik')}
-                  className="min-h-[36px] px-2.5 py-1 rounded-lg bg-slate-800 text-amber-200 font-black text-xs"
+                  title={`Służba 8-godzinna (${cellModal.staff.role}8)`}
+                  onClick={() => saveEntriesBatch([`${cellModal.staff.id}|${cellModal.dateKey}`], `${cellModal.staff.role}8`, 'set', 'grafik')}
+                  className={`min-h-[36px] px-2.5 py-1 rounded-lg border font-black text-xs ${cellBadgeStyle(`${cellModal.staff.role}8`)}`}
                 >
-                  {h}h
+                  {cellModal.staff.role}8
                 </button>
-              ))}
-            </div>
-            <div className="flex gap-1.5">
-              <input
-                type="text"
-                value={cellModal.value}
-                onChange={(e) => setCellModal((p) => ({ ...p, value: e.target.value }))}
-                onKeyDown={(e) => e.key === 'Enter' && saveEntriesBatch([`${cellModal.staff.id}|${cellModal.dateKey}`], cellModal.value, 'set', 'grafik')}
-                placeholder="Własny kod lub liczba godzin (np. 7)…"
-                className="flex-1 min-h-[40px] border border-slate-300 rounded-xl px-3 py-2 font-bold"
-              />
-              <button type="button" onClick={() => saveEntriesBatch([`${cellModal.staff.id}|${cellModal.dateKey}`], cellModal.value, 'set', 'grafik')} className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0F294A] text-white font-black">Zapisz</button>
-            </div>
+                {['7', '8', '12', '17', '24'].map((h) => (
+                  <button
+                    key={h}
+                    type="button"
+                    onClick={() => saveEntriesBatch([`${cellModal.staff.id}|${cellModal.dateKey}`], h, 'set', 'grafik')}
+                    className="min-h-[36px] px-2.5 py-1 rounded-lg bg-slate-800 text-amber-200 font-black text-xs"
+                  >
+                    {h}h
+                  </button>
+                ))}
+              </div>
+              <div className="flex gap-1.5">
+                <input
+                  type="text"
+                  value={cellModal.value}
+                  onChange={(e) => setCellModal((p) => ({ ...p, value: e.target.value }))}
+                  onKeyDown={(e) => e.key === 'Enter' && chooseEntry(cellModal.value)}
+                  placeholder="Własny kod lub liczba godzin (np. 7)…"
+                  className="flex-1 min-h-[40px] border border-slate-300 rounded-xl px-3 py-2 font-bold"
+                />
+                <button type="button" onClick={() => chooseEntry(cellModal.value)} className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0F294A] text-white font-black">Zapisz</button>
+              </div>
+            </>)}
             <button
               type="button"
               onClick={() => {
@@ -8460,8 +8693,8 @@ function SluzbaCore() {
                   ...p,
                   mode: 'mutual',
                   staffId: cellModal.staff.id,
-                  dateOut: isOur ? cellModal.dateKey : (allShiftDates.find((d) => d >= cellModal.dateKey) || settings.firstShiftDate),
-                  dateIn: isOur ? shiftDateKey(cellModal.dateKey, 1) : cellModal.dateKey,
+                  ...initialSwapDates(cellModal.dateKey, allShiftDates),
+                  ...(!isOur && {dateIn: cellModal.dateKey}),
                   otherShift: ((settings.shiftNumber || 1) % 3) + 1,
                   otherRole: cellModal.staff.role,
                   otherHasCE: String(cellModal.staff.license || '').includes('C+E'),
@@ -8741,7 +8974,11 @@ function SluzbaCore() {
           {isAdmin ? (
             <label className="block space-y-1">
               <span className="font-bold text-slate-700 text-xs">Strażak (dla kogo wniosek):</span>
-              <select value={indivStaffId} onChange={(e) => setIndivStaffId(e.target.value)} className="w-full min-h-[36px] border border-slate-300 rounded-xl px-2.5 py-2 font-bold bg-slate-50 text-xs">
+              <select value={indivStaffId} onChange={e => {
+                const id = e.target.value;
+                setIndivStaffId(id);
+                if (reqForm.zkStaffId === id) setReqForm(prev => ({...prev, zkStaffId:''}));
+              }} className="w-full min-h-[36px] border border-slate-300 rounded-xl px-2.5 py-2 font-bold bg-slate-50 text-xs">
                 {crew.map((c) => <option key={c.id} value={c.id}>{c.id}. {c.rank} {c.name} ({c.role})</option>)}
               </select>
             </label>
@@ -9174,6 +9411,8 @@ function SluzbaCore() {
       >
         {(() => {
           const ourShift = settings.shiftNumber || 1;
+          const otherShifts = [1, 2, 3].filter(n => n !== ourShift);
+          const otherLabels = otherShifts.map(n => 'Z' + n).join('/');
           const outShift = swapForm.dateOut ? getActiveShiftOnDate(swapForm.dateOut, settings.firstShiftDate, ourShift) : null;
           const inShift = swapForm.dateIn ? getActiveShiftOnDate(swapForm.dateIn, settings.firstShiftDate, ourShift) : null;
           const previewVal = validateCrossShiftSwap({ ...swapForm, staffId: isAdmin ? swapForm.staffId : activeStaff.id }, settings, swaps);
@@ -9194,9 +9433,9 @@ function SluzbaCore() {
                 <div className="space-y-2.5">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
                     {[
-                      ['mutual', '⇄ Zamiana 1 za 1', 'Nasz schodzi i idzie na Z2/Z3'],
-                      ['outgoing', '↗ Wyjście na inną zm.', 'Odrabianie / dodatkowa na Z2/Z3'],
-                      ['incoming', '↙ Przyjście z innej zm.', 'Kolega z Z2/Z3 przychodzi do nas'],
+                      ['mutual', '⇄ Zamiana 1 za 1', `Nasz schodzi i idzie na ${otherLabels}`],
+                      ['outgoing', '↗ Wyjście na inną zm.', `Odrabianie / dodatkowa na ${otherLabels}`],
+                      ['incoming', '↙ Przyjście z innej zm.', `Kolega z ${otherLabels} przychodzi do nas`],
                     ].map(([mid, mtitle, msub]) => (
                       <button
                         key={mid}
@@ -9236,7 +9475,7 @@ function SluzbaCore() {
                       <label className="space-y-1">
                         <span className="font-bold text-slate-700">Z której zmiany przychodzi kolega:</span>
                         <select value={swapForm.otherShift || ((ourShift % 3) + 1)} onChange={(e) => setSwapForm((p) => ({ ...p, otherShift: Number(e.target.value) }))} className="w-full min-h-[38px] border border-slate-300 rounded-xl px-2.5 py-1 font-bold bg-slate-50">
-                          {[1, 2, 3].filter((n) => n !== ourShift).map((n) => (
+                          {otherShifts.map((n) => (
                             <option key={n} value={n}>Zmiana {n}</option>
                           ))}
                         </select>
@@ -9308,7 +9547,7 @@ function SluzbaCore() {
                             ? `${formatDatePL(swapForm.dateOut)} (Zm. ${ourShift}): schodzi ${myMember?.short || '—'}, przychodzi ${swapForm.otherName} (${swapForm.otherRole}, Zm. ${previewVal.detectedOtherShift}) • ${formatDatePL(swapForm.dateIn)} (Zm. ${previewVal.detectedOtherShift}): ${myMember?.short || '—'} pełni ${swapForm.hours}h (bilans godzin: 0h).`
                             : swapForm.mode === 'outgoing'
                               ? `${formatDatePL(swapForm.dateIn)} (Zm. ${previewVal.detectedOtherShift}): ${myMember?.short || '—'} pełni dodatkowo ${swapForm.hours}h.`
-                              : `${formatDatePL(swapForm.dateOut)} (Zm. ${ourShift}): przychodzi ${swapForm.otherName} (${swapForm.otherRole}) — wliczony do D/K/PA i SUMA STANU.`}
+                              : `${formatDatePL(swapForm.dateOut)} (Zm. ${ourShift}): przychodzi ${swapForm.otherName} (${swapForm.otherRole}, Zm. ${previewVal.detectedOtherShift}) — wliczony do D/K/PA i SUMA STANU.`}
                         </div>
                         {previewVal.warnings.map((w, i) => <div key={i} className="mt-1">⚠ {w}</div>)}
                       </>
@@ -9369,7 +9608,7 @@ function SluzbaCore() {
       </AccessibleModal>
 
       {/* MODAL: MELDUNEK ZMIANY 1 KLIKNIĘCIEM */}
-      <AccessibleModal open={Boolean(meldunekModalText)} onClose={() => setMeldunekModalText(null)} title="📋 Meldunek zmiany" maxWidth="max-w-lg">
+      <AccessibleModal open={Boolean(meldunekModalText)} onClose={() => setMeldunek(null)} title="📋 Meldunek zmiany" maxWidth="max-w-lg">
         {meldunekModalText && (
           <div className="space-y-3">
             <textarea
@@ -9397,7 +9636,7 @@ function SluzbaCore() {
               <button
                 type="button"
                 onClick={() => {
-                  const dkTag = parseDateKey(todaySelectedDate) ? todaySelectedDate : todayKey;
+                  const dkTag = meldunek.date;
                   downloadFile(meldunekModalText, `MELDUNEK_ZM${settings.shiftNumber}_${dkTag}.txt`, 'text/plain;charset=utf-8');
                   addAudit(`Pobrano Meldunek zmiany (${formatDatePL(dkTag)}) jako .txt`);
                   showToast('Pobrano meldunek jako plik .txt!');
@@ -9422,7 +9661,7 @@ function SluzbaCore() {
                     iframe.contentWindow.print();
                     setTimeout(() => { try { document.body.removeChild(iframe); } catch {} }, 1500);
                   } catch {
-                    setMeldunekModalText(null);
+                    setMeldunek(null);
                     setTimeout(() => window.print(), 150);
                   }
                 }}

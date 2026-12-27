@@ -1534,9 +1534,9 @@ function waitRoom(id,ticket,nick,car){
    const r=await api({action:leaving?'leave':'pulse',id,ticket});
    if(!title.isConnected)return;
    if(r.left||r.inactive){
-    saveWait(id,null);location.reload();return;
+    clearInterval(tick);saveWait(id,null);location.reload();return;
    }
-   if(r.finished){saveWait(id,null);page('<h2>Wynik został już zapisany.</h2>');return}
+   if(r.finished){clearInterval(tick);saveWait(id,null);page('<h2>Wynik został już zapisany.</h2>');return}
    const lag=Math.min(1000,(performance.now()-sent)/2);
    if(r.attempt){
     clearInterval(tick);
@@ -1574,7 +1574,7 @@ async function api(body){
 }
 function shareSession(id){
  const link=new URL(location.href);
- link.search='?v=1400';link.hash='';link.searchParams.set('session',id);
+ link.search='?v=10.4.4';link.hash='';link.searchParams.set('session',id);
  share(link.href);
  modal.insertAdjacentHTML('beforeend','<button id="watch" class="full">Obserwuj wyniki</button>');
  $('#watch').onclick=()=>watch(id);
@@ -1691,13 +1691,13 @@ function watch(id,bin=false){
  };
  function paint(){
   const term=fold(search.value.trim());
-  rows=all.filter(r=>(!filter.value||r.car===filter.value)&&(!term||fold(r.nick+' '+r.last+' '+r.first).includes(term)));
-  const cmp={score:(a,b)=>b.score-a.score,name:(a,b)=>a.last.localeCompare(b.last,'pl')||a.first.localeCompare(b.first,'pl'),time:(a,b)=>a.sec-b.sec};
+  rows=all.filter(r=>(!filter.value||r.car===filter.value)&&(!term||fold([r.nick,r.last,r.first].filter(Boolean).join(' ')).includes(term)));
+  const cmp={score:(a,b)=>b.score-a.score,name:(a,b)=>(a.last||a.nick||'').localeCompare(b.last||b.nick||'','pl')||(a.first||'').localeCompare(b.first||'','pl'),time:(a,b)=>a.sec-b.sec};
   if(cmp[sort.value])rows.sort(cmp[sort.value]);
   const final=rows.filter(r=>!r.pending);
   const avg=fn=>rows.reduce((n,r)=>n+fn(r),0)/rows.length;
   $('#metrics').innerHTML=[['Widoczne',rows.length+' / '+all.length],['Średnia ocenionych',final.length?Math.round(final.reduce((n,r)=>n+100*r.score/r.total,0)/final.length)+'%':'—'],['Średni czas',rows.length?duration(Math.round(avg(r=>r.sec))):'—']].map(([label,v])=>'<div><small>'+label+'</small><strong>'+v+'</strong></div>').join('');
-  const html=rows.map((r,i)=>`<article class="score"><div><b>${escapeHTML(r.nick)}</b><p>${escapeHTML(r.car)} · sprzęt ${r.vehicleScore}/${r.equipment??15}</p><small>${stamp(r.date)}</small></div>
+  const html=rows.map((r,i)=>`<article class="score"><div><b>${escapeHTML(r.nick)}</b><p>${escapeHTML(r.car)}${r.equipment===0||r.vehicleScore==null?'':' · sprzęt '+r.vehicleScore+'/'+(r.equipment??15)}</p><small>${stamp(r.date)}</small></div>
   <div><strong>${r.pending?'Do oceny · '+r.openCount+' otw.':r.score+'/'+r.total+' · '+Math.round(100*r.score/r.total)+'%'}</strong><p>Czas ${duration(r.sec)}</p>
   ${r.openCount&&!bin?`<button data-review data-index="${i}">${r.pending?'Sprawdź':'Zmień ocenę'}</button>`:''}
   <button data-index="${i}"  class="${bin?'':'danger'}" aria-label="${bin?'Przywróć':'Usuń'} wynik – ${escapeHTML(r.nick)}">${bin?'Przywróć':'Usuń'}</button>${bin?'<br><button data-purge class="danger" data-index="'+i+'" aria-label="Usuń trwale wynik – '+escapeHTML(r.nick)+'">Usuń trwale</button>':''}</div></article>`).join('')||'<p class="empty">'+(all.length?'Brak wyników dla tych filtrów.':bin?'Kosz jest pusty.':'Nie ma jeszcze wyników.')+'</p>';
@@ -1774,7 +1774,7 @@ function exportResults(rows,id){
   const value=String(s).replace(/[\r\n\t]/g,' ');
   return '"'+(/^\s*[=+@-]/.test(value)?"'":'')+value.replaceAll('"','""')+'"';
  }
- const data=[['Imię','Nazwisko','Samochód','Sprzęt','Maks. sprzęt','Pozostałe zamknięte','Otwarte','Maks. otwarte','Status','Punkty','Maksimum','Procent (%)','Czas (sekundy)','Odebrano','Sesja'],...rows.map(r=>[r.first||r.nick,r.last||"",r.car||"",r.vehicleScore??"",r.equipment??15,r.automatic-r.vehicleScore,r.pending?'':r.score-r.automatic,2*r.openCount,r.pending?'Do oceny':'Oceniono',r.pending?'':r.score,r.total,r.pending?'':Math.round(100*r.score/r.total),r.sec,stamp(r.date),id])];
+ const data=[['Imię','Nazwisko','Samochód','Sprzęt','Maks. sprzęt','Pozostałe zamknięte','Otwarte','Maks. otwarte','Status','Punkty','Maksimum','Procent (%)','Czas (sekundy)','Odebrano','Sesja'],...rows.map(r=>[r.first||r.nick,r.last||"",r.car||"",r.vehicleScore??"",r.equipment??15,(r.automatic??r.score)-(r.vehicleScore??0),r.pending?'':r.score-(r.automatic??r.score),2*(r.openCount??0),r.pending?'Do oceny':'Oceniono',r.pending?'':r.score,r.total,r.pending?'':Math.round(100*r.score/r.total),r.sec,stamp(r.date),id])];
  const a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob(['\uFEFF'+data.map(row=>row.map(cell).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
  a.download='wyniki-'+id+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
@@ -1817,7 +1817,7 @@ function validate(rows){
  check(Array.isArray(rows)&&rows.length,'Brak tablicy pytań.');
  const ids=new Set(), texts=new Set();
  return rows.map((r,i)=>{
-  const error='Sprawdź pytanie nr '+(i+1)+' (id, treść, 3–5 różnych odpowiedzi i prawidłowy indeks).';
+  const error='Sprawdź pytanie nr '+(i+1)+' (id, treść, 3–6 różnych odpowiedzi i prawidłowy indeks).';
   check(r&&clean(r.id)&&typeof r.question==='string'&&clean(r.question)&&Array.isArray(r.answers)&&r.answers.length>=3&&r.answers.length<=6&&r.answers.every(a=>typeof a==='string'&&clean(a))&&/^[0-5]$/.test(clean(r.correct))&&Number(r.correct)<r.answers.length,error);
   const a=r.answers.map(clean), q=clean(r.question), id=clean(r.id);
   check(new Set(a.map(normalized)).size===a.length,error);
@@ -1843,10 +1843,15 @@ function csv(src){
  check(!quoted,'Niezamknięty cudzysłów w CSV.');
  row.push(value.trim());if(row.some(Boolean))rows.push(row);
  const fields=rows.shift()?.map(x=>x.toLowerCase());
- check(/^id,question,a,b,c,d,correct(,explanation)?$/.test(fields?.join(',')),'Nagłówki CSV: id;question;A;B;C;D;correct;explanation');
- return rows.map(([id,question,a,b,c,d,key,explanation,...rest])=>{
-  check(!rest.length,'Za dużo kolumn CSV.');
-  return {id,question,answers:[a,b,c,d],correct:/^[a-d]$/i.test(key)?'ABCD'.indexOf(key.toUpperCase()):key,explanation};
+ check(/^id,question,a,b,c(,d(,e(,f)?)?)?,correct(,explanation)?$/.test(fields?.join(',')),
+  'Nagłówki CSV: id;question;A;B;C;D;E;F;correct;explanation (D–F i explanation są opcjonalne).');
+ const keyIndex=fields.indexOf('correct');
+ return rows.map(cols=>{
+  check(cols.length<=fields.length,'Za dużo kolumn CSV.');
+  const [id,question]=cols,key=cols[keyIndex];
+  const answers=cols.slice(2,keyIndex);
+  while(answers.length&&answers.at(-1)==='')answers.pop();
+  return {id,question,answers,correct:/^[a-f]$/i.test(key)?'ABCDEF'.indexOf(key.toUpperCase()):key,explanation:cols[keyIndex+1]};
  });
 }
 function parse(src,file){
@@ -1933,19 +1938,26 @@ function panel(){
  $('#preview').onclick=()=>launch(true);
  drawRows();
 }
-function allCars(){return {id:'sprzet',name:'Sprzęt',items:[...cars,source.compare].flatMap(b=>b.items)}}
+function allCars(){return {id:'sprzet',name:'Sprzęt',items:[...cars,source.compare].flatMap(b=>b?.items||[])}}
 function recount(){
  counts.mixed=$('#scope').value==='all';
  $('#fleetBox').hidden=counts.mixed||!+$('#equipment').value;
- $('#equipmentMax').textContent=$('#equipment').max=counts.mixed?1000:165;
+ const limits={
+  equipment:counts.mixed?Math.min(1000,allCars().items.length):Math.min(165,...cars.map(b=>b.items.length)),
+  general:Math.min(200,source.general?.items?.length??0),
+  openCount:Math.min(200,source.opened?.items?.length??0)
+ };
  let ok=true,total=banks.reduce((s,b)=>s+(b.active?b.n:0),0);
  for(const id of ['equipment','general','openCount']){
-  const input=$('#'+id);ok=ok&&input.validity.valid;counts[id]=+input.value;total+=counts[id];
+  const input=$('#'+id);
+  $('#'+id+'Max').textContent=input.max=limits[id];
+  ok=ok&&input.validity.valid;counts[id]=+input.value;total+=counts[id];
  }
  $('#sum').textContent=$('#total').textContent=ok?countText(total)+' · '+(total+counts.openCount)+' pkt':'Sprawdź zakresy';
  return ok&&total>0;
 }
 function drawRows(){
+ if(!banks.length)recount();
  $('#rows').innerHTML=banks.map((b,i)=>{
   b.active??=!!b.temp;b.n??=Math.min(3,b.items.length);
   return `<div class="row"><input type="checkbox" id="b${i}" ${b.active?'checked':''}>
@@ -2081,16 +2093,50 @@ function duration(sec){
  return [Math.floor(sec/60),sec%60].map(n=>String(n).padStart(2,'0')).join(':');
 }
 function exam(cfg,nick,preview){
- const questions=shuffle(cfg.groups.flatMap(([b,n],group)=>shuffle(b.items).slice(0,n).map(r=>({
-  ...r,group,index:b.items.indexOf(r),section:b.name,order:r.fixed?r.answers.map((_,j)=>j):shuffle(r.answers.map((_,j)=>j)),pick:null
- }))));
- let i=0,ended=false,timer;
  const saveKey='answers:'+cfg.attempt;
- if(cfg.attempt)try{
-  const saved=JSON.parse(sessionStorage.getItem(saveKey));
-  if(saved)for(const q of questions)q.pick=saved[q.group+':'+q.index]??null;
-  if(saved)i=Math.max(0,questions.findIndex(q=>q.pick===null));
- }catch{}
+ let saved;
+ if(cfg.attempt)try{saved=JSON.parse(sessionStorage.getItem(saveKey))}catch{}
+ // Indeksy dotyczą puli z serwera. W pamięci karty nie zapisujemy treści ani klucza odpowiedzi.
+ function question(group,index,order,pick=null){
+  const bank=cfg.groups[group][0],r=bank.items[index];
+  const options=r.type==='open'?[]:r.answers.map((_,j)=>j);
+  if(!order||order.length!==options.length||!options.every(k=>order.includes(k))){
+   order=r.fixed?options:shuffle(options);
+  }
+  if(r.type==='open'?typeof pick!=='string':!options.includes(pick))pick=null;
+  return {...r,group,index,section:bank.name,order,pick};
+ }
+ function restore(){
+  if(!Array.isArray(saved?.rows)||!saved.rows.length)return null;
+  const left=cfg.groups.map(([,n])=>Number(n)),seen=new Set();
+  const result=[];
+  for(const row of saved.rows){
+   if(!Array.isArray(row))return null;
+   const [group,index,order,pick]=row,key=group+':'+index;
+   if(!Number.isInteger(group)||!Number.isInteger(index)||!cfg.groups[group]?.[0].items[index]||
+      !Array.isArray(order)||seen.has(key)||left[group]<=0)return null;
+   left[group]--;
+   seen.add(key);
+   result.push(question(group,index,order,pick));
+  }
+  return left.every(n=>n===0)?result:null;
+ }
+ const restored=restore();
+ const questions=restored||shuffle(cfg.groups.flatMap(([b,n],group)=>{
+  const indices=b.items.map((_,j)=>j);
+  // Starszy zapis zawierał wyłącznie mapę odpowiedzi, także tych jeszcze pustych.
+  const previous=indices.filter(j=>Object.hasOwn(saved||{},group+':'+j));
+  return (previous.length===Number(n)?previous:shuffle(indices).slice(0,n))
+   .map(j=>question(group,j,null,saved?.[group+':'+j]));
+ }));
+ check(questions.length,'Brak pytań w teście.');
+ let i=restored&&Number.isInteger(saved.i)&&questions[saved.i]?saved.i:Math.max(0,questions.findIndex(q=>q.pick===null));
+ let ended=false,timer;
+ function persist(){
+  if(!cfg.attempt)return;
+  const rows=questions.map(q=>[q.group,q.index,q.order,q.pick]);
+  try{sessionStorage.setItem(saveKey,JSON.stringify({i,rows}))}catch{}
+ }
  const start=Date.now()-(cfg.elapsed||0),deadline=cfg.time?start+cfg.time*60000:Infinity;
  // Obliczanie z czasu końcowego uwzględnia uśpienie karty telefonu.
  function tick(){
@@ -2110,15 +2156,14 @@ function exam(cfg,nick,preview){
    ${reveal?feedback(q):''}
    <button id="next" class="primary full" ${q.pick===null&&q.type!=='open'?'disabled':''}>${i===questions.length-1?'Zakończ test':'Następne pytanie →'}</button>`);
   if(!tick())return;
-  function persist(){if(cfg.attempt)try{sessionStorage.setItem(saveKey,JSON.stringify(Object.fromEntries(questions.map(x=>[x.group+':'+x.index,x.pick]))))}catch{}}
+  persist();
   if(q.type==='open'){
    const field=$('#written');field.value=q.pick??'';
-   field.oninput=()=>{q.pick=field.value;persist()};
+   field.oninput=()=>{if(tick()){q.pick=field.value;persist()}};
   }
   document.querySelectorAll('.answer').forEach((btn,j)=>btn.onclick=()=>{
    if(!tick()||reveal)return;
    q.pick=q.order[j];
-   persist();
    render();
   });
   $('#next').onclick=()=>{if(tick()){i++;if(i===questions.length)finish(false);else render()}};

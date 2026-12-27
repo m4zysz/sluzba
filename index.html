@@ -50,7 +50,7 @@
       } catch (e) {}
     })();
   </script>
-  <title>SŁUŻBA! PSP — Grafik, Podsumowanie Półrocza, Łapankowi i Ewidencja 1:1 (v10.4.4)</title>
+  <title>SŁUŻBA! PSP — Grafik, Podsumowanie Półrocza, Łapankowi i Ewidencja 1:1 (v10.4.5)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
   <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
@@ -246,6 +246,14 @@ header .shell-actions>button svg{width:14px}
 .roster-grid tbody th{overflow:hidden;text-overflow:ellipsis}
 .roster-grid .duty-slot button:has(.hr-note){padding-top:7px}
 .roster-grid .duty-slot button>span:first-child{max-width:100%}
+.roster-grid .duty-slot button:has(.entry-hours){padding-top:11px}
+.roster-grid .entry-hours{display:grid;justify-items:center;gap:1px;line-height:1}
+.roster-grid .entry-hours~.hr-note{top:0;right:0;padding:0 2px;background:#392574;color:#fff;opacity:1;font-size:11px;line-height:11px;border-bottom-left-radius:4px}
+@media print{
+ .roster-grid .duty-slot button:has(.entry-hours){padding-top:8px}
+ .roster-grid .entry-hours~.hr-note{font-size:8px;line-height:8px;color:#000;background:none}
+ .roster-grid .entry-hours>span:last-child{font-size:9px!important}
+}
 .roster-grid .duty-slot[data-wide=true] button:has(.hr-note){font-size:11px}
 .roster-grid td[data-same] button:hover{outline:2px solid #163957}
 .roster-more .roster-sub>button{display:inline-flex;align-items:center;gap:6px}
@@ -281,7 +289,7 @@ header .shell-actions>button svg{width:14px}
     <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0F294A;font-family:system-ui,sans-serif;padding:20px;">
       <div style="background:#fff;border-radius:20px;padding:28px;max-width:420px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3);">
         <div style="width:52px;height:52px;border-radius:16px;background:#EA580C;color:#fff;font-weight:900;font-size:26px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">S!</div>
-        <div style="font-size:20px;font-weight:900;color:#0F294A;margin-bottom:8px;">Uruchamianie SŁUŻBA! v10.4.4…</div>
+        <div style="font-size:20px;font-weight:900;color:#0F294A;margin-bottom:8px;">Uruchamianie SŁUŻBA! v10.4.5…</div>
         <div id="loader-msg" style="font-size:13px;color:#475569;line-height:1.5;">
           Trwa pierwsze przygotowanie aplikacji (ok. 1–3 sekundy). Nie zamykaj okna.
         </div>
@@ -1157,6 +1165,18 @@ function hasScheduleForMonth(staffSchedule, dk) {
   if (!staffSchedule) return false;
   const ym = dk.slice(0, 7);
   return Object.keys(staffSchedule).some((k) => k.slice(0, 7) === ym);
+}
+
+// Oznaczenie planu jest niezależne od godzin naliczonych za DEL/SZK.
+function grafikPlanNote(schedule, dk, code) {
+  const planned = getEffectiveScheduleVal(schedule, dk);
+  if (planned) return String(planned);
+  if (!isDelSzkCode(code)) return '';
+  return hasScheduleForMonth(schedule, dk) ? '0' : '—';
+}
+
+function describePlanNote(note) {
+  return note === '—' ? 'brak harmonogramu na ten miesiąc' : `harmonogram ${note}h`;
 }
 
 // Reguła PSP 24/48 (v10.2): w dzień służby naszej zmiany funkcjonariusz domyślnie pełni służbę — TAKŻE w dziurze harmonogramu!
@@ -3682,6 +3702,13 @@ function runPspRegressionTests(crew, schedules, entries, lapanka, admin) {
     !isShortDuty({code:'K',isOverride:true},8) && isShortDuty({isSwapOutDuty:true,swapInfo:{hours:8}},17), '8h / 24h');
   add('T124', 'Eksport zachowuje godziny i neutralizuje formuły po odstępie',
     entryLabel('SZK',6.5) === 'SZK 6,5h' && sanitizeCsvCell('  =1').includes("'  =1"), 'CSV');
+  const noteSchedule = {'2027-01-31':17,'2027-02-02':8};
+  add('T125', 'Plan w rogu DEL i SZK obejmuje również zejście z poprzedniego miesiąca',
+    ['DEL','SZK'].every(code => grafikPlanNote(noteSchedule,'2027-01-31',code) === '17' &&
+      grafikPlanNote(noteSchedule,'2027-02-01',code) === '7' && grafikPlanNote(noteSchedule,'2027-02-02',code) === '8'), '17 / 7 / 8');
+  add('T126', 'Grafik rozróżnia dzień bez godzin i miesiąc bez harmonogramu',
+    grafikPlanNote(noteSchedule,'2027-02-03','SZK') === '0' && grafikPlanNote(noteSchedule,'2027-03-03','DEL') === '—' &&
+    grafikPlanNote(noteSchedule,'2027-02-03','WS') === '', '0 / —');
   return tests;
 }
 
@@ -4047,7 +4074,9 @@ function CodesLegendModal({ open, onClose }) {
         ))}
       </div>
       <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 space-y-1">
-        <div><b>17 / 7 / 8</b> w prawym górnym rogu komórki — godziny z Harmonogramu (brak cyfry w dzień służby = dziura).</div>
+        <div>W prawym górnym rogu widać godziny z harmonogramu. Pod kodem <b>DEL</b> lub <b>SZK</b> widać godziny naliczone.</div>
+        <div>Przy DEL i SZK <b>0</b> w rogu oznacza dzień bez zaplanowanych godzin, a <b>—</b> brak harmonogramu na ten miesiąc.</div>
+        <div>Przy zwykłej służbie brak liczby w rogu oznacza dziurę w harmonogramie.</div>
         <div><b>*</b> — służba dodatkowa wpisana w dzień innej zmiany. Urlop/L4 w dziurze = 0h (zgodnie z Ewidencją PSP).</div>
       </div>
     </AccessibleModal>
@@ -4055,7 +4084,7 @@ function CodesLegendModal({ open, onClose }) {
 }
 
 function HarmDot({ harmVal, size = 'sm', className = '' }) {
-  if (harmVal !== 17 && harmVal !== 7 && harmVal !== 8) return null;
+  if (!harmVal) return null;
   const textCls = size === 'lg' ? 'text-[11px]' : 'text-[10px]';
   return (
     <span
@@ -4073,7 +4102,7 @@ function countedEntryHours(meta, staff, dk, entries, schedules, firstShiftDate, 
 }
 
 const GrafikCell = React.memo(function GrafikCell({
-  staff, dk, val, countedHours = 0, isHole, isExtra, swapInfo, harmVal, isShift, isSelected, hasPendingReq, comfortable, fitScreen, canInteract, onCellClick,
+  staff, dk, val, countedHours = 0, isHole, isExtra, swapInfo, planNote, isShift, isSelected, hasPendingReq, comfortable, fitScreen, canInteract, onCellClick,
 }) {
   const swapDesc = swapInfo
     ? (swapInfo.mode === 'outgoing'
@@ -4084,11 +4113,11 @@ const GrafikCell = React.memo(function GrafikCell({
     ? (isDutyCode(val) ? ' (dziura w harmonogramie — służba +24h → do odbioru WS)' : ' (dziura w harmonogramie)')
     : (isExtra ? ' (służba dodatkowa poza zmianą)' : '');
   const showDelSzkH = isDelSzkCode(val);
-  const ariaLabel = `${staff.short}, ${formatDateWithDayPL(dk)}, wpis: ${val || (isHole ? 'wolne na dziurze' : 'brak')}${showDelSzkH ? ` (${formatEntryHours(countedHours)})` : ''}${holeDesc}${harmVal ? `, harmonogram ${harmVal}h` : ''}${swapDesc}`;
+  const ariaLabel = `${staff.short}, ${formatDateWithDayPL(dk)}, wpis: ${val || (isHole ? 'wolne na dziurze' : 'brak')}${showDelSzkH ? ` (${formatEntryHours(countedHours)})` : ''}${holeDesc}${planNote ? `, ${describePlanNote(planNote)}` : ''}${swapDesc}`;
   const isCustomHours = /^\d+(\.\d+)?$/.test(norm(val));
   const displayVal = isCustomHours ? formatEntryHours(val) : val;
   const showStar = isExtra && !isHole;
-  const cornerHours = !showDelSzkH && !isCustomHours && (harmVal === 17 || harmVal === 7 || harmVal === 8) ? harmVal : null;
+  const cornerHours = isCustomHours ? '' : planNote;
 
   const sizeCls = fitScreen
     ? 'w-full h-[36px] px-0 py-0 text-[11px] tracking-tighter'
@@ -4115,7 +4144,7 @@ const GrafikCell = React.memo(function GrafikCell({
         }`}
       >
         {showDelSzkH ? (
-          <span style={{display:'grid',justifyItems:'center',gap:3,lineHeight:1}}>
+          <span className="entry-hours">
             <span>{displayVal}</span>
             <span style={{fontWeight:800,fontSize:formatEntryHours(countedHours).length>4?10:12,letterSpacing:'-.4px'}}>{formatEntryHours(countedHours)}</span>
           </span>
@@ -6414,7 +6443,6 @@ function SluzbaCore() {
                           {daysArr.map((d) => {
                             const dk = toDateKey(settings.year, grafikMonth, d);
                             const meta = getGrafikCellMeta(c, dk, entries, schedules, settings.firstShiftDate, swaps);
-                            const harmVal = getEffectiveScheduleVal(schedules?.[c.id], dk);
                             return (
                               <GrafikCell
                                 key={d}
@@ -6425,7 +6453,7 @@ function SluzbaCore() {
                                 isHole={meta.isHole}
                                 isExtra={meta.isExtraDuty}
                                 swapInfo={meta.swapInfo}
-                                harmVal={harmVal}
+                                planNote={grafikPlanNote(schedules?.[c.id], dk, meta.code)}
                                 isShift={isShiftDayZm1(grafikMonth, d, settings.year, settings.firstShiftDate)}
                                 isSelected={selectedKeysSet.has(`${c.id}|${dk}`)}
                                 hasPendingReq={isAdmin && pendingReqMaps.byCell.has(`${c.id}|${dk}`)}
@@ -6667,7 +6695,9 @@ function SluzbaCore() {
                 {daysArr.map((d) => {
                   const dk = toDateKey(settings.year, grafikMonth, d);
                   const meta = getGrafikCellMeta(target, dk, entries, schedules, settings.firstShiftDate, swaps);
-                  const harmVal = getEffectiveScheduleVal(schedules?.[target.id], dk);
+                  const planNote = grafikPlanNote(schedules?.[target.id], dk, meta.code);
+                  const counted = isDelSzkCode(meta.code)
+                    ? formatEntryHours(countedEntryHours(meta, target, dk, entries, schedules, settings.firstShiftDate, swaps)) : '';
                   return (
                     <button
                       key={d}
@@ -6681,16 +6711,20 @@ function SluzbaCore() {
                           setReqModalOpen(true);
                         }
                       }}
-                      className={`relative rounded-xl p-2 border min-h-[56px] text-left transition-colors hover:ring-2 hover:ring-[#EA580C] ${dk === todayKey ? 'ring-2 ring-amber-500' : ''} ${meta.code ? cellBadgeStyle(meta.code) : isShiftDayZm1(grafikMonth, d, settings.year, settings.firstShiftDate) ? 'bg-amber-50 border-amber-300' : 'bg-slate-50 border-slate-300'}`}
+                      className={`relative rounded-xl pt-3 pb-1.5 px-0.5 sm:px-2 border min-h-[56px] text-left transition-colors hover:ring-2 hover:ring-[#EA580C] ${dk === todayKey ? 'ring-2 ring-amber-500' : ''} ${meta.code ? cellBadgeStyle(meta.code) : isShiftDayZm1(grafikMonth, d, settings.year, settings.firstShiftDate) ? 'bg-amber-50 border-amber-300' : 'bg-slate-50 border-slate-300'}`}
                     >
-                      <div className="font-bold flex items-center gap-1">
-                        <span>{d}</span>
-                        {pendingReqMaps.byCell.has(`${target.id}|${dk}`) && (
-                          <span title="Oczekująca prośba o wolne" className="px-1 rounded bg-red-600 text-white text-[9px] font-black leading-tight">!</span>
-                        )}
+                      <div className="font-bold pl-1 sm:pl-0">{d}</div>
+                      {pendingReqMaps.byCell.has(`${target.id}|${dk}`) && (
+                        <span title="Oczekująca prośba o wolne" className="absolute top-0 left-1 px-1 rounded bg-red-600 text-white text-[9px] font-black leading-tight">!</span>
+                      )}
+                      <HarmDot harmVal={planNote} size="lg" className={counted
+                        ? 'absolute top-0 right-0 pl-1 pr-1.5 py-0.5 rounded-bl-md rounded-tr-xl bg-[#392574] text-white'
+                        : 'absolute top-1.5 right-1.5'} />
+                      {planNote && <span className="sr-only">{describePlanNote(planNote)}</span>}
+                      <div className="font-black text-center mt-1">
+                        {meta.code}{(meta.isExtraDuty && !meta.isHole) ? '*' : ''}
+                        {counted && <span className={counted.length > 4 ? 'block text-[10px] sm:text-xs' : 'block'}>{counted}</span>}
                       </div>
-                      <HarmDot harmVal={harmVal} isHole={meta.isHole} size="lg" className="absolute top-1.5 right-1.5" />
-                      <div className="font-black text-center mt-1">{meta.code}{isDelSzkCode(meta.code) ? <span style={{display:'block',fontSize:12}}>{formatEntryHours(countedEntryHours(meta, target, dk, entries, schedules, settings.firstShiftDate, swaps))}</span> : ''}{(meta.isExtraDuty && !meta.isHole) ? '*' : ''}</div>
                     </button>
                   );
                 })}
@@ -7804,7 +7838,7 @@ function SluzbaCore() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="font-black text-[#0F294A]">Kopia zapasowa danych (pobieranie i wgrywanie) • Migawki ({snapshots.length}/5)</div>
           <div className="text-[11px] font-bold text-slate-600">
-            Wersja: v10.4.4 • Wpisy: {Object.keys(entries).length} • Zamiany: {swaps.length} • Zdarzenia: {events.length}
+            Wersja: v10.4.5 • Wpisy: {Object.keys(entries).length} • Zamiany: {swaps.length} • Zdarzenia: {events.length}
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -7944,7 +7978,7 @@ function SluzbaCore() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <div className="font-black text-[#0F294A] flex items-center gap-1.5">
-              <Terminal className="w-4 h-4 text-[#EA580C]" /> Pakiet Testów Regresyjnych PSP (T01–T124)
+              <Terminal className="w-4 h-4 text-[#EA580C]" /> Pakiet Testów Regresyjnych PSP (T01–T126)
             </div>
             <div className="text-slate-600">24/48, 992/1024h, dziury, urlopy, zamiany, Ewidencja 1:1, podział bojowy</div>
           </div>
@@ -7956,7 +7990,7 @@ function SluzbaCore() {
               showToast('Nie ukończono testów. ' + error.message, 'error');
             }
           }} className="px-3.5 py-2 rounded-xl bg-[#EA580C] text-white font-black shadow shrink-0">
-            Uruchom testy (124)
+            Uruchom testy (126)
           </button>
         </div>
         {testResults && (
@@ -8589,11 +8623,13 @@ function SluzbaCore() {
                 <div className="text-xs">{modalMeta.hours > 0 ? 'Godziny wpisane ręcznie' : 'Godziny wyliczone automatycznie'}</div>
               </div>
             )}
-            {(modalHarmVal || modalMeta.isHole) && (
+            {(modalHarmVal || modalMeta.isHole || isDelSzkCode(modalMeta.code) || prompt) && (
               <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
                 <HarmDot harmVal={modalHarmVal} isHole={modalMeta.isHole} size="lg" />
                 <span>
-                  {modalHarmVal === 17 ? 'Harmonogram: 17h (start służby 24h)' : modalHarmVal === 7 ? 'Harmonogram: 7h (zejście ze służby)' : modalHarmVal === 8 ? 'Harmonogram: 8h (służba 8-godzinna)' : 'Harmonogram: Dziura'}
+                  {modalHarmVal === 17 ? 'Harmonogram: 17h (start służby 24h)' : modalHarmVal === 7 ? 'Harmonogram: 7h (zejście ze służby)' : modalHarmVal === 8 ? 'Harmonogram: 8h (służba 8-godzinna)' :
+                    modalMeta.isHole ? 'Harmonogram: 0h (dziura)' :
+                    hasScheduleForMonth(schedules?.[cellModal.staff.id], cellModal.dateKey) ? 'Harmonogram: 0h' : 'Brak harmonogramu na ten miesiąc'}
                 </span>
               </div>
             )}

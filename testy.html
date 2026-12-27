@@ -1459,7 +1459,7 @@ async function enterTests(){
    if(setup)check(pin===$('#repeat').value,'PIN-y nie są identyczne.');
    const grant=await parent.sluzbaAccount({action:'quizPin',pin,setup});
    credential=grant.token;
-   init(await api({action:'base'}));
+   init(await api({action:'base',version:2}));
   }catch(e){err.textContent=e.message;btn.disabled=false}
  };
 }
@@ -1574,7 +1574,7 @@ async function api(body){
 }
 function shareSession(id){
  const link=new URL(location.href);
- link.search='';link.hash='';link.searchParams.set('session',id);
+ link.search='?v=1400';link.hash='';link.searchParams.set('session',id);
  share(link.href);
  modal.insertAdjacentHTML('beforeend','<button id="watch" class="full">Obserwuj wyniki</button>');
  $('#watch').onclick=()=>watch(id);
@@ -1694,11 +1694,13 @@ function watch(id,bin=false){
   rows=all.filter(r=>(!filter.value||r.car===filter.value)&&(!term||fold(r.nick+' '+r.last+' '+r.first).includes(term)));
   const cmp={score:(a,b)=>b.score-a.score,name:(a,b)=>a.last.localeCompare(b.last,'pl')||a.first.localeCompare(b.first,'pl'),time:(a,b)=>a.sec-b.sec};
   if(cmp[sort.value])rows.sort(cmp[sort.value]);
+  const final=rows.filter(r=>!r.pending);
   const avg=fn=>rows.reduce((n,r)=>n+fn(r),0)/rows.length;
-  $('#metrics').innerHTML=[['Widoczne',rows.length+' / '+all.length],['Średni wynik',rows.length?Math.round(avg(r=>100*r.score/r.total))+'%':'—'],['Średni czas',rows.length?duration(Math.round(avg(r=>r.sec))):'—']].map(([label,v])=>'<div><small>'+label+'</small><strong>'+v+'</strong></div>').join('');
-  const html=rows.map((r,i)=>`<article class="score"><div><b>${escapeHTML(r.nick)}</b><p>${escapeHTML(r.car)} · samochód ${r.vehicleScore}/15</p><small>${stamp(r.date)}</small></div>
-  <div><strong>${r.score}/${r.total} · ${Math.round(100*r.score/r.total)}%</strong><p>Czas ${duration(r.sec)}</p>
-  <button data-index="${i}" class="${bin?'':'danger'}" aria-label="${bin?'Przywróć':'Usuń'} wynik – ${escapeHTML(r.nick)}">${bin?'Przywróć':'Usuń'}</button>${bin?'<br><button data-purge class="danger" data-index="'+i+'" aria-label="Usuń trwale wynik – '+escapeHTML(r.nick)+'">Usuń trwale</button>':''}</div></article>`).join('')||'<p class="empty">'+(all.length?'Brak wyników dla tych filtrów.':bin?'Kosz jest pusty.':'Nie ma jeszcze wyników.')+'</p>';
+  $('#metrics').innerHTML=[['Widoczne',rows.length+' / '+all.length],['Średnia ocenionych',final.length?Math.round(final.reduce((n,r)=>n+100*r.score/r.total,0)/final.length)+'%':'—'],['Średni czas',rows.length?duration(Math.round(avg(r=>r.sec))):'—']].map(([label,v])=>'<div><small>'+label+'</small><strong>'+v+'</strong></div>').join('');
+  const html=rows.map((r,i)=>`<article class="score"><div><b>${escapeHTML(r.nick)}</b><p>${escapeHTML(r.car)} · sprzęt ${r.vehicleScore}/${r.equipment??15}</p><small>${stamp(r.date)}</small></div>
+  <div><strong>${r.pending?'Do oceny · '+r.openCount+' otw.':r.score+'/'+r.total+' · '+Math.round(100*r.score/r.total)+'%'}</strong><p>Czas ${duration(r.sec)}</p>
+  ${r.openCount&&!bin?`<button data-review data-index="${i}">${r.pending?'Sprawdź':'Zmień ocenę'}</button>`:''}
+  <button data-index="${i}"  class="${bin?'':'danger'}" aria-label="${bin?'Przywróć':'Usuń'} wynik – ${escapeHTML(r.nick)}">${bin?'Przywróć':'Usuń'}</button>${bin?'<br><button data-purge class="danger" data-index="'+i+'" aria-label="Usuń trwale wynik – '+escapeHTML(r.nick)+'">Usuń trwale</button>':''}</div></article>`).join('')||'<p class="empty">'+(all.length?'Brak wyników dla tych filtrów.':bin?'Kosz jest pusty.':'Nie ma jeszcze wyników.')+'</p>';
   if(target.innerHTML!==html)target.innerHTML=html;
   target.inert=busy||!fresh;
   bulk.textContent=(bin?'Usuń trwale':'Do kosza')+' · '+(filter.value||term?'widoczne':'wszystkie')+' ('+rows.length+')';
@@ -1731,19 +1733,48 @@ function watch(id,bin=false){
   }catch(e){notice.textContent='Nie potwierdzono zmiany. '+e.message}
   finally{busy=false;if(alive())refresh()}
  }
- target.onclick=e=>{const b=e.target.closest('button[data-index]');if(b)change(b.hasAttribute('data-purge')?'purge':bin?'restore':'remove',[rows[+b.dataset.index]])};
+ target.onclick=e=>{const b=e.target.closest('button[data-index]');if(b?.hasAttribute('data-review'))return review(id,rows[+b.dataset.index]);if(b)change(b.hasAttribute('data-purge')?'purge':bin?'restore':'remove',[rows[+b.dataset.index]])};
  bulk.onclick=()=>change(bin?'purge':'remove',rows);
  download.onclick=()=>exportResults(rows,id);
  search.oninput=filter.onchange=sort.onchange=paint;
  reload.onclick=refresh;
  paint();refresh();
 }
+async function review(id,row){
+ show('<p id="loadingGrade">Pobieranie odpowiedzi…</p>');
+ const el=$('#loadingGrade'),rid=row.rid;
+ try{
+  const {items,marks,revision,automatic}=await api({action:'review',id,rid});
+  if(!el.isConnected||!dialog.open)return;
+  show(`<button id="returnGrades">← Wyniki</button><h2>${escapeHTML(row.nick)}</h2>
+  <p>Zamknięte · ${automatic} / ${row.total-items.length*2} pkt</p>
+  <form id="grading">${items.map((q,j)=>`<article style="overflow-wrap:anywhere"><hr><h3>${j+1}. ${escapeHTML(q.question)}</h3>
+  <small>Odpowiedź uczestnika</small><p style="white-space:pre-wrap">${escapeHTML(q.answer||'Brak odpowiedzi')}</p>
+  <div class="info" style="white-space:pre-wrap"><b>Klucz</b><br>${escapeHTML(q.key)}</div>
+  <fieldset><legend>Punkty</legend><div class="line">${[0,1,2].map(n=>`<label class="choice"><input required type="radio" name="q${j}" value="${n}" ${marks?.[j]===n?'checked':''}>${n}</label>`).join('')}</div></fieldset></article>`).join('')}
+  <p id="gradeError" role="alert"></p><button id="saveGrade" class="primary full">Zapisz ocenę</button></form>`);
+  $('#returnGrades').onclick=()=>watch(id);
+  const form=$('#grading'),btn=$('#saveGrade'),error=$('#gradeError');
+  form.onchange=()=>{
+   const points=[...new FormData(form).values()];
+   btn.textContent='Zapisz ocenę · '+points.length+'/'+items.length+' ocenionych · '+points.reduce((s,n)=>s+Number(n),automatic)+'/'+row.total+' pkt';
+  };form.onchange();
+  form.onsubmit=async e=>{
+   e.preventDefault();btn.disabled=true;
+   const data=new FormData(form);
+   try{
+    await api({action:'grade',id,rid,revision,marks:items.map((_,j)=>Number(data.get('q'+j)))});
+    if(form.isConnected&&dialog.open)watch(id);
+   }catch(e){error.textContent=e.message;btn.disabled=false}
+  };
+ }catch(e){el.textContent=e.message}
+}
 function exportResults(rows,id){
  function cell(s){
   const value=String(s).replace(/[\r\n\t]/g,' ');
   return '"'+(/^\s*[=+@-]/.test(value)?"'":'')+value.replaceAll('"','""')+'"';
  }
- const data=[['Imię','Nazwisko','Samochód','Punkty samochód / 15','Punkty dodatkowe','Punkty','Maksimum','Procent (%)','Czas (sekundy)','Odebrano','Sesja'],...rows.map(r=>[r.first||r.nick,r.last||"",r.car||"",r.vehicleScore??"",r.score-(r.vehicleScore||0),r.score,r.total,Math.round(100*r.score/r.total),r.sec,stamp(r.date),id])];
+ const data=[['Imię','Nazwisko','Samochód','Sprzęt','Maks. sprzęt','Pozostałe zamknięte','Otwarte','Maks. otwarte','Status','Punkty','Maksimum','Procent (%)','Czas (sekundy)','Odebrano','Sesja'],...rows.map(r=>[r.first||r.nick,r.last||"",r.car||"",r.vehicleScore??"",r.equipment??15,r.automatic-r.vehicleScore,r.pending?'':r.score-r.automatic,2*r.openCount,r.pending?'Do oceny':'Oceniono',r.pending?'':r.score,r.total,r.pending?'':Math.round(100*r.score/r.total),r.sec,stamp(r.date),id])];
  const a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob(['\uFEFF'+data.map(row=>row.map(cell).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
  a.download='wyniki-'+id+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
@@ -1787,7 +1818,7 @@ function validate(rows){
  const ids=new Set(), texts=new Set();
  return rows.map((r,i)=>{
   const error='Sprawdź pytanie nr '+(i+1)+' (id, treść, 3–5 różnych odpowiedzi i prawidłowy indeks).';
-  check(r&&clean(r.id)&&typeof r.question==='string'&&clean(r.question)&&Array.isArray(r.answers)&&r.answers.length>=3&&r.answers.length<=5&&r.answers.every(a=>typeof a==='string'&&clean(a))&&/^[0-4]$/.test(clean(r.correct))&&Number(r.correct)<r.answers.length,error);
+  check(r&&clean(r.id)&&typeof r.question==='string'&&clean(r.question)&&Array.isArray(r.answers)&&r.answers.length>=3&&r.answers.length<=6&&r.answers.every(a=>typeof a==='string'&&clean(a))&&/^[0-5]$/.test(clean(r.correct))&&Number(r.correct)<r.answers.length,error);
   const a=r.answers.map(clean), q=clean(r.question), id=clean(r.id);
   check(new Set(a.map(normalized)).size===a.length,error);
   check(!ids.has(id)&&!texts.has(normalized(q)),'Powtórzone ID lub pytanie nr '+(i+1));
@@ -1827,13 +1858,15 @@ async function load(){
  if(params.has('session'))return joinSession(params.get('session'));
  return enterTests();
 }
+let source,counts={equipment:15,general:0,openCount:0,mixed:true};
 function init(data){
+ source=data;
  cars.push(...data.cars);
  banks.push(...data.banks);
  panel();
 }
 function vehicles(){
- return `<section class="card fleet"><div class="line"><h2>Grupy samochodowe</h2><span class="pill">15 pytań na osobę</span></div>
+ return `<section class="card fleet"><div class="line"><h2>Grupy samochodowe</h2><span class="pill">Przypisanie numerów</span></div>
  <p>Uczestnik wybiera jeden numer. Sprawdź przypisanie wykazów przed utworzeniem sesji.</p>
  <div class="fleet-grid">${numbers.map((num,i)=>`<div><label for="car${i}">${icon(i===3?'ladder':'truck')} ${num}</label>
  <select id="car${i}">${cars.map((c,j)=>`<option value="${j}" ${j===mapping[i]?'selected':''}>${escapeHTML(c.name)}</option>`).join('')}</select>
@@ -1852,15 +1885,20 @@ function bindFleet(){
 const countText=n=>n===1?'1 pytanie':n+' '+(n%10>=2&&n%10<=4&&!(n%100>=12&&n%100<=14)?'pytania':'pytań');
 function panel(){
  $('#role').innerHTML=icon('user')+'Panel prowadzącego';
- view.innerHTML=`<section class="hero"><div class="eyebrow">PANEL PROWADZĄCEGO</div><h1>Konfigurator testu</h1><p>Jeden kod QR dla czterech grup. Każdy otrzyma własny zestaw.</p></section>
+ view.innerHTML=`<section class="hero"><div class="eyebrow">PANEL PROWADZĄCEGO</div><h1>Konfigurator testu</h1><p>Jeden kod QR i wspólny start. Każdy losuje własny zestaw.</p></section>
  <section class="card admin"><label>Nazwa sesji<input id="sessionName" maxlength="100" value="Zmiana 1 • ${new Date().toLocaleDateString('pl-PL')}"></label>
  <button id="logout">Zablokuj Testy</button>
  <button id="history">Odśwież wyniki</button></section>
- ${vehicles()}<section class="card past"><div class="line"><h2>Historia testów</h2><small>Od najnowszego</small></div><input type="search" class="full" id="filterHistory" aria-label="Szukaj testu" placeholder="Szukaj po nazwie lub dacie testu"><div id="archive"></div><small id="found"></small></section><div class="columns"><section class="card">
- <div class="line"><h2>Dodatkowe działy</h2><button id="upload">${icon('upload')}Wgraj pliki</button></div>
+ <section class="card"><div class="line"><h2>Skład testu</h2><span class="pill" id="total"></span></div>
+ <p>Wpisz 0, aby pominąć dział.</p>
+ ${[['equipment','Sprzęt','A–F · 1 pkt',1000],['general','Ogólne','A–D · 1 pkt',200],['openCount','Otwarte','Ocena ręczna · 0–2 pkt',200]].map(([id,title,desc,max])=>`<div class="line"><label for="${id}">${title}<small style="display:block">${desc} · do <span id="${id}Max">${max}</span></small></label><input id="${id}" type="number" min="0" max="${max}" step="1" required style="width:92px" value="${counts[id]}"></div>`).join('')}
+ <label for="scope">Pula pytań sprzętowych</label><select class="full" id="scope"><option value="all">Wszystkie pojazdy i porównania</option><option value="car">Tylko samochód uczestnika</option></select>
+ <div class="line"><button class="text" id="checkEq">Podgląd sprzętu</button><button class="text" id="checkGen">Podgląd ABCD</button></div>
+ </section><div id="fleetBox">${vehicles()}</div><section class="card past"><div class="line"><h2>Historia testów</h2><small>Od najnowszego</small></div><input type="search" class="full" id="filterHistory" aria-label="Szukaj testu" placeholder="Szukaj po nazwie lub dacie testu"><div id="archive"></div><small id="found"></small></section><div class="columns"><section class="card">
+ <details><summary style="cursor:pointer;font-weight:700">Dodatkowe działy i import</summary><div class="line"><h2>Dodatkowe działy</h2><button id="upload">${icon('upload')}Wgraj pliki</button></div>
  <input id="files" type="file" accept=".json,.csv" multiple hidden>
  <div class="line head"><button class="text" id="toggle"></button><span>Liczba pytań</span></div>
- <div id="rows"></div><div class="line total"><b>Łącznie w teście</b><span class="pill" id="total"></span></div>
+ <div id="rows"></div></details>
  </section><section class="card"><h2 class="flex" style="gap:10px">${icon('settings',22)}Ustawienia testu</h2>
  <div class="line"><label class="field" for="limited">Limit czasu</label></div>
  <div class="line"><label class="flex" style="gap:9px"><input type="checkbox" id="limited"><span id="limitText">Bez limitu</span></label>
@@ -1871,6 +1909,10 @@ function panel(){
  <hr><h3 id="sum"></h3><button class="primary" id="generate">${icon('qr',21)}Generuj kod QR i link</button>
  <button class="full text" id="preview">Wypróbuj test</button><div id="msg" role="alert"></div></section></div>`;
  bindFleet();
+ $('#scope').value=counts.mixed?'all':'car';
+ $('#checkEq').onclick=()=>inspect(allCars());
+ $('#checkGen').onclick=()=>inspect(source.general);
+ for(const id of ['equipment','general','openCount','scope'])$('#'+id).oninput=recount;
  if(sessionTitle)$('#sessionName').value=sessionTitle;
  if(minutes){$('#limited').checked=true;$('#minutes').disabled=false;$('#minutes').value=minutes;$('#limitText').textContent='Włączony'}
  $('[value="'+modeChoice+'"]').checked=true;
@@ -1891,6 +1933,18 @@ function panel(){
  $('#preview').onclick=()=>launch(true);
  drawRows();
 }
+function allCars(){return {id:'sprzet',name:'Sprzęt',items:[...cars,source.compare].flatMap(b=>b.items)}}
+function recount(){
+ counts.mixed=$('#scope').value==='all';
+ $('#fleetBox').hidden=counts.mixed||!+$('#equipment').value;
+ $('#equipmentMax').textContent=$('#equipment').max=counts.mixed?1000:165;
+ let ok=true,total=banks.reduce((s,b)=>s+(b.active?b.n:0),0);
+ for(const id of ['equipment','general','openCount']){
+  const input=$('#'+id);ok=ok&&input.validity.valid;counts[id]=+input.value;total+=counts[id];
+ }
+ $('#sum').textContent=$('#total').textContent=ok?countText(total)+' · '+(total+counts.openCount)+' pkt':'Sprawdź zakresy';
+ return ok&&total>0;
+}
 function drawRows(){
  $('#rows').innerHTML=banks.map((b,i)=>{
   b.active??=!!b.temp;b.n??=Math.min(3,b.items.length);
@@ -1906,8 +1960,7 @@ function drawRows(){
    b.active=box.checked;b.n=Math.min(b.items.length,Math.max(1,Math.trunc(n)||1));
    input.value=b.n;input.disabled=!b.active;
    less.disabled=!b.active||b.n===1;more.disabled=!b.active||b.n===b.items.length;
-   $('#total').textContent=countText(banks.reduce((s,b)=>s+(b.active?b.n:0),15));
-   $('#sum').textContent='15 + '+banks.reduce((s,b)=>s+(b.active?b.n:0),0)+' = '+$('#total').textContent;
+   recount();
    $('#toggle').textContent=banks.every(b=>b.active)?'Odznacz wszystkie':'Zaznacz wszystkie';
    $('#msg').textContent='';
   }
@@ -1931,7 +1984,7 @@ async function importFiles(e){
  show('<h2>Import plików</h2>'+errors.map(m=>'<p class="bad">'+escapeHTML(m)+'</p>').join('')+'<p>Poprawne działy pojawią się na końcu listy. Podczas tworzenia sesji wybrane działy zostaną zapisane na serwerze i udostępnione osobom z linkiem.</p>');
 }
 function inspect(b){
- show(`<h2>${escapeHTML(b.name)}</h2><button id="download">Pobierz JSON</button>`+b.items.map((r,i)=>`<hr><b>${i+1}. ${escapeHTML(r.question)}</b>${r.answers.map((a,j)=>`<p class="${j===r.correct?'good':''}">${'ABCDE'[j]}. ${escapeHTML(a)} ${j===r.correct?'✓':''}</p>`).join('')}<small>${escapeHTML(r.explanation)}</small>`).join(''));
+ show(`<h2>${escapeHTML(b.name)}</h2><button id="download">Pobierz JSON</button>`+b.items.map((r,i)=>`<hr><b>${i+1}. ${escapeHTML(r.question)}</b>${r.answers.map((a,j)=>`<p class="${j===r.correct?'good':''}">${'ABCDEF'[j]}. ${escapeHTML(a)} ${j===r.correct?'✓':''}</p>`).join('')}<small>${escapeHTML(r.explanation)}</small>`).join(''));
  $('#download').onclick=()=>{
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([JSON.stringify(b.items,null,2)],{type:'application/json'}));
@@ -1943,7 +1996,8 @@ function config(groups,time,mode){
 
  check(Number.isInteger(time)&&time>=0&&time<=1440,'Nieprawidłowy limit czasu.');
  const seen=new Set();
- let total=15;
+ check(recount(),'Wybierz przynajmniej jedno pytanie i sprawdź zakresy liczb.');
+ let total=counts.equipment+counts.openCount+counts.general;
  for(const [b,n] of groups){
   check(/^[1-9]\d*$/.test(n)&&+n<=b.items.length,'Nieprawidłowa liczba pytań w dziale '+b.name);
   total+=Number(n);
@@ -1953,7 +2007,7 @@ function config(groups,time,mode){
    seen.add(key);
   }
  }
- return {groups,time,mode,total,mapping:[...mapping]};
+ return {version:2,...counts,groups,time,mode,total,mapping:[...mapping]};
 }
 async function launch(preview){
  try{
@@ -1961,6 +2015,8 @@ async function launch(preview){
   check(!$('#limited').checked||time>=1,'Wpisz czas od 1 do 1440 minut.');
   const cfg=config(banks.filter(b=>b.active).map(b=>[b,b.n]),time,$('[name=mode]:checked').value);
   sessionTitle=$('#sessionName').value;minutes=time;modeChoice=cfg.mode;
+  if(preview&&counts.general)cfg.groups.push([source.general,counts.general]);
+  if(preview&&counts.openCount)cfg.groups.push([source.opened,counts.openCount]);
   if(preview)return startScreen({...cfg,cars:mapping.map(i=>cars[i]),name:sessionTitle},true);
   await createSession(cfg);
  }catch(e){$('#msg').innerHTML='<p class="bad">'+escapeHTML(e.message)+'</p>'}
@@ -1988,7 +2044,8 @@ function startScreen(cfg,preview=false){
  $('#role').textContent=preview?'Podgląd testu':'Uczestnik';
  page(`<span class="pill">${countText(cfg.total)} · ${cfg.time?cfg.time+' min':'Bez limitu'}</span>
  <h1>${escapeHTML(cfg.name||'Test wiedzy')}</h1>
- <p>15 pytań z wybranego samochodu${cfg.total>15?' + '+countText(cfg.total-15)+' z dodatkowych działów':''}. Odpowiedzi zobaczysz ${cfg.mode==='now'?'po każdym pytaniu':'na końcu testu'}.</p>
+ <p>Do zdobycia ${cfg.total+(cfg.openCount||0)} pkt. ${cfg.total>cfg.openCount?'Odpowiedzi do pytań zamkniętych zobaczysz '+(cfg.mode==='now'?'po wyborze':'na końcu testu')+'.':''} ${cfg.openCount?'Prowadzący oceni każdą odpowiedź otwartą na 0–2 pkt.':''}</p>
+ ${cfg.equipment?`<div class="line"><small>Sprzęt · ${cfg.mixed?'wszystkie pojazdy':'wybrany samochód'}</small><b>${cfg.equipment}</b></div>`:''}
  ${cfg.groups.map(([b,n])=>`<div class="line"><small>${escapeHTML(b.name)}</small><b>${n}</b></div>`).join('')}
  <form><div class="names"><label>Imię<input required maxlength="60" id="first" autocomplete="given-name"></label><label>Nazwisko<input required maxlength="60" id="last" autocomplete="family-name"></label></div>
  <fieldset><legend>Na którym samochodzie jeździsz?</legend><div class="vehicle-options">
@@ -2008,7 +2065,7 @@ function startScreen(cfg,preview=false){
     check(r.waiting,'Test już wystartował.');
     return waitRoom(cfg.id,ticket,first+' '+last,car);
    }
-   const attempt=preview?{groups:[[cfg.cars[numbers.indexOf(car)],15],...cfg.groups]}:await api({action:'start',id:cfg.id,first,last,car});
+   const attempt=preview?{groups:[[cfg.mixed?allCars():cfg.cars[numbers.indexOf(car)],cfg.equipment],...cfg.groups]}:await api({action:'start',id:cfg.id,first,last,car});
    exam({...cfg,...attempt,car},first+' '+last,preview);
   }catch(err){$('#error').textContent=err.message;btn.disabled=false}
  };
@@ -2044,39 +2101,48 @@ function exam(cfg,nick,preview){
   return true;
  }
  function render(){
-  const q=questions[i],reveal=cfg.mode==='now'&&q.pick!==null;
+  const q=questions[i],reveal=q.type!=='open'&&cfg.mode==='now'&&q.pick!==null;
   page(`<div class="line"><b>Pytanie ${i+1} z ${questions.length}</b><span id="clock"></span></div>
    <progress value="${i+1}" max="${questions.length}"></progress><span class="pill">${escapeHTML(q.section)}</span>
-   <h2>${escapeHTML(q.question)}</h2>
-   ${q.order.map((k,j)=>`<button class="answer ${reveal?(q.correct===k?'good':q.pick===k?'bad':''):q.pick===k?'selected':''}" aria-pressed="${q.pick===k}" ${reveal?'disabled':''}><span>${'ABCDE'[j]}</span>${escapeHTML(q.answers[k])}${reveal?(k===q.correct?' ✓':k===q.pick?' ✗':''):''}</button>`).join('')}
+   <h2 style="white-space:pre-line">${escapeHTML(q.question)}</h2>
+   ${q.type==='open'?'<label for="written">Twoja odpowiedź · 2 pkt</label><textarea id="written" maxlength="4000" rows="7" style="box-sizing:border-box;width:100%;font:inherit;padding:12px;border-radius:10px"></textarea><small>Oceni prowadzący. Możesz zostawić puste pole.</small>':''}
+   ${q.order.map((k,j)=>`<button class="answer ${reveal?(q.correct===k?'good':q.pick===k?'bad':''):q.pick===k?'selected':''}" aria-pressed="${q.pick===k}" ${reveal?'disabled':''}><span>${'ABCDEF'[j]}</span>${escapeHTML(q.answers[k])}${reveal?(k===q.correct?' ✓':k===q.pick?' ✗':''):''}</button>`).join('')}
    ${reveal?feedback(q):''}
-   <button id="next" class="primary full" ${q.pick===null?'disabled':''}>${i===questions.length-1?'Zakończ test':'Następne pytanie →'}</button>`);
+   <button id="next" class="primary full" ${q.pick===null&&q.type!=='open'?'disabled':''}>${i===questions.length-1?'Zakończ test':'Następne pytanie →'}</button>`);
   if(!tick())return;
+  function persist(){if(cfg.attempt)try{sessionStorage.setItem(saveKey,JSON.stringify(Object.fromEntries(questions.map(x=>[x.group+':'+x.index,x.pick]))))}catch{}}
+  if(q.type==='open'){
+   const field=$('#written');field.value=q.pick??'';
+   field.oninput=()=>{q.pick=field.value;persist()};
+  }
   document.querySelectorAll('.answer').forEach((btn,j)=>btn.onclick=()=>{
    if(!tick()||reveal)return;
    q.pick=q.order[j];
-   if(cfg.attempt)try{sessionStorage.setItem(saveKey,JSON.stringify(Object.fromEntries(questions.map(x=>[x.group+':'+x.index,x.pick]))))}catch{}
+   persist();
    render();
   });
   $('#next').onclick=()=>{if(tick()){i++;if(i===questions.length)finish(false);else render()}};
  }
  function feedback(q){
   const ok=q.pick===q.correct;
-  return `<div class="${ok?'good':'bad'}">${ok?'Poprawna odpowiedź':q.pick===null?'Brak odpowiedzi':'Błędna odpowiedź'}</div><p>${escapeHTML(q.explanation)}</p>`;
+  return `<div class="${ok?'good':'bad'}">${ok?'Poprawna odpowiedź':q.pick===null?'Brak odpowiedzi':'Błędna odpowiedź'}</div><p>${escapeHTML(q.explanation||'')}</p>`;
  }
  function finish(expired){
   if(ended)return;
   ended=true;clearInterval(timer);document.removeEventListener('visibilitychange',tick);
-  const score=questions.filter(q=>q.pick===q.correct).length;
+  const opened=questions.filter(q=>q.type==='open').length,closed=questions.length-opened;
+  const score=questions.filter(q=>q.type!=='open'&&q.pick===q.correct).length;
   const sec=expired?cfg.time*60:Math.max(0,Math.floor((Date.now()-start)/1000));
   page(`<span class="pill">${expired?'Czas minął':'Test zakończony'}</span>
-   <h2>${cfg.car} • ${escapeHTML(nick)}</h2><h1>${score} / ${questions.length} pkt · ${Math.round(100*score/questions.length)}%</h1>
+   <h2>${cfg.car} • ${escapeHTML(nick)}</h2><h1>${closed?score+' / '+closed+' pkt'+(opened?' z zamkniętych':' · '+Math.round(100*score/closed)+'%'):'Pytania otwarte'}</h1>
+   ${opened?'<p>Do oceny przez prowadzącego · '+countText(opened)+' · maks. '+2*opened+' pkt</p>':''}
    <p>Czas rozwiązania: ${duration(sec)}</p><div id="delivery" role="status"></div>
    ${preview?'<button id="back" class="full">Wróć do konfiguratora</button>':''}
    <hr><h2>Przegląd odpowiedzi</h2>
    ${questions.map((q,j)=>`<article><small>${escapeHTML(q.section)}</small><h3>${j+1}. ${escapeHTML(q.question)}</h3>
-    ${q.order.map((k,n)=>`<div class="${q.correct===k?'good':q.pick===k?'bad':'muted'}">${'ABCDE'[n]}. ${escapeHTML(q.answers[k])} ${k===q.correct?'✓ Poprawna':''} ${q.pick===k?'• Twój wybór':''}</div>`).join('')}
-    ${q.pick===null?'<p class="bad">Brak odpowiedzi</p>':''}<p>${escapeHTML(q.explanation)}</p></article><hr>`).join('')}`);
+    ${q.type==='open'?'<p style="white-space:pre-wrap;overflow-wrap:anywhere">'+escapeHTML(q.pick||'')+'</p>':''}
+    ${q.order.map((k,n)=>`<div class="${q.correct===k?'good':q.pick===k?'bad':'muted'}">${'ABCDEF'[n]}. ${escapeHTML(q.answers[k])} ${k===q.correct?'✓ Poprawna':''} ${q.pick===k?'• Twój wybór':''}</div>`).join('')}
+    ${q.pick===null?'<p class="bad">Brak odpowiedzi</p>':''}<p>${escapeHTML(q.explanation||'')}</p></article><hr>`).join('')}`);
   if(preview)$('#back').onclick=panel;
   else {try{sessionStorage.removeItem(saveKey)}catch{} dispatchScore({action:'submit',id:cfg.id,sec,attempt:cfg.attempt,picks:questions.map(q=>[q.group,q.index,q.pick])});}
  }

@@ -50,7 +50,7 @@
       } catch (e) {}
     })();
   </script>
-  <title>SŁUŻBA! PSP — Grafik, Podsumowanie Półrocza, Łapankowi i Ewidencja 1:1 (v10.2)</title>
+  <title>SŁUŻBA! PSP — Grafik, Podsumowanie Półrocza, Łapankowi i Ewidencja 1:1 (v10.3)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
   <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
@@ -159,13 +159,129 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 @media(max-width:850px){.jr-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.jr select,.jr input{font-size:16px}}
 @media(max-width:370px){.jr-filters,.jr-values{grid-template-columns:1fr}}
 @media(max-width:520px){.jr-filters label:nth-child(-n+2){grid-column:1/-1}.jr-filters button{grid-column:1/-1}.jr .jr-submit{margin-right:8px}.jr-values{font-size:13px}}
+</style><style>.roster-tools,.duty-card{background:white;border:1px solid #d5e0eb;color:#102d4b;border-radius:16px;box-shadow:0 2px 6px #102d4b08;padding:10px 12px;font-size:13px}
+.roster-line,.roster-sub,.mine-line,.duty-links,.duty-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.roster-tabs,.roster-actions,.roster-pick,.day-actions>div{display:flex;align-items:center;gap:4px}
+.roster-tabs,.roster-pick{background:#edf2f7;padding:3px;border-radius:12px}
+.roster-line button,.roster-pick button,.roster-pick select,.roster-sub>button,.duty-links button,.day-actions button,.day-actions input{border-radius:9px;font-size:13px;line-height:1.2;font-weight:700;min-height:36px;padding:7px 12px;white-space:nowrap;cursor:pointer}
+.roster-pick select{font-size:15px;font-weight:800;text-align:center;background:white;max-width:215px}
+.roster-pick button{font-size:20px;padding:2px 12px}
+.roster-actions button,.roster-sub>button,.duty-links button{color:#193c60;background:#ecf3fa}
+.roster-actions .risks,.closed-note{color:#893805;background:#fff2da}
+.roster-tools button:disabled,.roster-pick button:disabled,.day-actions button:disabled{opacity:.42;cursor:default}
+.roster-tools button:not(:disabled):hover,.roster-pick button:not(:disabled):hover,.duty-links button:hover,.day-actions button:hover{box-shadow:inset 0 0 0 1px #6698c5}
+.roster-line button[aria-pressed=true],.roster-actions button[aria-expanded=true],.roster-sub>button[aria-pressed=true]{color:white;background:#14365a}
+.roster-sub,.mine-line{justify-content:flex-start;border-top:1px solid #dce5ef;margin-top:8px;padding-top:8px;gap:7px}
+.roster-sub input{height:36px;font-size:14px}
+.mine-line{gap:16px}.filter-note,.closed-note{padding:7px 10px;border-radius:10px;font-size:12px;font-weight:700;margin:5px 0}
+.filter-note{background:#e5f1fc}.filter-note button{text-decoration:underline;margin-left:6px}
+.roster-grid{overflow:auto;max-height:calc(100dvh - 223px);min-height:190px;background:white;border-radius:12px;border:1px solid #c6d3e2;scrollbar-color:#8194ab #eef3f8;scroll-padding:58px 0 0 128px}
+.roster-grid table{table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:12px;font-variant-numeric:tabular-nums}
+.roster-grid tbody th[scope=row]{width:124px;max-width:124px;min-width:0;padding:4px 6px}
+.roster-grid tbody tr:not(:last-child)>*{border-bottom:1px solid #d8e1eb}
+.roster-grid .duty-slot button{min-width:0;width:100%;height:39px;padding:0;display:flex;font-size:13px;letter-spacing:-.3px;overflow:hidden}
+.roster-grid .duty-slot[data-wide=true] button{font-size:11px;letter-spacing:-.6px}
+.roster-grid .duty-slot[data-empty=true] button{background:#fbfdff}
+.roster-grid .duty-slot[data-empty=true][data-weekend=true] button{background:#edf3f9}
+.roster-grid .duty-slot[data-shift=true]{border-left:1px solid #9cadc0}
+.roster-grid .duty-slot[data-mark=true] button{box-shadow:inset 0 0 0 2px #ef791d}
+.roster-grid tr[data-self=true] th{box-shadow:inset 4px 0 #f47721;background:#fff4e5;padding-left:9px}
+.roster-grid tr[data-self=true] .duty-slot{border-bottom:2px solid #f6aa5d}
+.roster-grid tr:hover .duty-slot button:after,.roster-grid tr:focus-within .duty-slot button:after{content:'';position:absolute;inset:0;background:#3b82f61a;pointer-events:none}
+.roster-grid .duty-slot button:hover,.roster-grid .duty-slot button:focus-visible{outline:2px solid #1672b9;outline-offset:-2px;z-index:1}
+.roster-grid thead th>button{height:46px;gap:3px;font-size:12px}
+.roster-grid thead th button span:nth-child(2){font-size:15px}
+.roster-grid [data-same]{box-shadow:inset 2px 0 #4494cc,inset -2px 0 #4494cc}
+.roster-grid [data-same] button{box-shadow:inherit}
+.roster-grid .roster-title{position:sticky;left:8px}
+.roster-grid .hr-note{font-size:9px;top:2px;right:2px}
+.roster-grid td:not(.duty-slot){overflow-wrap:anywhere}
+.duty-card{padding:18px;background:linear-gradient(115deg,#102b4b,#184368);color:#fff}
+.duty-card h2{font-size:23px;font-weight:850;margin:2px 0}
+.duty-card small{font-weight:750;color:#c5def5;letter-spacing:.04em}
+.duty-card p{color:#e4f0ff;font-size:13px}
+.day-actions>div{gap:6px;margin-top:5px}
+.day-actions button{background:#ffffff20;flex-grow:1}.day-actions input{background:#fff;color:#143654;min-width:0;flex:1}
+.day-actions>div:last-child button:last-child{background:#06745c}
+.duty-counts{display:grid;grid-template-columns:1.4fr repeat(4,1fr);gap:8px;margin:12px 0 6px}
+.duty-counts>div{background:white;color:#112e4f;padding:9px 14px;border-radius:10px}
+.duty-counts small{color:#486581;font-size:12px;letter-spacing:0}
+.duty-counts strong{display:block;font-size:21px;line-height:1.4}
+.duty-counts em{font-size:12px;font-style:normal;font-weight:600}
+.duty-counts [data-low=true]{background:#ffead9;color:#9c320d}
+.duty-links{gap:6px}.duty-links button{background:white;border:1px solid #d7e2ee;flex:auto}.duty-links b{color:#a44309;margin-left:4px}
+#duty-events,#duty-abs{scroll-margin-top:108px}
+@media(max-width:900px){
+.roster-tools{padding:8px}.roster-actions{flex-wrap:wrap}
+.roster-line button,.roster-sub>button,.duty-links button{padding:6px 9px;font-size:12px}
+.roster-grid{max-height:calc(100dvh - 285px)}
+.roster-grid .duty-slot button{height:43px}
+.roster-grid table{font-size:11px}
+.roster-sub>div{width:100%;flex-wrap:wrap}
+.roster-sub input{min-width:140px;font-size:16px}
+}
+@media(max-width:640px){
+.roster-pick,.roster-actions,.roster-tabs,.day-actions{width:100%}
+.roster-pick select,.roster-actions button,.roster-tabs button{flex-grow:1;max-width:none}
+.roster-line{gap:5px}.roster-line button{padding:5px 7px;min-height:33px}
+.roster-pick select{height:34px;min-height:34px;font-size:16px}.roster-pick button{font-size:22px;line-height:1;width:40px}
+.roster-grid .duty-slot button{font-size:14px}
+.roster-grid .duty-slot[data-wide=true] button{font-size:12px}
+.duty-card{padding:13px}.duty-head{gap:4px}.duty-counts{gap:5px;grid-template-columns:repeat(4,1fr)}
+.duty-counts>div{padding:6px 3px;text-align:center}
+.duty-counts>div:first-child{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:6px 12px}
+.day-actions input{font-size:16px}
+.duty-links button{padding:6px;font-size:11px}
+nav[aria-label="Nawigacja główna"]>button{padding-left:3px;padding-right:3px;font-size:10px;min-width:40px}
+header .shell-actions{gap:4px;max-width:100%;justify-content:space-between;width:100%}
+header .shell-actions>button{font-size:11px;min-height:32px;padding:5px 7px}
+header .shell-actions>button svg{width:14px}
+.roster-admin label{max-width:100%}
+}
+@media print{.roster-grid{overflow:visible!important;max-height:none;box-shadow:none}.roster-grid table{zoom:1!important;min-width:0!important}.roster-grid th,.roster-grid td{min-width:0!important}.roster-grid .duty-slot button{font-size:10px;height:29px}}
+.day-actions>div:first-child{display:grid;grid-template-columns:48px minmax(148px,1fr) 48px}
+.day-actions input{width:100%;padding:5px 7px;box-sizing:border-box}
+.roster-grid thead th{overflow-wrap:anywhere}
+.roster-grid thead th .holiday-mark{position:absolute;bottom:1px;height:3px;background:#ffcd69;width:65%;border-radius:8px}
+.roster-grid tbody th{overflow:hidden;text-overflow:ellipsis}
+.roster-grid .duty-slot button:has(.hr-note){padding-top:7px}
+.roster-grid .duty-slot button>span:first-child{max-width:100%}
+.roster-grid .duty-slot[data-wide=true] button:has(.hr-note){font-size:11px}
+.roster-grid td[data-same] button:hover{outline:2px solid #163957}
+.roster-more .roster-sub>button{display:inline-flex;align-items:center;gap:6px}
+.roster-more .roster-sub>button:disabled{opacity:.5}
+.roster-admin label{cursor:pointer}
+@media(max-width:640px){
+ .shell-actions>button svg{display:none}.shell-actions>button[aria-label] svg{display:inline}
+ header .shell-actions>button{padding:3px 6px;min-width:30px}
+ .shell-actions>div{padding:0 2px;gap:0}
+ .shell-actions>div button{font-size:12px;padding:3px 5px}
+ .roster-grid{max-height:calc(100dvh - 301px)}
+ .roster-more .roster-sub>button{padding:7px 8px;white-space:normal}
+ .roster-admin~div label{flex-wrap:wrap}
+}
+.roster-grid .aux-slot button{width:100%;height:34px;padding:1px;display:block;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.roster-grid .aux-slot button:hover{background:#ffdf92}
+.roster-grid .aux-slot{vertical-align:middle;border-right:1px solid #dfe6ee;text-align:center}
+.roster-grid .aux-slot button:focus-visible{outline-offset:-2px}
+.roster-grid [data-same] button{box-shadow:inset 2px 0 #4494cc,inset -2px 0 #4494cc}
+.roster-grid .duty-slot[data-mark=true] button{box-shadow:inset 0 0 0 2px #ef791d}
+.roster-grid td[colspan="6"]{white-space:normal}
+.roster-grid td[title^="Należne"] span{white-space:normal}
+.roster-grid tbody tr[data-self] td:not(.duty-slot){padding:2px;white-space:normal}
+.roster-grid tbody tr[data-self] td:not(.duty-slot) span{display:inline-block;padding:2px 4px;max-width:100%}
+@media(min-width:640px){.roster-admin label{display:flex;align-items:center}}
+.roster-grid thead th[title]{padding-inline:2px;white-space:nowrap;letter-spacing:-.25px;font-size:11px}
+.roster-grid thead th[data-dk] button{position:relative}
+.roster-grid td[data-weekend=true][data-empty=true] button{background:#e8eef6}
+@media print{.roster-grid thead th[title]{font-size:9px;white-space:normal}}
 </style></head>
 <body class="bg-slate-100 text-slate-900 overflow-x-hidden">
   <div id="root">
     <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0F294A;font-family:system-ui,sans-serif;padding:20px;">
       <div style="background:#fff;border-radius:20px;padding:28px;max-width:420px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3);">
         <div style="width:52px;height:52px;border-radius:16px;background:#EA580C;color:#fff;font-weight:900;font-size:26px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">S!</div>
-        <div style="font-size:20px;font-weight:900;color:#0F294A;margin-bottom:8px;">Uruchamianie SŁUŻBA! v10.2…</div>
+        <div style="font-size:20px;font-weight:900;color:#0F294A;margin-bottom:8px;">Uruchamianie SŁUŻBA! v10.3…</div>
         <div id="loader-msg" style="font-size:13px;color:#475569;line-height:1.5;">
           Trwa pierwsze przygotowanie aplikacji (ok. 1–3 sekundy). Nie zamykaj okna.
         </div>
@@ -3784,7 +3900,8 @@ const GrafikCell = React.memo(function GrafikCell({
         if (e.target && e.target.closest('button')) return;
         onCellClick(staff, dk, val, e.shiftKey);
       }}
-      className={`p-0 border-r border-slate-200 ${fitScreen ? 'overflow-hidden' : ''} ${canInteract ? 'cursor-pointer' : ''} ${isSelected ? 'ring-2 ring-inset ring-[#EA580C]' : ''}`}
+      data-dk={dk} data-empty={!val} data-weekend={[0,6].includes(new Date(dk+'T12:00:00').getDay())} data-wide={String(displayVal||'').length+(showStar?1:0)>=4} data-mark={isSelected} data-shift={isShift}
+      className={`duty-slot p-0 border-r border-slate-200 ${fitScreen ? 'overflow-hidden' : ''} ${canInteract ? 'cursor-pointer' : ''} ${isSelected ? 'ring-2 ring-inset ring-[#EA580C]' : ''}`}
     >
       <button
         type="button"
@@ -3814,7 +3931,7 @@ const GrafikCell = React.memo(function GrafikCell({
         {cornerHours && (
           <span
             aria-hidden="true"
-            className={`absolute leading-none pointer-events-none select-none font-black ${
+            className={`hr-note absolute leading-none pointer-events-none select-none font-black ${
               fitScreen
                 ? 'top-[1px] right-[1px] text-[7px] opacity-90'
                 : 'top-[2px] right-[3px] text-[10px] opacity-80'
@@ -3909,20 +4026,16 @@ function SluzbaCore() {
   const [kartaStaffId, setKartaStaffId] = useState('1');
   const [filterQuery, setFilterQuery] = useState('');
   const [filterRole, setFilterRole] = useState('ALL');
-  const [showAdminCols, setShowAdminCols] = useState(true);
+  const [showAdminCols,setShowAdminCols]=useState(false);
   const [personFilter,setPersonFilter]=useState('');
   const [adminModeActive, setAdminModeActive] = useState(false);
-  const [adminGrafikSettingsOpen, setAdminGrafikSettingsOpen] = useState(false);
+  const [more,setMore]=useState(false),[filterOpen,setFilterOpen]=useState(false),[shiftsOnly,setShiftsOnly]=useState(false);
   const [auditPanelOpen, setAuditPanelOpen] = useState(false);
-  const [monthRequestsOpen, setMonthRequestsOpen] = useState(false);
-  const [indivStaffId, setIndivStaffId] = useState('1');
+  const [indivStaffId,setIndivStaffId]=useState(device?.userId||'1');
   const [fitScreen, setFitScreen] = useState(false);
-  const [grafikZoom, setGrafikZoom] = useState(() => {
-    if (typeof window === 'undefined') return 100;
-    return window.innerWidth < 640 ? 55 : 100;
-  });
+  const [grafikZoom,setGrafikZoom]=useState(100);
   const [fullGrafikMode, setFullGrafikMode] = useState(false);
-  const prevZoomRef = useRef(typeof window !== 'undefined' && window.innerWidth < 640 ? 55 : 100);
+  const prevZoomRef=useRef(100);
   const grafikWrapRef = useRef(null);
   const [legendOpen, setLegendOpen] = useState(false);
   const [recentCodes, setRecentCodes] = useState(['WS', 'UW', 'DEL', 'KREW']);
@@ -4095,7 +4208,7 @@ function SluzbaCore() {
       const [changingMonth,setChangingMonth]=useState(false);
   const monthId=i=>settings.year+'-'+pad2(i+1);
   const closed=admin.closedMonths||{};
-  const isClosed=dk=>!!closed[String(dk).slice(0,7)];
+  const isClosed=useCallback(dk=>!!admin.closedMonths?.[String(dk).slice(0,7)],[admin.closedMonths]);
   const stopClosed=useCallback((from,to=from)=>{
     const start=String(from||'').slice(0,7), end=String(to||from||'').slice(0,7);
     const found=start&&Object.keys(admin.closedMonths||{}).find(m=>start<=m&&m<=end);
@@ -4135,23 +4248,23 @@ function SluzbaCore() {
       })}</div>
     </section>
   );
-  const monthBar=i=>{
-    const stamp=closed[monthId(i)],graf=activeTab==='grafik';
-    return <section className="period-bar" data-closed={!!stamp}>
-      <div><b>{MONTHS_PL[i]} {settings.year}</b><span>{stamp?'Zamknięty · tylko odczyt':'Otwarty'}</span></div>
-      <div><button onClick={()=>{if(graf){setLeaveMonth(i);setActiveTab('urlopy')}else{setGrafikMonth(i);setActiveTab('grafik')}}}>{graf?'Urlopy':'Grafik'} ›</button>
-      {isAdmin&&<button disabled={changingMonth} onClick={()=>changeMonth(i)}>{stamp?'Odblokuj miesiąc':'Zablokuj miesiąc'}</button>}</div>
-    </section>
-  };
+  const monthBar=i=>closed[monthId(i)]?<div className="closed-note">{MONTHS_PL[i]} {settings.year} · Zamknięty · tylko odczyt</div>:null;
+  const monthPicker=()=> <div className="roster-pick">
+    <button aria-label="Poprzedni miesiąc" disabled={!grafikMonth} onClick={()=>setGrafikMonth(grafikMonth-1)}>‹</button>
+    <select aria-label="Wybierz miesiąc grafiku" value={grafikMonth} onChange={e=>setGrafikMonth(Number(e.target.value))}>{MONTHS_PL.map((m,i)=><option key={i} value={i}>{m} {settings.year}{closed[monthId(i)]?' · zamknięty':''}</option>)}</select>
+    <button aria-label="Następny miesiąc" disabled={grafikMonth===11} onClick={()=>setGrafikMonth(grafikMonth+1)}>›</button>
+  </div>;
+  useEffect(()=>{setSelectedKeys([]);lastAnchorRef.current=null;setBrush(null);setMore(false);setUpcoming5Open(false);setAuditPanelOpen(false);if(grafikWrapRef.current){grafikWrapRef.current.scrollLeft=0;grafikWrapRef.current.scrollTop=0}},[grafikMonth,activeTab,grafikViewMode,shiftsOnly,adminModeActive]);
+
 
 
   const computeFullGrafikZoom = useCallback(() => {
     const wrap = grafikWrapRef.current;
     const availW = wrap ? Math.max(280, wrap.clientWidth - 4) : (typeof window !== 'undefined' ? window.innerWidth - 16 : 360);
-    if (availW >= 640) return 100;
-    const estTableW = ((isAdmin || Boolean(admin.delegatedPerms?.[device?.userId]?.viewHours)) && showAdminCols) ? 1560 : 1120;
-    return Math.max(20, Math.min(100, Math.floor((availW / estTableW) * 100)));
-  }, [(isAdmin || Boolean(admin.delegatedPerms?.[device?.userId]?.viewHours)), showAdminCols]);
+    const n=shiftsOnly?11:daysInMonth(settings.year,grafikMonth);
+    const width=124+35*n+((isAdmin||admin.delegatedPerms?.[device?.userId]?.viewHours)&&showAdminCols?412:0);
+    return Math.max(20,Math.min(100,Math.floor(availW/width*100)));
+  },[isAdmin,admin.delegatedPerms,device?.userId,showAdminCols,settings.year,grafikMonth,shiftsOnly]);
 
   const toggleFullGrafik = useCallback(() => {
     if (!fullGrafikMode) {
@@ -4162,7 +4275,7 @@ function SluzbaCore() {
     } else {
       setFullGrafikMode(false);
       setFitScreen(false);
-      setGrafikZoom(prevZoomRef.current || (typeof window !== 'undefined' && window.innerWidth < 640 ? 55 : 100));
+      setGrafikZoom(prevZoomRef.current||100);
     }
   }, [fullGrafikMode, grafikZoom, computeFullGrafikZoom]);
 
@@ -4325,6 +4438,7 @@ function SluzbaCore() {
   const handleCellClick = useCallback((staff, dk, val, isShiftKey) => {
     if(isClosed(dk)){setDayInfoModal(dk);return}
     if (!canEditGrafik) {
+      if (staff.id !== activeStaff.id) {setDayInfoModal(dk);return}
       if (staff.id === activeStaff.id) {
         setReqForm({ type: 'ws', dateFrom: dk, dateTo: dk, zkStaffId: '', note: '' });
         setReqModalOpen(true);
@@ -4338,14 +4452,16 @@ function SluzbaCore() {
     }
     const anchor = lastAnchorRef.current;
     if (isShiftKey && anchor?.staffId === staff.id) {
-      setSelectedKeys(buildDateRangeKeys(staff.id, anchor.dk, dk));
+      const list=buildDateRangeKeys(staff.id,anchor.dk,dk);
+      setSelectedKeys(shiftsOnly?list.filter(key=>isShiftDayZm1Key(key.split('|')[1],settings.firstShiftDate)):list);
       return;
     }
     lastAnchorRef.current = { staffId: staff.id, dk };
     setSelectedKeys([]);
     setCellModal({ staff, dateKey: dk, value: val });
-  }, [canEditGrafik, activeStaff, brush, saveEntriesBatch, showToast]);
+  }, [canEditGrafik, activeStaff, brush, saveEntriesBatch, showToast, shiftsOnly, settings.firstShiftDate, isClosed]);
 
+  useEffect(()=>{setSelectedKeys([]);lastAnchorRef.current=null},[filterQuery,filterRole]);
   const handleCopySelection = () => {
     if (selectedKeys.length === 0) return;
     const sorted = [...selectedKeys].sort();
@@ -5146,12 +5262,13 @@ function SluzbaCore() {
   const renderTodayTab = () => {
     const viewDk = parseDateKey(todaySelectedDate) ? todaySelectedDate : todayKey;
     const isShiftDay = isShiftDayZm1Key(viewDk, settings.firstShiftDate);
+    const allowDispatch=canEditGrafik&&!isClosed(viewDk);
     const { pool, dayInfo } = getOnDutyPoolForDay(viewDk, entries, lapanka, crew, schedules, settings.firstShiftDate, swaps);
     const absentCrew = crew.filter((c) => {
       const code = getGrafikCellValue(c, viewDk, entries, schedules, settings.firstShiftDate, swaps);
       return code && !isDutyCode(code);
     });
-    const nextShiftDk = allShiftDates.find((dk) => dk >= todayKey) || settings.firstShiftDate;
+    const nextShiftDk = allShiftDates.find((dk) => dk >= todayKey) || allShiftDates[allShiftDates.length-1] || settings.firstShiftDate;
     const nextMine = (() => {
       for (let m = 0; m < 12; m += 1) {
         const dim = daysInMonth(settings.year, m);
@@ -5164,7 +5281,7 @@ function SluzbaCore() {
       }
       return null;
     })();
-    const daysToNext = nextMine ? Math.max(0, daysBetweenKeys(todayKey, nextMine)) : null;
+    
     const dayEvents = eventsByDate[viewDk] || [];
     const hol = holidays[viewDk];
 
@@ -5226,92 +5343,45 @@ function SluzbaCore() {
 
     return (
       <div className="space-y-3">
-        {/* KARTA GŁÓWNA DNIA + SZYBKI WYBÓR DATY I MELDUNEK */}
-        <div className="bg-gradient-to-r from-[#0F294A] to-[#1E3A8A] text-white rounded-2xl p-4 shadow space-y-3">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="space-y-1">
-              <div className="text-xs font-bold text-slate-200">
-                DZIŚ • {formatDateWithDayPL(realTodayKey)} • Aktualnie na służbie: <span className="text-amber-300 font-black">Zmiana {currentShiftNow}</span>
-              </div>
-              <div className="text-base sm:text-lg font-black">
-                {isShiftDay
-                  ? `🔥 Służba Zmiany ${settings.shiftNumber} (${formatDateWithDayPL(viewDk)}) — obsada ${dayInfo.total} os.`
-                  : `Zmiana ${settings.shiftNumber} ma wolne (${formatDateWithDayPL(viewDk)})`}
-                {hol ? ` • ${hol.name}` : ''}
-              </div>
-              {isShiftDay && (
-                <div className="text-xs font-bold text-emerald-300">
-                  D: {dayInfo.d} • K: {dayInfo.k} • PA: {dayInfo.pa} • Kierowcy C+E: {dayInfo.ceDrivers}{dayInfo.ratCount > 0 ? ` • Ratownicy poza stanem: ${dayInfo.ratCount}` : ''}
-                </div>
-              )}
-              {!isAdmin && (
-                <div className="text-xs font-bold text-amber-300">
-                  Moja najbliższa służba: {nextMine ? `${formatDateWithDayPL(nextMine)} (${daysToNext === 0 ? 'DZISIAJ' : `za ${daysToNext} dni`})` : 'brak w wybranym roku'}
-                </div>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                onClick={openMeldunek}
-                className="min-h-[40px] px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow"
-              >
-                📋 Meldunek zmiany
-              </button>
+        <section className="duty-card">
+          <div className="duty-head">
+            <div><small>{viewDk===realTodayKey?'DZIŚ':'PODGLĄD DNIA'} · ZMIANA {settings.shiftNumber}</small>
+            <h2>{formatDateWithDayPL(viewDk)}</h2>
+            <p>{isShiftDay?'Służba naszej zmiany':'Dzień poza zmianą'}{hol?' · '+hol.name:''}{isClosed(viewDk)?' · Tylko odczyt':''}</p></div>
+            <div className="day-actions">
+              <div><button aria-label="Trzy dni wcześniej" disabled={shiftDateKey(viewDk,-3).slice(0,4)!==String(settings.year)} onClick={()=>setTodaySelectedDate(shiftDateKey(viewDk,-3))}>−3</button>
+              <input aria-label="Data podglądu" type="date" min={settings.year+'-01-01'} max={settings.year+'-12-31'} value={viewDk} onChange={e=>{if(e.target.value&&e.target.validity.valid)setTodaySelectedDate(e.target.value)}}/>
+              <button aria-label="Trzy dni później" disabled={shiftDateKey(viewDk,3).slice(0,4)!==String(settings.year)} onClick={()=>setTodaySelectedDate(shiftDateKey(viewDk,3))}>+3</button></div>
+              <div><button onClick={()=>setTodaySelectedDate(nextShiftDk)}>Najbliższa służba</button><button onClick={openMeldunek}>Meldunek</button></div>
             </div>
           </div>
-
-          {/* Przełącznik daty podziału bojowego (wygodny na telefon) */}
-          <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-white/15 text-xs">
-            <span className="font-bold text-slate-200">Podgląd dnia:</span>
-            <input
-              type="date"
-              min={`${settings.year}-01-01`}
-              max={`${settings.year}-12-31`}
-              value={viewDk}
-              onChange={(e) => e.target.value && setTodaySelectedDate(e.target.value)}
-              className="min-h-[36px] rounded-xl px-2.5 py-1 bg-white text-slate-900 font-black"
-            />
-            <button
-              type="button"
-              onClick={() => setTodaySelectedDate(shiftDateKey(viewDk, -3))}
-              className="min-h-[36px] px-2.5 py-1 rounded-xl bg-white/15 hover:bg-white/25 font-black"
-            >
-              ← -3 dni
-            </button>
-            <button
-              type="button"
-              onClick={() => setTodaySelectedDate(nextShiftDk)}
-              className="min-h-[36px] px-2.5 py-1 rounded-xl bg-white/15 hover:bg-white/25 font-black"
-            >
-              Najbliższa służba
-            </button>
-            <button
-              type="button"
-              onClick={() => setTodaySelectedDate(shiftDateKey(viewDk, 3))}
-              className="min-h-[36px] px-2.5 py-1 rounded-xl bg-white/15 hover:bg-white/25 font-black"
-            >
-              +3 dni →
-            </button>
-          </div>
+          {(isShiftDay||dayInfo.total>0)&&<div className="duty-counts">
+            <div data-low={isShiftDay&&dayInfo.total<settings.minStaffing}><small>Obsada</small><strong>{dayInfo.total}<em>{isShiftDay?' / min. '+settings.minStaffing:''}</em></strong></div>
+            <div data-low={isShiftDay&&dayInfo.d<settings.minD}><small>Dowódcy</small><strong>{dayInfo.d}</strong></div>
+            <div data-low={isShiftDay&&dayInfo.k<settings.minK}><small>Kierowcy</small><strong>{dayInfo.k}</strong></div>
+            <div data-low={isShiftDay&&dayInfo.pa<settings.minPA}><small>PA</small><strong>{dayInfo.pa}</strong></div>
+            <div><small>Kat. C+E</small><strong>{dayInfo.ceDrivers}</strong></div>
+          </div>}
+          {dayInfo.ratCount>0&&<p>Ratownicy poza stanem · {dayInfo.ratCount}</p>}
+          {!isAdmin&&nextMine&&<p>Moja najbliższa służba · <b>{formatDateWithDayPL(nextMine)}</b></p>}
+        </section>
+        <div className="duty-links">
+          <button onClick={()=>document.getElementById('duty-abs')?.scrollIntoView({block:'start'})}>Nieobecności i inne <b>{absentCrew.length}</b></button>
+          <button onClick={()=>document.getElementById('duty-events')?.scrollIntoView({block:'start'})}>Zadania <b>{dayEvents.length}</b></button>
+          <button onClick={()=>{setGrafikMonth(Number(viewDk.slice(5,7))-1);setGrafikViewMode('sheet');setActiveTab('grafik')}}>Grafik ›</button>
         </div>
 
-        {/* MODUŁ: PODZIAŁ BOJOWY NA WOZY */}
+        {(isShiftDay||pool.length>0||Object.keys(podzialForDay).length>0)&& (
         <div className="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-3 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="font-black text-[#0F294A] text-sm">🚒 Podział bojowy — {formatDateWithDayPL(viewDk)}</h2>
-              <p className="text-slate-600 font-semibold">
-                {canEditGrafik
-                  ? 'Wybierz wóz poniżej, a następnie kliknij strażaka z listy, aby go przypisać (lub kliknij na wozie, aby zdjąć).'
-                  : 'Podgląd aktualnego podziału bojowego na wozy i Punkt Alarmowy.'}
-              </p>
+              <h2 className="text-base font-black text-[#0F294A]">Podział bojowy</h2>
+              {allowDispatch&&<p className="text-slate-600 mt-1">Wybierz wóz, następnie osobę do przydzielenia.</p>}
             </div>
-            {canEditGrafik && (
+            {allowDispatch && (
               <div className="flex flex-wrap gap-1.5">
                 <button type="button" onClick={handleAutoPodzial} className="min-h-[38px] px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-black">
-                  ✨ Auto-podział ({pool.length} os.)
+                  Auto-podział
                 </button>
                 <button type="button" onClick={handleClearPodzial} className="min-h-[38px] px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-900 font-black">
                   Wyczyść
@@ -5326,7 +5396,7 @@ function SluzbaCore() {
               <span key={p.pid} className="rounded-lg bg-white px-2 py-1 font-semibold">{p.name} · {p.code}{p.explicitPA?' (wpis w grafiku)':''}</span>
             ) : <span className="text-red-800 font-bold">Brak dyspozytora</span>}
           </div>
-          <VehicleStats crew={crew} days={admin.podzialBojowy} dk={viewDk}/>
+
           {evalP.warnings.length > 0 && (
             <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-400 text-amber-950 font-bold space-y-0.5">
               {evalP.warnings.map((w, i) => <div key={i}>⚠ {w}</div>)}
@@ -5342,18 +5412,18 @@ function SluzbaCore() {
               return (
                 <div
                   key={u.id}
-                  onClick={() => canEditGrafik && setActiveBattleUnit(u.id)}
-                  onDragOver={(e) => { if (canEditGrafik) e.preventDefault(); }}
+                  onClick={() => allowDispatch && setActiveBattleUnit(u.id)}
+                  onDragOver={(e) => { if (allowDispatch) e.preventDefault(); }}
                   onDrop={(e) => {
-                    if (!canEditGrafik) return;
+                    if (!allowDispatch) return;
                     e.preventDefault();
                     const pid = e.dataTransfer.getData('text/plain');
                     if (pid) assignPersonToUnit(pid, u.id);
                   }}
                   className={`rounded-2xl p-2.5 border-2 transition-all space-y-2 ${
-                    canEditGrafik ? 'cursor-pointer' : ''
+                    allowDispatch ? 'cursor-pointer' : ''
                   } ${
-                    isSelectedUnit && canEditGrafik
+                    isSelectedUnit && allowDispatch
                       ? 'border-[#EA580C] bg-orange-50/40 shadow-sm'
                       : missingCE
                         ? 'border-red-300 bg-red-50/40'
@@ -5379,27 +5449,27 @@ function SluzbaCore() {
                     ) : st.members.map((m) => (
                       <div
                         key={m.pid}
-                        draggable={canEditGrafik}
+                        draggable={allowDispatch}
                         onDragStart={(e) => {
-                          if (!canEditGrafik) return;
+                          if (!allowDispatch) return;
                           e.dataTransfer.setData('text/plain', m.pid);
                         }}
                         className="w-full flex items-center justify-between gap-1 px-2 py-1.5 rounded-xl bg-white border border-slate-300 hover:border-orange-400 text-left"
                       >
                         <button
                           type="button"
-                          disabled={!canEditGrafik}
+                          disabled={!allowDispatch}
                           onClick={(e) => { e.stopPropagation(); assignPersonToUnit(m.pid, ''); }}
-                          title={canEditGrafik ? 'Kliknij, aby zdjąć z tego wozu (lub przeciągnij na inny wóz)' : m.name}
+                          title={allowDispatch ? 'Kliknij, aby zdjąć z tego wozu (lub przeciągnij na inny wóz)' : m.name}
                           className="flex items-center gap-1.5 min-w-0 flex-1 text-left"
                         >
-                          {canEditGrafik && <span className="text-slate-400 text-[10px] select-none" aria-hidden="true">⋮⋮</span>}
+                          {allowDispatch && <span className="text-slate-400 text-[10px] select-none" aria-hidden="true">⋮⋮</span>}
                           <span className="font-bold text-slate-900 truncate">{m.name}</span>
                         </button>
                         <span className="shrink-0 flex items-center gap-1">
-                          {canEditGrafik && <span className="text-[10px] font-black text-sky-900">{m.code}</span>}
+                          {allowDispatch && <span className="text-[10px] font-black text-sky-900">{m.code}</span>}
                           {m.role !== 'PA' && m.hasCE && <span className="text-[9px] font-black text-emerald-700">C+E</span>}
-                          {canEditGrafik ? (
+                          {allowDispatch ? (
                             <select
                               aria-label={`Przenieś ${m.name} do innego wozu`}
                               value={u.id}
@@ -5428,7 +5498,7 @@ function SluzbaCore() {
               <span className="font-black text-[#0F294A]">
                 Bez przydziału ({evalP.unassigned.length} z {pool.length} obecnych)
               </span>
-              {canEditGrafik && (
+              {allowDispatch && (
                 <span className="text-[11px] font-black text-[#C2410C]">
                   Aktywny wóz do klikania: {BATTLE_UNITS.find((u) => u.id === activeBattleUnit)?.label}
                 </span>
@@ -5443,9 +5513,9 @@ function SluzbaCore() {
                 {evalP.unassigned.map((p) => (
                   <div
                     key={p.pid}
-                    draggable={canEditGrafik}
+                    draggable={allowDispatch}
                     onDragStart={(e) => {
-                      if (!canEditGrafik) return;
+                      if (!allowDispatch) return;
                       e.dataTransfer.setData('text/plain', p.pid);
                     }}
                     className={`min-h-[38px] px-2.5 py-1.5 rounded-xl border font-bold inline-flex items-center gap-1.5 transition-colors ${
@@ -5456,16 +5526,16 @@ function SluzbaCore() {
                   >
                     <button
                       type="button"
-                      disabled={!canEditGrafik}
+                      disabled={!allowDispatch}
                       onClick={() => assignPersonToUnit(p.pid, activeBattleUnit)}
                       className="inline-flex items-center gap-1 text-left"
                     >
-                      {canEditGrafik && <span className="text-slate-400 text-[10px] select-none" aria-hidden="true">⋮⋮</span>}
+                      {allowDispatch && <span className="text-slate-400 text-[10px] select-none" aria-hidden="true">⋮⋮</span>}
                       <span>{p.name}</span>
                     </button>
-                    {canEditGrafik && <span className="text-[10px] font-black text-sky-900">{p.code}</span>}
+                    {allowDispatch && <span className="text-[10px] font-black text-sky-900">{p.code}</span>}
                     {p.role !== 'PA' && p.hasCE && <span className="text-[10px] font-black text-emerald-700">C+E</span>}
-                    {canEditGrafik ? (
+                    {allowDispatch ? (
                       <select
                         aria-label={`Przypisz ${p.name} do wozu`}
                         value=""
@@ -5483,11 +5553,13 @@ function SluzbaCore() {
               </div>
             )}
           </div>
+          <VehicleStats crew={crew} days={admin.podzialBojowy} dk={viewDk}/>
         </div>
+        )}
 
         {/* NIEOBECNOŚCI I ZADANIA WYJAZDOWE DNIA */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-          <div className="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-2">
+          <div id="duty-abs" className="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-2">
             <h2 className="font-black text-[#0F294A]">Nieobecności i wpisy inne ({absentCrew.length})</h2>
             {absentCrew.length === 0 ? (
               <div className="text-slate-600">Brak innych wpisów w tym dniu.</div>
@@ -5507,7 +5579,7 @@ function SluzbaCore() {
           </div>
 
           <div className="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-2">
-            <div className="flex items-center justify-between gap-2">
+            <div id="duty-events" className="flex items-center justify-between gap-2">
               <h2 className="font-black text-[#0F294A]">Zadania wyjazdowe dnia ({dayEvents.length})</h2>
               {canPostAnnounce && (
                 <button
@@ -5537,251 +5609,26 @@ function SluzbaCore() {
     );
   };
 
-  const renderGrafikTab = () => {
-    const dim = daysInMonth(settings.year, grafikMonth);
-    const daysArr = Array.from({ length: dim }, (_, i) => i + 1);
-    const nextWorkDk = (() => {
-      for (let m = 0; m < 12; m += 1) {
-        const dim = daysInMonth(settings.year, m);
-        for (let d = 1; d <= dim; d += 1) {
-          const dk = toDateKey(settings.year, m, d);
-          if (dk < todayKey) continue;
-          const meta = getGrafikCellMeta(activeStaff, dk, entries, schedules, settings.firstShiftDate, swaps);
-          if (isDutyCode(meta.code) || meta.isSwapOutDuty) return dk;
-        }
-      }
-      return null;
-    })();
-    const nextFreeDk = allShiftDates.find((dk) => dk >= todayKey && !isDutyCode(getGrafikCellValue(activeStaff, dk, entries, schedules, settings.firstShiftDate, swaps)));
-    const myLv = leavesByStaff[activeStaff.id] || evaluateLeaves(activeStaff.id, leaves, admin.entitlements, crew, settings.year);
-    const summaryData = memoSummaryData;
+  const renderRosterAdmin=()=>{
     const monthWsToGiveTotal = crew.reduce((sum, c) => sum + (activeGrafikRollover.byStaff[c.id]?.months[grafikMonth]?.wsToGive || 0), 0);
     const monthOvertimeTotal = crew.reduce((sum, c) => sum + Math.max(0, activeGrafikRollover.byStaff[c.id]?.months[grafikMonth]?.cumBalance || 0), 0);
     const monthDeficitTotal = crew.reduce((sum, c) => sum + Math.min(0, activeGrafikRollover.byStaff[c.id]?.months[grafikMonth]?.cumBalance || 0), 0);
     const monthNetBalanceTotal = crew.reduce((sum, c) => sum + (activeGrafikRollover.byStaff[c.id]?.months[grafikMonth]?.cumBalance || 0), 0);
     const monthWsPool = computeMonthWsPool(shiftInfoByDay, settings);
 
-    return (
-      <div className={fitScreen ? 'space-y-1' : 'space-y-2.5'}>
-        {!isAdmin && (
-          <div className="bg-gradient-to-r from-[#0F294A] to-[#1E3A8A] text-white rounded-xl p-1.5 sm:p-2.5 shadow-sm flex flex-wrap items-center justify-between gap-1.5 print:hidden">
-            <div className="space-y-0.5 sm:space-y-1 text-xs min-w-0">
-              <div className="font-bold text-slate-200 truncate">MOJA SŁUŻBA • {activeStaff.rank} {activeStaff.name}</div>
-              <div className="flex flex-wrap gap-x-3 gap-y-0.5 font-black text-[11px] sm:text-xs">
-                <span>🚒 Praca: <b className="text-emerald-300">{nextWorkDk ? formatDateWithDayPL(nextWorkDk) : 'brak'}</b></span>
-                <span>☀ Wolne: <b className="text-amber-300">{nextFreeDk ? formatDateWithDayPL(nextFreeDk) : 'brak'}</b></span>
-                <span>🏖 Saldo: <b>{myLv.remUw} UW / {myLv.remUd} UD</b></span>
-              </div>
-            </div>
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button type="button" onClick={() => setUpcoming5Open((v) => !v)} className={`whitespace-nowrap min-h-[28px] px-2 py-1 rounded-lg text-[11px] font-black ${upcoming5Open ? 'bg-amber-400 text-slate-950' : 'bg-white/15 text-white'}`}>🚒 5 służb</button>
-              <button type="button" onClick={() => { setReqForm({ type: 'ws', dateFrom: todayKey, dateTo: todayKey, zkStaffId: '', note: '' }); setReqModalOpen(true); }} className="whitespace-nowrap min-h-[28px] px-2.5 py-1 rounded-lg bg-[#EA580C] hover:bg-orange-700 text-white text-[11px] font-black shadow">+ Prośba o wolne</button>
-              <button type="button" onClick={() => exportIcsCalendar(activeStaff.id)} className="whitespace-nowrap min-h-[28px] px-2 py-1 rounded-lg bg-white/15 text-white text-[11px] font-black">.ics</button>
-            </div>
-          </div>
-        )}
-
-        {!isAdmin && upcoming5Open && (() => {
-          const next5 = [];
-          for (let m = 0; m < 12 && next5.length < 5; m += 1) {
-            const dimM = daysInMonth(settings.year, m);
-            for (let d = 1; d <= dimM && next5.length < 5; d += 1) {
-              const dk = toDateKey(settings.year, m, d);
-              if (dk < todayKey) continue;
-              const meta = getGrafikCellMeta(activeStaff, dk, entries, schedules, settings.firstShiftDate, swaps);
-              if (isDutyCode(meta.code) || meta.isSwapOutDuty) {
-                const info = evaluateShiftDay(dk, entries, lapanka, crew, schedules, settings.firstShiftDate, swaps);
-                const dayPodzial = admin.podzialBojowy?.[dk] || {};
-                const myPid = `crew:${activeStaff.id}`;
-                const myUnit = Object.keys(dayPodzial).find((u) => Array.isArray(dayPodzial[u]) && dayPodzial[u].includes(myPid)) || '';
-                next5.push({ dk, code: meta.code, isSwapOut: meta.isSwapOutDuty, otherShift: meta.swapInfo?.otherShift, info, myUnit });
-              }
-            }
-          }
-          return (
-            <div className="bg-white rounded-xl p-2.5 border border-slate-200 shadow-sm space-y-1.5 text-xs print:hidden">
-              <div className="flex items-center justify-between">
-                <span className="font-black text-[#0F294A]">🚒 Moje najbliższe 5 służb ({activeStaff.short})</span>
-                <button type="button" onClick={() => setUpcoming5Open(false)} aria-label="Zamknij podgląd 5 służb" className="text-slate-600 hover:text-slate-900 p-0.5"><X className="w-4 h-4" /></button>
-              </div>
-              {next5.length === 0 ? (
-                <div className="text-slate-600">Brak zaplanowanych służb w tym roku.</div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-5 gap-1.5">
-                  {next5.map((item) => (
-                    <button
-                      key={item.dk}
-                      type="button"
-                      onClick={() => setDayInfoModal(item.dk)}
-                      className="text-left p-2 rounded-xl bg-slate-50 hover:bg-orange-50 border border-slate-200 hover:border-[#EA580C] space-y-0.5"
-                    >
-                      <div className="font-black text-[#0F294A]">{formatDateWithDayPL(item.dk)}</div>
-                      <div className="flex items-center gap-1 flex-wrap">
-                        <span className={`px-1.5 py-0.5 rounded border text-[10px] font-black ${cellBadgeStyle(item.code)}`}>
-                          {item.isSwapOut ? `Zm.${item.otherShift}` : item.code}
-                        </span>
-                        {item.myUnit && <span className="px-1.5 py-0.5 rounded bg-[#0F294A] text-white text-[10px] font-black">🚒 {item.myUnit}</span>}
-                      </div>
-                      <div className="text-[10px] text-slate-600 font-bold">
-                        Stan: {item.info.total} (D:{item.info.d} K:{item.info.k} PA:{item.info.pa})
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          );
-        })()}
-
-        <div className={`bg-white rounded-xl border border-slate-200 shadow-sm print:hidden text-xs ${fitScreen ? 'p-1.5 space-y-1' : 'p-2.5 space-y-2'}`}>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="inline-flex bg-slate-100 p-0.5 rounded-xl">
-              {[['sheet', 'Arkusz'], ['indiv', 'Indyw.'], ...(canViewHours ? [['summary', 'Zestaw.']] : [])].map(([id, lbl]) => (
-                <button key={id} type="button" onClick={() => setGrafikViewMode(id)} className={`px-2 py-1 rounded-md text-[11px] font-black ${grafikViewMode === id ? 'bg-[#0F294A] text-white' : 'text-slate-700'}`}>
-                  {lbl}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5">
-              {canEditGrafik && (
-                <>
-                  <button
-                    type="button"
-                    disabled={undoStack.past.length === 0}
-                    onClick={() => { const r = stepUndo(undoStack, entries); if (r) { setEntries(r.entries); setUndoStack(r.history); showToast('Cofnięto zmianę.'); } }}
-                    title="Cofnij (Ctrl+Z)"
-                    aria-label="Cofnij ostatnią zmianę"
-                    className={`${fitScreen ? 'px-2 py-1 rounded-lg' : 'px-2.5 py-1.5 rounded-xl'} bg-slate-100 text-slate-800 border border-slate-300 font-black disabled:opacity-40 inline-flex items-center gap-1`}
-                  >
-                    <RotateCcw className={fitScreen ? 'w-3.5 h-3.5' : 'w-4 h-4'} /> Cofnij
-                  </button>
-                  <button
-                    type="button"
-                    disabled={undoStack.future.length === 0}
-                    onClick={() => { const r = stepRedo(undoStack, entries); if (r) { setEntries(r.entries); setUndoStack(r.history); showToast('Ponowiono zmianę.'); } }}
-                    title="Ponów (Ctrl+Y)"
-                    aria-label="Ponów zmianę"
-                    className={`${fitScreen ? 'px-2 py-1 rounded-lg' : 'px-2.5 py-1.5 rounded-xl'} bg-slate-100 text-slate-800 border border-slate-300 font-black disabled:opacity-40 inline-flex items-center gap-1`}
-                  >
-                    <RotateCw className={fitScreen ? 'w-3.5 h-3.5' : 'w-4 h-4'} /> Ponów
-                  </button>
-                </>
-              )}
-              {(grafikViewMode === 'sheet' || (!canViewHours && grafikViewMode === 'summary')) && (
-                <button
-                  type="button"
-                  onClick={toggleFullGrafik}
-                  title={fullGrafikMode ? 'Wróć do normalnego rozmiaru grafiku' : 'Zmniejsz grafik, aby zobaczyć cały miesiąc naraz'}
-                  className={`${fitScreen ? 'px-2 py-1 rounded-lg' : 'px-2.5 py-1.5 rounded-lg'} font-black border inline-flex items-center gap-1 ${
-                    fullGrafikMode
-                      ? 'bg-[#EA580C] text-white border-[#EA580C] shadow'
-                      : 'bg-sky-50 text-[#0F294A] border-sky-300 hover:bg-sky-100'
-                  }`}
-                >
-                  {fullGrafikMode ? '🔍 Normalny' : '⊡ Cały grafik'}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  setSwapForm((p) => ({
-                    ...p,
-                    staffId: isAdmin ? p.staffId : activeStaff.id,
-                    dateOut: isShiftDayZm1Key(todayKey, settings.firstShiftDate) ? todayKey : (allShiftDates.find((d) => d >= todayKey) || settings.firstShiftDate),
-                    dateIn: shiftDateKey(isShiftDayZm1Key(todayKey, settings.firstShiftDate) ? todayKey : (allShiftDates.find((d) => d >= todayKey) || settings.firstShiftDate), 1),
-                    otherShift: ((settings.shiftNumber || 1) % 3) + 1,
-                  }));
-                  setSwapModalTab('new');
-                  setSwapModalOpen(true);
-                }}
-                className="px-2.5 py-1.5 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white font-black inline-flex items-center gap-1"
-              >
-                ⇄ Zamiany{pendingSwapCount > 0 ? ` (${pendingSwapCount})` : ''}
-              </button>
-              {canViewHours && !isAdmin && grafikViewMode==='sheet' && <button type="button" onClick={()=>setShowAdminCols(v=>!v)} className="px-3 py-2 text-xs font-bold rounded-lg bg-sky-100 text-sky-900">{showAdminCols?'Ukryj godziny':'Pokaż godziny i WS'}</button>}
-              {isAdmin && (
-                <>
-                  <button type="button" onClick={() => setAuditPanelOpen((v) => !v)} className={`px-2 py-1 rounded-lg font-black border ${monthConflicts.length > 0 ? 'bg-red-50 text-red-800 border-red-300' : 'bg-emerald-50 text-emerald-800 border-emerald-300'}`}>
-                    Audyt ({monthConflicts.length})
-                  </button>
-                  {grafikViewMode === 'sheet' && (
-                    <>
-                      <button type="button" onClick={() => setShowAdminCols((v) => !v)} className={`${fitScreen ? 'px-2 py-1 rounded-lg' : 'px-2.5 py-1.5 rounded-xl'} font-black border ${showAdminCols ? 'bg-sky-50 text-sky-950 border-sky-300' : 'bg-slate-50 text-slate-700 border-slate-300'}`}>
-                        Kol. h/WS
-                      </button>
-                      <button type="button" onClick={() => setAdminGrafikSettingsOpen((v) => !v)} className={`${fitScreen ? 'px-2 py-1 rounded-lg' : 'px-2.5 py-1.5 rounded-xl'} font-black bg-slate-100 text-slate-900 border border-slate-300`}>
-                        ⚙ Ustaw.
-                      </button>
-                    </>
-                  )}
+    return <div className="space-y-3">
+      <section className="period-panel roster-admin"><div className="period-title"><h2>Pliki grafiku</h2>{monthPicker()}</div>
+        <p>Wybierz miesiąc do importu lub eksportu. Podgląd zmian pojawi się przed zapisem.</p>
+        <div className="flex flex-wrap gap-2">
                   <button type="button" disabled={xlsBusy} onClick={()=>xRun(false)} className="bg-emerald-700 text-white rounded-lg px-3 py-2 font-bold disabled:opacity-50">{xlsBusy?'Przetwarzanie…':'Pobierz grafik .xlsx'}</button>
                   <label className="cursor-pointer rounded-lg border border-emerald-700 text-emerald-900 bg-white px-3 py-2 font-bold focus-within:ring">Wczytaj grafik .xlsx<input className="sr-only" type="file" accept=".xlsx" disabled={xlsBusy} onChange={e=>{const f=e.target.files[0];e.target.value='';if(f)xRun(false,f)}}/></label>
                   <button type="button" onClick={exportGrafikMonthCsv} className={`${fitScreen ? 'px-2 py-1 rounded-lg' : 'px-2.5 py-1.5 rounded-xl'} bg-slate-100 text-slate-800 border border-slate-300 font-black inline-flex items-center gap-1`}>
                     <Download className={fitScreen ? 'w-3.5 h-3.5' : 'w-4 h-4'} /> CSV
                   </button>
-                  <button type="button" onClick={() => window.print()} className={`${fitScreen ? 'px-2 py-1 rounded-lg' : 'px-2.5 py-1.5 rounded-xl'} bg-slate-100 text-slate-800 border border-slate-300 font-black inline-flex items-center gap-1`}>
-                    <Printer className={fitScreen ? 'w-3.5 h-3.5' : 'w-4 h-4'} /> PDF
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
 
-          {/* Pasek edycji masowej po zaznaczeniu zakresu (Shift+klik) */}
-          {(grafikViewMode === 'sheet' || (!canViewHours && grafikViewMode === 'summary')) && (
-            <div className="flex flex-wrap items-center justify-between gap-1.5 pt-0.5">
-              <div className="inline-flex bg-slate-100 p-0.5 rounded-lg">
-                {[['ALL', 'Wszyscy'], ['D', 'D'], ['K', 'K'], ['PA', 'PA']].map(([rId, rLbl]) => (
-                  <button
-                    key={rId}
-                    type="button"
-                    onClick={() => setFilterRole(rId)}
-                    className={`px-2 py-0.5 rounded-md text-[11px] font-black ${filterRole === rId ? 'bg-[#0F294A] text-white' : 'text-slate-700 hover:text-slate-950'}`}
-                  >
-                    {rLbl}
-                  </button>
-                ))}
-              </div>
-              <div className="relative flex-1 max-w-[220px]">
-                <input
-                  type="text"
-                  aria-label="Szukaj strażaka"
-                  value={filterQuery}
-                  onChange={(e) => setFilterQuery(e.target.value)}
-                  placeholder="Imię, nazwisko lub numer"
-                  className="w-full h-[26px] pl-2.5 pr-6 rounded-lg border border-slate-300 bg-slate-50 focus:bg-white text-[11px] font-bold"
-                />
-                {filterQuery && (
-                  <button
-                    type="button"
-                    aria-label="Wyczyść wyszukiwanie"
-                    onClick={() => setFilterQuery('')}
-                    className="absolute right-1 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-900 px-1 font-black"
-                  >
-                    ×
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
-
-          {canEditGrafik && selectedKeys.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5 bg-orange-50 border border-orange-300 rounded-xl p-2">
-              <span className="font-black text-[#9A3412]">Zaznaczono: {selectedKeys.length} kom.</span>
-              {['WS', 'UW', 'UD', 'D', 'K', 'PA', 'DEL'].map((c) => (
-                <button key={c} type="button" onClick={() => saveEntriesBatch(selectedKeys, c, 'set', 'grafik')} className={`px-2.5 py-1 rounded-lg border font-black ${cellBadgeStyle(c)}`}>{c}</button>
-              ))}
-              <button type="button" onClick={() => saveEntriesBatch(selectedKeys, '', 'set', 'grafik')} className="px-2.5 py-1 rounded-lg bg-slate-200 text-slate-900 font-black">Puste</button>
-              <button type="button" onClick={() => saveEntriesBatch(selectedKeys, '', 'default', 'grafik')} className="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-950 font-black">Domyślne</button>
-              <button type="button" onClick={handleCopySelection} className="px-2.5 py-1 rounded-lg bg-[#0F294A] text-white font-black">Kopiuj</button>
-              {clipboardRow && <button type="button" onClick={handlePasteSelection} className="px-2.5 py-1 rounded-lg bg-emerald-700 text-white font-black">Wklej ({clipboardRow.length})</button>}
-              <button type="button" onClick={() => setSelectedKeys([])} className="px-2.5 py-1 rounded-lg bg-white border border-slate-300 font-bold">Odznacz</button>
-            </div>
-          )}
-
-          {/* Panel Ustawień Administratora (rok, start Z1, nominały, parametry zmiany) */}
-          {isAdmin && adminGrafikSettingsOpen && (
+        <button onClick={()=>{setGrafikViewMode('sheet');setActiveTab('grafik')}}>Otwórz arkusz ›</button></div>
+      </section>
+      <h2 className="font-black text-base text-slate-800">Ustawienia grafiku i normy godzin</h2>
             <div className="bg-slate-50 border border-slate-300 rounded-2xl p-3 space-y-2.5 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-black text-[#0F294A]">
@@ -5909,170 +5756,223 @@ function SluzbaCore() {
                 ))}
               </div>
             </div>
-          )}
 
-          {(grafikViewMode !== 'summary' || !canViewHours) && (() => {
-            const ymPrefix = `${settings.year}-${pad2(grafikMonth + 1)}`;
-            const monthReqs = requests.filter((r) => {
-              const f = String(r.dateFrom || '');
-              const t = String(r.dateTo || f);
-              return f.startsWith(ymPrefix) || t.startsWith(ymPrefix) || (f < `${ymPrefix}-01` && t > `${ymPrefix}-31`);
-            });
-            const monthPendingCount = monthReqs.filter((r) => r.status === 'pending').length;
+    </div>;
+  };
+  const renderGrafikTab = () => {
+    const dim = daysInMonth(settings.year, grafikMonth);
+    const daysArr = Array.from({ length: dim }, (_, i) => i + 1).filter(d=>!shiftsOnly||grafikViewMode!=='sheet'||isShiftDayZm1(grafikMonth,d,settings.year,settings.firstShiftDate));
+    const nextWorkDk = (() => {
+      for (let m = 0; m < 12; m += 1) {
+        const dim = daysInMonth(settings.year, m);
+        for (let d = 1; d <= dim; d += 1) {
+          const dk = toDateKey(settings.year, m, d);
+          if (dk < todayKey) continue;
+          const meta = getGrafikCellMeta(activeStaff, dk, entries, schedules, settings.firstShiftDate, swaps);
+          if (isDutyCode(meta.code) || meta.isSwapOutDuty) return dk;
+        }
+      }
+      return null;
+    })();
+    const nextFreeDk = allShiftDates.find((dk) => dk >= todayKey && !isDutyCode(getGrafikCellValue(activeStaff, dk, entries, schedules, settings.firstShiftDate, swaps)));
+    const myLv = leavesByStaff[activeStaff.id] || evaluateLeaves(activeStaff.id, leaves, admin.entitlements, crew, settings.year);
+    const summaryData = memoSummaryData;
+    const monthWsToGiveTotal = crew.reduce((sum, c) => sum + (activeGrafikRollover.byStaff[c.id]?.months[grafikMonth]?.wsToGive || 0), 0);
+    const monthOvertimeTotal = crew.reduce((sum, c) => sum + Math.max(0, activeGrafikRollover.byStaff[c.id]?.months[grafikMonth]?.cumBalance || 0), 0);
+    const monthDeficitTotal = crew.reduce((sum, c) => sum + Math.min(0, activeGrafikRollover.byStaff[c.id]?.months[grafikMonth]?.cumBalance || 0), 0);
+    const monthNetBalanceTotal = crew.reduce((sum, c) => sum + (activeGrafikRollover.byStaff[c.id]?.months[grafikMonth]?.cumBalance || 0), 0);
+    const monthWsPool = computeMonthWsPool(shiftInfoByDay, settings);
 
-            return (
-              <div className={fitScreen ? 'space-y-1' : 'space-y-1.5'}>
-                <div className="flex items-center justify-between gap-2 pb-0.5">
-                  <div className="flex sm:hidden items-center gap-1 w-full">
+    return (
+      <div className={fitScreen ? 'space-y-1' : 'space-y-2.5'}>
+
+        {!isAdmin && upcoming5Open && (() => {
+          const next5 = [];
+          for (let m = 0; m < 12 && next5.length < 5; m += 1) {
+            const dimM = daysInMonth(settings.year, m);
+            for (let d = 1; d <= dimM && next5.length < 5; d += 1) {
+              const dk = toDateKey(settings.year, m, d);
+              if (dk < todayKey) continue;
+              const meta = getGrafikCellMeta(activeStaff, dk, entries, schedules, settings.firstShiftDate, swaps);
+              if (isDutyCode(meta.code) || meta.isSwapOutDuty) {
+                const info = evaluateShiftDay(dk, entries, lapanka, crew, schedules, settings.firstShiftDate, swaps);
+                const dayPodzial = admin.podzialBojowy?.[dk] || {};
+                const myPid = `crew:${activeStaff.id}`;
+                const myUnit = Object.keys(dayPodzial).find((u) => Array.isArray(dayPodzial[u]) && dayPodzial[u].includes(myPid)) || '';
+                next5.push({ dk, code: meta.code, isSwapOut: meta.isSwapOutDuty, otherShift: meta.swapInfo?.otherShift, info, myUnit });
+              }
+            }
+          }
+          return (
+            <div className="bg-white rounded-xl p-2.5 border border-slate-200 shadow-sm space-y-1.5 text-xs print:hidden">
+              <div className="flex items-center justify-between">
+                <span className="font-black text-[#0F294A]">🚒 Moje najbliższe 5 służb ({activeStaff.short})</span>
+                <button type="button" onClick={() => setUpcoming5Open(false)} aria-label="Zamknij podgląd 5 służb" className="text-slate-600 hover:text-slate-900 p-0.5"><X className="w-4 h-4" /></button>
+              </div>
+              {next5.length === 0 ? (
+                <div className="text-slate-600">Brak zaplanowanych służb w tym roku.</div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-5 gap-1.5">
+                  {next5.map((item) => (
                     <button
+                      key={item.dk}
                       type="button"
-                      onClick={() => setGrafikMonth((m) => (m + 11) % 12)}
-                      aria-label="Poprzedni miesiąc"
-                      className="h-[30px] px-2.5 rounded-lg bg-slate-100 border border-slate-300 font-black text-[#0F294A] text-xs"
+                      onClick={() => setDayInfoModal(item.dk)}
+                      className="text-left p-2 rounded-xl bg-slate-50 hover:bg-orange-50 border border-slate-200 hover:border-[#EA580C] space-y-0.5"
                     >
-                      ←
+                      <div className="font-black text-[#0F294A]">{formatDateWithDayPL(item.dk)}</div>
+                      <div className="flex items-center gap-1 flex-wrap">
+                        <span className={`px-1.5 py-0.5 rounded border text-[10px] font-black ${cellBadgeStyle(item.code)}`}>
+                          {item.isSwapOut ? `Zm.${item.otherShift}` : item.code}
+                        </span>
+                        {item.myUnit && <span className="px-1.5 py-0.5 rounded bg-[#0F294A] text-white text-[10px] font-black">🚒 {item.myUnit}</span>}
+                      </div>
+                      <div className="text-[10px] text-slate-600 font-bold">
+                        Stan: {item.info.total} (D:{item.info.d} K:{item.info.k} PA:{item.info.pa})
+                      </div>
                     </button>
-                    <select
-                      aria-label="Wybierz miesiąc grafiku"
-                      value={grafikMonth}
-                      onChange={(e) => setGrafikMonth(Number(e.target.value))}
-                      className="flex-1 h-[30px] px-2.5 rounded-lg bg-[#0F294A] text-white font-black text-[11px]"
-                    >
-                      {MONTHS_PL.map((mName, idx) => (
-                        <option key={mName} value={idx}>
-                          {isClosed(monthId(idx))?'🔒 ':''}{mName} {settings.year}
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      type="button"
-                      onClick={() => setGrafikMonth((m) => (m + 1) % 12)}
-                      aria-label="Następny miesiąc"
-                      className="h-[30px] px-2.5 rounded-lg bg-slate-100 border border-slate-300 font-black text-[#0F294A] text-xs"
-                    >
-                      →
-                    </button>
-                  </div>
-                  <div className="hidden sm:flex items-center gap-1 overflow-x-auto">
-                    {MONTHS_SHORT.map((m, idx) => {
-                      const mPrefix = `${settings.year}-${pad2(idx + 1)}`;
-                      const mReqs = requests.filter((r) => {
-                        const f = String(r.dateFrom || '');
-                        const t = String(r.dateTo || f);
-                        return f.startsWith(mPrefix) || t.startsWith(mPrefix) || (f < `${mPrefix}-01` && t > `${mPrefix}-31`);
-                      });
-                      const mPend = mReqs.filter((r) => r.status === 'pending').length;
-                      return (
-                        <button
-                          key={m}
-                          type="button"
-                          onClick={() => setGrafikMonth(idx)}
-                          className={`shrink-0 rounded-lg font-black border inline-flex items-center gap-1 ${fitScreen ? 'px-2 py-0.5 text-[11px]' : 'px-3 py-1.5'} ${grafikMonth === idx ? 'bg-[#EA580C] text-white border-[#EA580C]' : 'bg-slate-50 text-slate-700 border-slate-300'}`}
-                        >
-                          <span>{closed[mPrefix]?'🔒 ':''}{m}</span>
-                          {isAdmin && mReqs.length > 0 && (
-                            <span className={`px-1 rounded-full text-[9px] leading-tight ${
-                              mPend > 0
-                                ? (grafikMonth === idx ? 'bg-white text-[#C2410C]' : 'bg-red-700 text-white')
-                                : (grafikMonth === idx ? 'bg-white/25 text-white' : 'bg-slate-200 text-slate-800')
-                            }`}>
-                              {mPend > 0 ? `${mPend}/${mReqs.length}` : mReqs.length}
-                            </span>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  {isAdmin && (
-                    <button
-                      type="button"
-                      onClick={() => setMonthRequestsOpen((v) => !v)}
-                      className={`shrink-0 ml-1 rounded-lg font-black border inline-flex items-center gap-1 ${fitScreen ? 'px-2 py-0.5 text-[11px]' : 'px-3 py-1.5'} ${
-                        monthRequestsOpen
-                          ? 'bg-[#0F294A] text-white border-[#0F294A]'
-                          : monthPendingCount > 0
-                            ? 'bg-amber-100 text-amber-950 border-amber-400'
-                            : 'bg-slate-100 text-slate-800 border-slate-300'
-                      }`}
-                      title="Pokaż lub ukryj wnioski o wolne dla wybranego miesiąca"
-                    >
-                      <span>Wnioski ({monthPendingCount > 0 ? `${monthPendingCount} now.` : monthReqs.length})</span>
-                    </button>
-                  )}
+                  ))}
                 </div>
+              )}
+            </div>
+          );
+        })()}
 
-                {isAdmin && monthRequestsOpen && (
-                  <div className="bg-amber-50/70 border border-amber-300 rounded-xl p-2.5 space-y-2">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-black text-[#0F294A]">
-                        Wnioski o wolne — {MONTHS_PL[grafikMonth]} {settings.year} ({monthReqs.length})
-                      </span>
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => { setActiveTab('admin'); setAdminSection('reqs'); }}
-                          className="px-2.5 py-1 rounded-lg bg-[#0F294A] text-white font-black"
-                        >
-                          Wszystkie wnioski →
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setMonthRequestsOpen(false)}
-                          aria-label="Zamknij wnioski miesiąca"
-                          className="p-1 rounded-lg text-slate-700 hover:bg-amber-100"
-                        >
-                          <X className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </div>
-
-                    {monthReqs.length === 0 ? (
-                      <div className="text-slate-700 font-semibold">Brak wniosków o wolne w tym miesiącu.</div>
-                    ) : (
-                      <div className="space-y-1.5 max-h-60 overflow-y-auto">
-                        {monthReqs.map((req) => {
-                          const st = crew.find((c) => c.id === req.staffId);
-                          const zkSt = crew.find((c) => c.id === req.zkStaffId);
-                          const imp = analyzeRequestImpact(req, entries, lapanka, schedules, admin, crew, swaps);
-                          return (
-                            <div key={req.id} className="bg-white rounded-xl p-2 border border-amber-200 flex flex-wrap items-center justify-between gap-2">
-                              <div className="space-y-0.5">
-                                <div className="font-black text-[#0F294A]">
-                                  {st?.short || req.staffId} • <span className="uppercase text-[#C2410C]">{req.type}</span> ({formatDatePL(req.dateFrom)}{req.dateTo !== req.dateFrom ? `–${formatDatePL(req.dateTo)}` : ''})
-                                  {zkSt && <span className="text-cyan-800"> → ZK: {zkSt.short}</span>}
-                                  <span className={`ml-2 px-2 py-0.5 rounded-full text-[10px] uppercase ${
-                                    req.status === 'pending' ? 'bg-amber-200 text-amber-950' : req.status === 'approved' ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-200 text-slate-800'
-                                  }`}>
-{statusPL(req.status)}
-                                  </span>
-                                </div>
-                                <div className="text-[11px] text-slate-700 font-semibold">
-                                  {imp.label}{req.note ? ` • „${req.note}”` : ''}
-                                </div>
-                              </div>
-                              <div className="flex gap-1.5">
-                                {req.status === 'pending' && (
-                                  <>
-                                    <button type="button" onClick={() => decideRequest(req.id, 'approved')} className="px-2.5 py-1 rounded-lg bg-emerald-700 text-white font-black">Zatwierdź</button>
-                                    <button type="button" onClick={() => decideRequest(req.id, 'rejected')} className="px-2.5 py-1 rounded-lg bg-red-700 text-white font-black">Odrzuć</button>
-                                  </>
-                                )}
-                                {req.status === 'approved' && req.prevSnapshot && (
-                                  <button type="button" onClick={() => decideRequest(req.id, 'undo')} className="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-950 border border-amber-400 font-black">Cofnij</button>
-                                )}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
+        <section className="roster-tools print:hidden">
+          <div className="roster-line">
+            {grafikViewMode!=='summary'&&monthPicker()}
+            <div className="roster-tabs">
+              {[['sheet','Arkusz'],['indiv','Kalendarz'],...(canViewHours?[['summary','Zestawienie']]:[])].map(([id,label])=><button key={id} aria-pressed={grafikViewMode===id} onClick={()=>setGrafikViewMode(id)}>{label}</button>)}
+            </div>
+            <div className="roster-actions">
+              {grafikViewMode==='sheet'&&<button aria-expanded={filterOpen} onClick={()=>setFilterOpen(!filterOpen)}>Filtry{filterQuery||filterRole!=='ALL'||shiftsOnly?' · '+filteredCrew.length:''}</button>}
+              {canEditGrafik&&grafikViewMode==='sheet'&&!isClosed(monthId(grafikMonth))&&<button aria-pressed={brush!==null} onClick={()=>setBrush(brush===null?'?':null)}>Szybki wpis</button>}
+              {isAdmin&&grafikViewMode==='sheet'&&monthConflicts.length>0&&<button className="risks" aria-expanded={auditPanelOpen} onClick={()=>setAuditPanelOpen(!auditPanelOpen)}>Uwagi · {monthConflicts.length}</button>}
+              <button aria-expanded={more} onClick={()=>setMore(!more)}>Więcej {more?'−':'+'}</button>
+            </div>
+          </div>
+          {filterOpen&&grafikViewMode==='sheet'&&<div className="roster-sub">
+            <div className="flex flex-wrap items-center justify-between gap-1.5 pt-0.5">
+              <div className="inline-flex bg-slate-100 p-0.5 rounded-lg">
+                {[['ALL', 'Wszyscy'], ['D', 'D'], ['K', 'K'], ['PA', 'PA']].map(([rId, rLbl]) => (
+                  <button
+                    key={rId}
+                    type="button"
+                    onClick={() => setFilterRole(rId)}
+                    className={`px-2 py-0.5 rounded-md text-[11px] font-black ${filterRole === rId ? 'bg-[#0F294A] text-white' : 'text-slate-700 hover:text-slate-950'}`}
+                  >
+                    {rLbl}
+                  </button>
+                ))}
+              </div>
+              <div className="relative flex-1 max-w-[220px]">
+                <input
+                  type="text"
+                  aria-label="Szukaj strażaka"
+                  value={filterQuery}
+                  onChange={(e) => setFilterQuery(e.target.value)}
+                  placeholder="Imię, nazwisko lub numer"
+                  className="w-full h-[26px] pl-2.5 pr-6 rounded-lg border border-slate-300 bg-slate-50 focus:bg-white text-[11px] font-bold"
+                />
+                {filterQuery && (
+                  <button
+                    type="button"
+                    aria-label="Wyczyść wyszukiwanie"
+                    onClick={() => setFilterQuery('')}
+                    className="absolute right-1 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-900 px-1 font-black"
+                  >
+                    ×
+                  </button>
                 )}
               </div>
-            );
-          })()}
-        </div>
+            </div>
 
+          <button aria-pressed={shiftsOnly} onClick={()=>setShiftsOnly(!shiftsOnly)}>Tylko dni zmiany</button>
+          <button onClick={()=>{setShiftsOnly(false);setFilterRole('ALL');setFilterQuery('')}}>Wyczyść filtry</button>
+          </div>}
+          {grafikViewMode==='sheet'&&(shiftsOnly||filterQuery||filterRole!=='ALL')&&<div className="filter-note">Widok filtrowany · {filteredCrew.length} z {crew.length} osób · {daysArr.length} dni. Bilans obejmuje cały miesiąc. <button onClick={()=>{setShiftsOnly(false);setFilterRole('ALL');setFilterQuery('')}}>Pokaż wszystko</button></div>}
+          {more&&<div className="roster-more">
+            {!isAdmin&&<div className="mine-line"><b>Najbliższa służba · {nextWorkDk?formatDateWithDayPL(nextWorkDk):'brak'}</b><span>Wolne · {nextFreeDk?formatDateWithDayPL(nextFreeDk):'brak'}</span><span>Urlop · {myLv.remUw} UW / {myLv.remUd} UD</span></div>}
+            <div className="roster-sub">
+              <button
+                type="button"
+                onClick={() => {
+                  setSwapForm((p) => ({
+                    ...p,
+                    staffId: isAdmin ? p.staffId : activeStaff.id,
+                    dateOut: isShiftDayZm1Key(todayKey, settings.firstShiftDate) ? todayKey : (allShiftDates.find((d) => d >= todayKey) || settings.firstShiftDate),
+                    dateIn: shiftDateKey(isShiftDayZm1Key(todayKey, settings.firstShiftDate) ? todayKey : (allShiftDates.find((d) => d >= todayKey) || settings.firstShiftDate), 1),
+                    otherShift: ((settings.shiftNumber || 1) % 3) + 1,
+                  }));
+                  setSwapModalTab('new');
+                  setSwapModalOpen(true);
+                }}
+                className="px-2.5 py-1.5 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white font-black inline-flex items-center gap-1"
+              >
+                ⇄ Zamiany{pendingSwapCount > 0 ? ` (${pendingSwapCount})` : ''}
+              </button>
+
+            {!isAdmin&&<>
+              <button type="button" onClick={() => {setUpcoming5Open(v=>!v);setMore(false)}} className={`whitespace-nowrap min-h-[28px] px-2 py-1 rounded-lg text-[11px] font-black ${upcoming5Open ? 'bg-amber-400 text-slate-950' : 'bg-white/15 text-white'}`}>5 służb</button>
+              <button type="button" onClick={() => { setReqForm({ type: 'ws', dateFrom: todayKey, dateTo: todayKey, zkStaffId: '', note: '' }); setReqModalOpen(true); }} className="whitespace-nowrap min-h-[28px] px-2.5 py-1 rounded-lg bg-[#EA580C] hover:bg-orange-700 text-white text-[11px] font-black shadow">+ Prośba o wolne</button>
+              <button type="button" onClick={() => exportIcsCalendar(activeStaff.id)} className="whitespace-nowrap min-h-[28px] px-2 py-1 rounded-lg bg-white/15 text-white text-[11px] font-black">Kalendarz .ics</button>
+
+            </>}
+            <button onClick={()=>{setLeaveMonth(grafikMonth);setActiveTab('urlopy')}}>Urlopy ›</button>
+            {grafikViewMode==='sheet'&&<>
+              <button onClick={toggleFullGrafik}>{fullGrafikMode?'Normalny rozmiar':'Cały grafik'}</button>
+              {canViewHours&&<button aria-pressed={showAdminCols} onClick={()=>setShowAdminCols(!showAdminCols)}>Godziny i WS</button>}
+              {isAdmin&&<button onClick={()=>setAuditPanelOpen(!auditPanelOpen)}>Audyt ({monthConflicts.length})</button>}
+              {canEditGrafik && (
+                <>
+                  <button
+                    type="button"
+                    disabled={undoStack.past.length === 0}
+                    onClick={() => { const r = stepUndo(undoStack, entries); if (r) { setEntries(r.entries); setUndoStack(r.history); showToast('Cofnięto zmianę.'); } }}
+                    title="Cofnij (Ctrl+Z)"
+                    aria-label="Cofnij ostatnią zmianę"
+                    className={`${fitScreen ? 'px-2 py-1 rounded-lg' : 'px-2.5 py-1.5 rounded-xl'} bg-slate-100 text-slate-800 border border-slate-300 font-black disabled:opacity-40 inline-flex items-center gap-1`}
+                  >
+                    <RotateCcw className={fitScreen ? 'w-3.5 h-3.5' : 'w-4 h-4'} /> Cofnij
+                  </button>
+                  <button
+                    type="button"
+                    disabled={undoStack.future.length === 0}
+                    onClick={() => { const r = stepRedo(undoStack, entries); if (r) { setEntries(r.entries); setUndoStack(r.history); showToast('Ponowiono zmianę.'); } }}
+                    title="Ponów (Ctrl+Y)"
+                    aria-label="Ponów zmianę"
+                    className={`${fitScreen ? 'px-2 py-1 rounded-lg' : 'px-2.5 py-1.5 rounded-xl'} bg-slate-100 text-slate-800 border border-slate-300 font-black disabled:opacity-40 inline-flex items-center gap-1`}
+                  >
+                    <RotateCw className={fitScreen ? 'w-3.5 h-3.5' : 'w-4 h-4'} /> Ponów
+                  </button>
+                </>
+              )}
+
+            </>}
+            {isAdmin&&<><button onClick={()=>{setAdminSection('roster');setActiveTab('admin')}}>Pliki i ustawienia ›</button>
+                  <button type="button" onClick={() => window.print()} className={`${fitScreen ? 'px-2 py-1 rounded-lg' : 'px-2.5 py-1.5 rounded-xl'} bg-slate-100 text-slate-800 border border-slate-300 font-black inline-flex items-center gap-1`}>
+                    <Printer className={fitScreen ? 'w-3.5 h-3.5' : 'w-4 h-4'} /> PDF
+                  </button>
+
+            </>}
+            </div>
+          </div>}
+
+          {canEditGrafik && selectedKeys.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 bg-orange-50 border border-orange-300 rounded-xl p-2">
+              <span className="font-black text-[#9A3412]">Zaznaczono: {selectedKeys.length} kom.</span>
+              {['WS', 'UW', 'UD', 'D', 'K', 'PA', 'DEL'].map((c) => (
+                <button key={c} type="button" onClick={() => saveEntriesBatch(selectedKeys, c, 'set', 'grafik')} className={`px-2.5 py-1 rounded-lg border font-black ${cellBadgeStyle(c)}`}>{c}</button>
+              ))}
+              <button type="button" onClick={() => saveEntriesBatch(selectedKeys, '', 'set', 'grafik')} className="px-2.5 py-1 rounded-lg bg-slate-200 text-slate-900 font-black">Puste</button>
+              <button type="button" onClick={() => saveEntriesBatch(selectedKeys, '', 'default', 'grafik')} className="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-950 font-black">Domyślne</button>
+              <button type="button" onClick={handleCopySelection} className="px-2.5 py-1 rounded-lg bg-[#0F294A] text-white font-black">Kopiuj</button>
+              {clipboardRow && <button type="button" onClick={handlePasteSelection} className="px-2.5 py-1 rounded-lg bg-emerald-700 text-white font-black">Wklej ({clipboardRow.length})</button>}
+              <button type="button" onClick={() => setSelectedKeys([])} className="px-2.5 py-1 rounded-lg bg-white border border-slate-300 font-bold">Odznacz</button>
+            </div>
+          )}
+
+        </section>
         {/* Panel Audytu Konfliktów */}
         {auditPanelOpen && (
           <div className="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm space-y-2 print:hidden text-xs">
@@ -6120,77 +6020,15 @@ function SluzbaCore() {
         {/* WIDOK 1: ARKUSZ MIESIĘCZNY — DOPASOWANY DO EKRANU (ZERO PRZEWIJANIA NA LAPTOPIE/DESKTOP) */}
         {(grafikViewMode === 'sheet' || (!canViewHours && grafikViewMode === 'summary')) && (
           <>
-            <div className="flex sm:hidden items-center justify-between gap-1 bg-white border border-slate-300 rounded-lg px-1.5 py-1 shadow-sm text-[10px] print:hidden">
-              <div className="flex items-center gap-1 min-w-0">
-                <button
-                  type="button"
-                  aria-label="Poprzedni dzień"
-                  onClick={() => setTodaySelectedDate((dk) => shiftDateKey(dk || todayKey, -1))}
-                  className="px-2 py-1 rounded-lg bg-slate-100 border border-slate-300 font-black text-[#0F294A]"
-                >←</button>
-                <input
-                  type="date"
-                  aria-label="Wybierz dzień do podglądu"
-                  value={parseDateKey(todaySelectedDate) ? todaySelectedDate : todayKey}
-                  onChange={(e) => {
-                    const v = e.target.value;
-                    if (!v) return;
-                    setTodaySelectedDate(v);
-                    const p = parseDateKey(v);
-                    if (p) setGrafikMonth(p.m0);
-                  }}
-                  className="px-1.5 py-1 rounded-lg border border-slate-300 font-black text-[#0F294A] bg-slate-50 w-[112px]"
-                />
-                <button
-                  type="button"
-                  aria-label="Następny dzień"
-                  onClick={() => setTodaySelectedDate((dk) => shiftDateKey(dk || todayKey, 1))}
-                  className="px-2 py-1 rounded-lg bg-slate-100 border border-slate-300 font-black text-[#0F294A]"
-                >→</button>
-              </div>
-              <div className="flex items-center gap-1 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setDayInfoModal(parseDateKey(todaySelectedDate) ? todaySelectedDate : todayKey)}
-                  className="px-2 py-1 rounded-lg bg-[#0F294A] text-white font-black"
-                >Karta</button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('today')}
-                  className="px-2 py-1 rounded-lg bg-[#EA580C] text-white font-black"
-                >Podział</button>
-              </div>
-            </div>
-          <div ref={grafikWrapRef} className={`bg-white rounded-xl border border-slate-300 shadow-sm max-h-[78dvh] ${fullGrafikMode ? 'overflow-x-auto sm:overflow-x-hidden' : 'overflow-x-auto'} ${fitScreen ? 'sm:overflow-x-hidden' : ''}`}>
-            <table
-              style={grafikZoom !== 100 ? { zoom: grafikZoom / 100 } : undefined}
-              className={`w-full text-center border-collapse select-none ${
-                fullGrafikMode
-                  ? (canViewHours && showAdminCols ? 'min-w-[1560px] sm:min-w-0 sm:table-fixed text-[11px] sm:text-[10px]' : 'min-w-[1120px] sm:min-w-0 sm:table-fixed text-[11px] sm:text-[10px]')
-                  : (fitScreen ? 'min-w-[1560px] sm:min-w-0 sm:table-fixed text-[11px] sm:text-[10px]' : 'min-w-[1680px] text-xs')
-              }`}
-            >
-              {fitScreen && (
-                <colgroup>
-                  <col style={{ width: '92px' }} />
-                  {daysArr.map((d) => (
-                    <col
-                      key={`cg-${d}`}
-                      style={{ width: `${Math.max(1.8, (canViewHours && showAdminCols ? 72 : 90) / daysArr.length).toFixed(2)}%` }}
-                    />
-                  ))}
-                  {canViewHours && showAdminCols && (
-                    <>
-                      <col style={{ width: '36px' }} />
-                      <col style={{ width: '52px' }} />
-                      <col style={{ width: '36px' }} />
-                      <col style={{ width: '40px' }} />
-                      <col style={{ width: '46px' }} />
-                      <col style={{ width: '40px' }} />
-                    </>
-                  )}
-                </colgroup>
-              )}
+
+          <div ref={grafikWrapRef} className="roster-grid" onMouseOver={e=>{
+              const wrap=e.currentTarget,cell=e.target.closest('[data-dk]');if(!cell||cell.dataset.same)return;
+              wrap.querySelectorAll('[data-same]').forEach(x=>delete x.dataset.same);
+              wrap.querySelectorAll('[data-dk="'+cell.dataset.dk+'"]').forEach(x=>x.dataset.same='1');
+            }} onMouseLeave={e=>e.currentTarget.querySelectorAll('[data-same]').forEach(x=>delete x.dataset.same)}>
+            <table aria-label={'Grafik · '+MONTHS_PL[grafikMonth]+' '+settings.year} className="w-full text-center select-none"
+              style={{minWidth:124+daysArr.length*(fitScreen?35:typeof window!=='undefined'&&window.innerWidth<641?43:36)+(canViewHours&&showAdminCols?412:0),zoom:grafikZoom/100}}>
+              <colgroup><col style={{width:124}}/>{daysArr.map(d=><col key={d}/>)}{canViewHours&&showAdminCols&&[52,78,50,62,106,64].map((w,i)=><col key={'s'+i} style={{width:w}}/>)}</colgroup>
               <thead className="sticky top-0 z-20">
                 <tr className="bg-[#0F294A] text-white">
                   <th scope="col" className={`sticky left-0 z-30 bg-[#0F294A] text-left border-r border-slate-600 truncate w-[96px] min-w-[96px] max-w-[96px] sm:w-auto sm:max-w-none ${fitScreen ? 'px-1.5 py-1 text-[10px]' : 'px-2.5 py-2 sm:min-w-[144px]'}`}>
@@ -6202,27 +6040,23 @@ function SluzbaCore() {
                     const displayZm = ((zm - 1 + settings.shiftNumber - 1) % 3) + 1;
                     const hasEv = Boolean(eventsByDate[dk]?.length);
                     const hol = holidays[dk];
-                    const isToday = dk === todayKey;
+                    const isToday = dk === realTodayKey;
                     const isMyShift = zm === 1;
                     return (
                       <th
                         key={d}
-                        scope="col"
+                        scope="col" data-dk={dk}
                         className={`relative p-0 border-r border-slate-600/60 ${isToday ? 'bg-emerald-700 ring-1 ring-inset ring-amber-300' : isMyShift ? 'bg-[#C2410C]' : 'bg-[#1E3A8A]'}`}
                       >
                         <button
                           type="button"
-                          onClick={() => setDayInfoModal(dk)}
-                          title={hol ? `${formatDateWithDayPL(dk)} (${hol.name})` : formatDateWithDayPL(dk)}
+                          onClick={() => {setTodaySelectedDate(dk);setDayInfoModal(dk)}}
+                          aria-label={formatDateWithDayPL(dk)+(hol?' · '+hol.name:'')} title={hol ? `${formatDateWithDayPL(dk)} (${hol.name})` : formatDateWithDayPL(dk)}
                           className={`w-full h-full flex flex-col items-center justify-center leading-none focus:outline-none focus:ring-1 focus:ring-amber-300 ${fitScreen ? 'py-0.5 px-0' : 'py-1 px-0.5'}`}
                         >
                           <span className={`font-bold ${fitScreen ? 'text-[8px]' : ''}`}>{DAYS_SHORT[getWeekdayIdx(grafikMonth, d, settings.year)].slice(0, fitScreen ? 1 : 2)}</span>
                           <span className={`font-black ${fitScreen ? 'text-[10px]' : ''}`}>{d}</span>
-                          {hol && (
-                            <span className={`font-bold text-amber-200 truncate max-w-full ${fitScreen ? 'text-[7px] px-0.5' : 'text-[8px] px-0.5'}`}>
-                              {hol.name}
-                            </span>
-                          )}
+                          {hol&&<span className="holiday-mark" aria-label={hol.name}/>}
                           {isAdmin && pendingReqMaps.byDay.has(dk) && (
                             <span
                               title="Oczekująca prośba o wolne w tym dniu"
@@ -6253,14 +6087,14 @@ function SluzbaCore() {
                   <React.Fragment key={grp.key}>
                     <tr className="bg-slate-200">
                       <td colSpan={daysArr.length + 1 + (canViewHours && showAdminCols ? 6 : 0)} className={`text-left font-black text-[#0F294A] leading-none ${fitScreen ? 'px-1.5 py-0.5 text-[9px]' : 'px-2.5 py-1.5'}`}>
-                        {grp.label}
+                        <span className="roster-title">{grp.label}</span>
                       </td>
                     </tr>
                     {grp.items.map((c) => {
                       const md = activeGrafikRollover.byStaff[c.id]?.months[grafikMonth];
                       const lv = leavesByStaff[c.id] || evaluateLeaves(c.id, leaves, admin.entitlements, crew, settings.year);
                       return (
-                        <tr key={c.id} className="hover:bg-slate-50">
+                        <tr key={c.id} data-self={c.id===activeStaff.id} className="hover:bg-slate-50">
                           <th
                             scope="row"
                             onClick={() => isAdmin && setEditStaffModal({ ...c, dimUw: lv.dimUw, dimUd: lv.dimUd })}
@@ -6269,14 +6103,7 @@ function SluzbaCore() {
                           >
                             <div className={`font-black text-slate-900 truncate ${fitScreen ? 'text-[10px]' : 'leading-tight'}`}>
                               {c.id}. {c.short}
-                              {c.license && (
-                                <span className={`ml-1 font-bold text-slate-500 ${fitScreen ? 'text-[8px]' : 'text-[10px]'}`}>
-                                  ({c.license})
-                                </span>
-                              )}
-                            </div>
-                            {!fitScreen && <div className="text-slate-600 font-semibold">{c.rank}</div>}
-                          </th>
+                              </div><div className="text-[10px] font-semibold text-slate-600 truncate">{c.rank} {c.license?' · '+c.license:''}</div></th>
                           {daysArr.map((d) => {
                             const dk = toDateKey(settings.year, grafikMonth, d);
                             const meta = getGrafikCellMeta(c, dk, entries, schedules, settings.firstShiftDate, swaps);
@@ -6296,7 +6123,7 @@ function SluzbaCore() {
                                 isSelected={selectedKeysSet.has(`${c.id}|${dk}`)}
                                 hasPendingReq={isAdmin && pendingReqMaps.byCell.has(`${c.id}|${dk}`)}
                                 fitScreen={fitScreen}
-                                canInteract={canEditGrafik || c.id === activeStaff.id}
+                                canInteract={true}
                                 onCellClick={handleCellClick}
                               />
                             );
@@ -6396,27 +6223,12 @@ function SluzbaCore() {
                       const titleParts = [];
                       if (parsed.length > 0) titleParts.push(`Łapanka ${lr}: ${parsed.map((x) => `${x.name}${lr === 'ZAM' && x.role !== 'ZAM' ? ` [${x.role}]` : ''}`).join(', ')}`);
                       if (swInForRole.length > 0) titleParts.push(`Zamiana: ${swInForRole.map((x) => `${x.otherName} (Z${x.otherShift})`).join(', ')}`);
-                      const isStartEdge = d <= 2;
-                      const isEndEdge = d >= daysArr.length - 1;
-                      const posCls = isStartEdge
-                        ? 'left-0 justify-start text-left'
-                        : isEndEdge
-                          ? 'right-0 justify-end text-right'
-                          : 'left-1/2 -translate-x-1/2 justify-center text-center';
+                      const auxLabel=titleParts.join(" • ")||formatDatePL(dk);
                       return (
-                        <td key={d} className="relative p-0 border-r border-slate-200 align-middle overflow-visible">
-                          <button
-                            type="button"
-                            disabled={!canEditGrafik}
-                            onClick={() => canEditGrafik && !stopClosed(dk) && setLapankaModal({ role: lr, dateKey: dk, value: lv })}
-                            title={titleParts.join(' • ') || `Dodaj Łapankę ${lr} (${formatDatePL(dk)})`}
-                            className={`relative z-10 w-full h-[18px] min-h-[18px] font-bold px-0 py-0 hover:bg-amber-200 hover:z-30 flex items-center justify-center overflow-visible leading-none rounded ${fitScreen ? 'text-[8px]' : 'min-w-[44px] text-[10px]'} ${swInForRole.length > 0 && parsed.length === 0 ? 'bg-indigo-100 text-indigo-950' : 'text-slate-900'}`}
-                          >
-                            {displayTxt && (
-                              <span className={`absolute top-0 h-[18px] w-max px-1 flex items-center whitespace-nowrap pointer-events-none leading-none ${posCls}`}>
-                                {displayTxt}
-                              </span>
-                            )}
+                        <td key={d} data-dk={dk} className="aux-slot">
+                          <button type="button" aria-label={lr+' · '+formatDatePL(dk)+' · '+auxLabel}
+                            title={auxLabel} onClick={()=>canEditGrafik&&!isClosed(dk)?setLapankaModal({role:lr,dateKey:dk,value:lv}):setDayInfoModal(dk)}>
+                            {displayTxt}
                           </button>
                         </td>
                       );
@@ -7665,7 +7477,6 @@ function SluzbaCore() {
   const renderWladzaTab = () => (
     <div className="space-y-3 text-xs">
       <section className="period-panel"><div className="period-title"><div><h2>Historia wszystkich urządzeń</h2><p>Sprawdź autora zmiany i przywróć poprzednią wartość.</p></div><button onClick={()=>{setAdminSection('journal');setActiveTab('admin');window.scrollTo(0,0)}}>Dziennik zmian</button></div></section>
-      {isAdmin&&lockPanel()}
       <section className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
         <div><h2 className="text-base font-black text-[#0F294A]">Dostęp do aplikacji</h2>
         <p className="text-slate-600 mt-1">Właściciel • jedyny administrator</p></div>
@@ -7675,7 +7486,7 @@ function SluzbaCore() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="font-black text-[#0F294A]">Kopia zapasowa danych (pobieranie i wgrywanie) • Migawki ({snapshots.length}/5)</div>
           <div className="text-[11px] font-bold text-slate-600">
-            Wersja: v10.2 • Wpisy: {Object.keys(entries).length} • Zamiany: {swaps.length} • Zdarzenia: {events.length}
+            Wersja: v10.3 • Wpisy: {Object.keys(entries).length} • Zamiany: {swaps.length} • Zdarzenia: {events.length}
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -7849,10 +7660,10 @@ function SluzbaCore() {
 
     return (
       <div className="space-y-3 text-xs">
-        <div className="bg-white rounded-2xl p-2 border border-slate-200 shadow-sm flex gap-1.5 overflow-x-auto">
+        <div className="bg-white rounded-2xl p-2 border border-slate-200 shadow-sm flex flex-wrap gap-1.5">
           {[
             ['reqs', `Wnioski (${pendingReqCount + pendingSwapCount})`],
-            ['journal','Dziennik zmian'],['months','Blokady miesięcy'],['crew', 'Konta i uprawnienia'],
+            ['journal','Dziennik zmian'],['roster','Grafik i pliki'],['months','Blokady miesięcy'],['crew', 'Konta i uprawnienia'],
             ['ewidencja', 'Ewidencja 1:1'],
           ].map(([id, lbl]) => (
             <button key={id} type="button" onClick={() => setAdminSection(id)} className={`shrink-0 min-h-[36px] px-3 py-1.5 rounded-xl font-black ${adminSection === id ? 'bg-[#0F294A] text-white' : 'bg-slate-100 text-slate-800'}`}>
@@ -7864,6 +7675,7 @@ function SluzbaCore() {
 
         {adminSection==='journal'&&isAdmin&&<ChangeJournal crew={crew} showToast={showToast}/> }
         {adminSection==='months'&&isAdmin&&lockPanel()}
+        {adminSection==='roster'&&isAdmin&&renderRosterAdmin()}
         {adminSection === 'crew' && (
           <div className="space-y-2.5">
             <div className="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-2">
@@ -8263,7 +8075,7 @@ function SluzbaCore() {
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0 no-scrollbar">
+        <div className="shell-actions flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0 no-scrollbar">
           {hasAdminPrivilege && (
             <button
               type="button"
@@ -8275,9 +8087,9 @@ function SluzbaCore() {
                   if (grafikViewMode === 'summary') setGrafikViewMode('sheet');
                 }
                 addAudit(next ? 'Aktywowano tryb administratora (widok pełny)' : 'Deaktywowano tryb administratora (widok czytelny)');
-                showToast(next ? 'Tryb administratora aktywny — widoczne kolumny h/WS i panel Władza.' : 'Tryb administratora wyłączony — czysty grafik.', 'info');
+                setShowAdminCols(false);
               }}
-              title={isAdmin ? 'Wyłącz tryb administratora (czytelny grafik)' : 'Aktywuj tryb administratora (kolumny h/WS i Władza)'}
+              title={isAdmin ? 'Wyłącz tryb administratora (czytelny grafik)' : 'Aktywuj tryb administratora'}
               aria-pressed={isAdmin}
               className={`shrink-0 whitespace-nowrap min-h-[28px] px-2 py-0.5 rounded-lg text-[11px] font-black inline-flex items-center gap-1 border ${
                 isAdmin
@@ -8285,7 +8097,7 @@ function SluzbaCore() {
                   : 'bg-white/10 text-amber-200 border-white/25 hover:bg-white/20'
               }`}
             >
-              <Shield className="w-4 h-4" /> {isAdmin ? 'Tryb administratora aktywny' : 'Administrator'}
+              <Shield className="w-4 h-4" /> {isAdmin ? 'Admin ✓' : 'Administrator'}
             </button>
           )}
           <button type="button" onClick={() => setLegendOpen(true)} className="shrink-0 whitespace-nowrap min-h-[36px] px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-black inline-flex items-center gap-1">
@@ -8293,9 +8105,9 @@ function SluzbaCore() {
           </button>
           {activeTab === 'grafik' && (
             <div className="shrink-0 inline-flex items-center gap-1 bg-white/10 rounded-xl px-1.5 py-0.5 text-xs font-black whitespace-nowrap">
-              <button type="button" onClick={() => { setFullGrafikMode(false); setGrafikZoom((z) => Math.max(20, z - 5)); }} className="px-1.5 py-0.5 hover:bg-white/20 rounded" title="Oddal grafik (min. 20%)">-</button>
+              <button type="button" onClick={() => { setFitScreen(false); setFullGrafikMode(false); setGrafikZoom((z) => Math.max(20, z - 5)); }} className="px-1.5 py-0.5 hover:bg-white/20 rounded" title="Oddal grafik (min. 20%)">-</button>
               <button type="button" onClick={toggleFullGrafik} className={`min-w-[36px] text-center rounded px-1 py-0.5 ${fullGrafikMode ? 'bg-[#EA580C] text-white' : 'hover:bg-white/20'}`} title={fullGrafikMode ? 'Wróć do normalnego widoku' : 'Pokaż cały grafik na ekranie'}>{grafikZoom}%</button>
-              <button type="button" onClick={() => { setFullGrafikMode(false); setGrafikZoom((z) => Math.min(160, z + 10)); }} className="px-1.5 py-0.5 hover:bg-white/20 rounded" title="Przybliż grafik (maks. 160%)">+</button>
+              <button type="button" onClick={() => { setFitScreen(false); setFullGrafikMode(false); setGrafikZoom((z) => Math.min(160, z + 10)); }} className="px-1.5 py-0.5 hover:bg-white/20 rounded" title="Przybliż grafik (maks. 160%)">+</button>
             </div>
           )}
           <button type="button" onClick={() => setWidgetModalOpen(true)} title="Widżet na telefon" aria-label="Widżet na telefon" className="shrink-0 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-xl bg-white/10 hover:bg-white/20">
@@ -8311,13 +8123,13 @@ function SluzbaCore() {
       </header>
 
       {toast && (
-        <div role="status" aria-live="polite" className={`fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl shadow-lg text-xs font-black text-white ${toast.type === 'error' ? 'bg-red-700' : toast.type === 'info' ? 'bg-[#1E3A8A]' : 'bg-emerald-700'}`}>
+        <div role="status" aria-live="polite" className={`fixed pointer-events-none w-max max-w-[90vw] top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl shadow-lg text-xs font-black text-white ${toast.type === 'error' ? 'bg-red-700' : toast.type === 'info' ? 'bg-[#1E3A8A]' : 'bg-emerald-700'}`}>
           {toast.msg}
         </div>
       )}
 
       <main className='max-w-7xl mx-auto p-2.5 sm:p-4'>
-        {(activeTab==='grafik'||activeTab==='urlopy')&&monthBar(activeTab==='grafik'?grafikMonth:leaveMonth)}
+        {activeTab==='grafik'&&monthBar(grafikMonth)}{activeTab==='urlopy'&&monthBar(leaveMonth)}
         {activeTab === 'today' && renderTodayTab()}
         {activeTab === 'grafik' && renderGrafikTab()}
         {activeTab === 'urlopy' && renderUrlopyTab()}
@@ -8341,7 +8153,7 @@ function SluzbaCore() {
             <button
               key={it.id}
               type="button"
-              onClick={() => setActiveTab(it.id)}
+              onClick={() => {setActiveTab(it.id);window.scrollTo(0,0)}}
               aria-current={active ? 'page' : undefined}
               className={`relative shrink-0 min-w-[44px] min-h-[38px] flex flex-col items-center justify-center gap-0 px-2 py-0.5 rounded-xl text-[11px] font-black ${active ? 'text-[#C2410C] bg-orange-50' : 'text-slate-700'}`}
             >
@@ -8361,7 +8173,7 @@ function SluzbaCore() {
           const stepCellDay = (delta) => {
             const nextDk = shiftDateKey(cellModal.dateKey, delta);
             const p = parseDateKey(nextDk);
-            if (!p || p.y !== settings.year) return;
+            if (!p || p.y !== settings.year || stopClosed(nextDk)) return;
             if (p.m0 !== grafikMonth) setGrafikMonth(p.m0);
             const nextMeta = getGrafikCellMeta(cellModal.staff, nextDk, entries, schedules, settings.firstShiftDate, swaps);
             setDelSzkPrompt(null);
@@ -8581,7 +8393,7 @@ function SluzbaCore() {
         })()}
       </AccessibleModal>
 
-      {canEditGrafik && !isClosed(monthId(grafikMonth)) && activeTab === 'grafik' && !cellModal && (
+      {canEditGrafik && grafikViewMode==='sheet' && brush!==null && !isClosed(monthId(grafikMonth)) && activeTab === 'grafik' && !cellModal && (
         <div className="brush-bar">
           {brush === null ? (
             <button type="button" onClick={() => setBrush('?')} className="px-4 rounded-full bg-[#0F294A] text-white text-sm font-black shadow-lg">🖌 Szybkie wpisywanie</button>
@@ -8812,13 +8624,14 @@ function SluzbaCore() {
                   );
                 })}
               </div>
-              <button
+              <button className="w-full min-h-[42px] rounded-xl bg-sky-100 font-bold text-sky-950" onClick={()=>{setTodaySelectedDate(dayInfoModal);setDayInfoModal(null);setActiveTab('today');window.scrollTo(0,0)}}>Zobacz podział i zadania dnia ›</button>
+              {canPostAnnounce&&!isClosed(dayInfoModal)&&<button
                 type="button"
                 onClick={() => { setEventForm({ id: null, dateKey: dayInfoModal, time: '08:00', timeEnd: '', type: 'zabezpieczenie', vehicle: 'GBA 3/16', assignedIds: [], title: '', note: '' }); setDayInfoModal(null); setActiveTab('zabezp'); }}
                 className="w-full min-h-[40px] py-2 rounded-xl bg-[#0F294A] text-white font-black"
               >
                 + Dodaj zabezpieczenie na ten dzień
-              </button>
+              </button>}
             </div>
           );
         })()}

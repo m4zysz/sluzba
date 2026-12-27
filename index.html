@@ -50,7 +50,7 @@
       } catch (e) {}
     })();
   </script>
-  <title>SŁUŻBA! PSP — Grafik, Podsumowanie Półrocza, Łapankowi i Ewidencja 1:1 (v10.0)</title>
+  <title>SŁUŻBA! PSP — Grafik, Podsumowanie Półrocza, Łapankowi i Ewidencja 1:1 (v10.1)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
   <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
@@ -113,13 +113,36 @@
       window.__syncBrushBarViewport = syncBrushBarViewport;
     })();
   </script>
-</head>
+<style>.login-screen{background:radial-gradient(ellipse at 25% 0%,#1d4e78,transparent 65%),#0a1c32}
+.login-screen>div{border-top:5px solid #f37732;padding:clamp(20px,5vw,32px)}
+.login-screen select,.login-screen input{font-size:16px;min-height:48px;color:#102b48}
+.login-screen label>span,.login-screen label{font-size:13px}
+.login-screen button{font-size:15px;min-height:48px}
+.login-screen button:disabled{background:#dce4ef;color:#425870}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #0284c7;outline-offset:2px}
+.period-bar,.period-panel{color:#102d4c;background:white;border:1px solid #d5e0eb;border-radius:16px;padding:14px;box-shadow:0 2px 6px #102d4c08;font-size:13px}
+.period-panel h2{font-size:17px;font-weight:850}
+.period-panel p,.period-panel small{color:#52657a;margin:5px 0 12px;display:block}
+.period-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));gap:10px}
+.period-grid article{display:flex;flex-direction:column;border:1px solid #dbe5ed;padding:12px;border-radius:12px;background:#f8fafc}
+.period-title,.period-bar,.period-grid article div,.period-bar>div{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}
+.period-bar{margin-bottom:10px;border-left:4px solid #0d9476;padding:8px 12px}
+.period-bar b,.period-grid b{font-size:15px;font-weight:800}
+.period-bar span,.period-grid span,.period-title strong{background:#d9f6ec;color:#06614f;font-size:11px;padding:4px 8px;border-radius:20px;font-weight:750}
+.period-bar[data-closed=true],.period-grid article[data-closed=true]{background:#fffbeb;border-color:#e4a032}
+[data-closed=true] span{background:#ffedc5;color:#88420a}
+.period-panel button,.period-bar button{min-height:36px;border-radius:9px;padding:6px 11px;background:#e6eef7;color:#103860;font-weight:750;font-size:12px}
+.period-grid article>div:last-child{margin-top:auto}.period-panel button,.period-bar button{border:0;cursor:pointer}.period-grid button:last-child,.period-bar button+button{background:#13385b;color:white}
+.period-panel button:hover,.period-bar button:hover{box-shadow:0 0 0 2px #3c88b9}
+@media(max-width:540px){.period-bar>div{width:100%}.period-bar button{flex-grow:1}.period-grid{grid-template-columns:1fr 1fr}.period-grid article div button{flex-grow:1;padding:5px}.period-panel{padding:9px}.period-grid article{padding:8px}.period-grid small{min-height:30px}.period-grid article>div:first-child{align-items:flex-start;flex-direction:column}.period-grid article>div:last-child{gap:4px}}
+@media(max-width:360px){.period-grid{grid-template-columns:1fr}}@media print{.period-bar,.period-panel{display:none}}
+</style></head>
 <body class="bg-slate-100 text-slate-900 overflow-x-hidden">
   <div id="root">
     <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0F294A;font-family:system-ui,sans-serif;padding:20px;">
       <div style="background:#fff;border-radius:20px;padding:28px;max-width:420px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3);">
         <div style="width:52px;height:52px;border-radius:16px;background:#EA580C;color:#fff;font-weight:900;font-size:26px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">S!</div>
-        <div style="font-size:20px;font-weight:900;color:#0F294A;margin-bottom:8px;">Uruchamianie SŁUŻBA! v10.0…</div>
+        <div style="font-size:20px;font-weight:900;color:#0F294A;margin-bottom:8px;">Uruchamianie SŁUŻBA! v10.1…</div>
         <div id="loader-msg" style="font-size:13px;color:#475569;line-height:1.5;">
           Trwa pierwsze przygotowanie aplikacji (ok. 1–3 sekundy). Nie zamykaj okna.
         </div>
@@ -226,6 +249,11 @@
         return data;
       }
       window.sluzbaAccount=account;
+      window.loginProfiles=async()=>{
+        const {data,error}=await sb.rpc('sluzba_profile_labels_v1');
+        if(error||!Array.isArray(data)||!data.length)throw Error('Brak listy');
+        return data;
+      };
       function backup(){
         if(localStorage.getItem(DIRTY_KEY)==='1'&&localStorage.getItem(STORAGE_KEY)){
          const saved=JSON.parse(localStorage.getItem(STORAGE_KEY));for(const k of ['userPinHashes','staffPinHash','adminPinHash','accessKeys'])delete saved.admin[k];
@@ -285,8 +313,8 @@
           if(!queue)localStorage.removeItem(DIRTY_KEY);
           setBadge('☁ Zapisano','#047857');
         }catch(e){
-          if(/Brak uprawnień|Nieprawidłowy grafik/.test(e.message)){
-            backup();queue=null;local(await account({action:'read'}),true);alert(e.message);
+          if(/Brak uprawnień|Nieprawidłowy grafik|Miesiąc .*zamknięty/.test(e.message)){
+            backup();const latest=await account({action:'read'});queue=null;local(latest,true);setBadge('Cofnięto niedozwoloną zmianę','#b91c1c');alert(e.message);
           }else{if(!queue)queue=item;retry=5000;setBadge('☁ Brak zapisu • ponawiam','#b91c1c')}
         }finally{busy=false;if(queue){clearTimeout(timer);timer=setTimeout(flush,retry)}}
       }
@@ -301,6 +329,20 @@
         }
         queue=value;write(DIRTY_KEY,'1');clearTimeout(timer);timer=setTimeout(flush,650);setBadge('☁ Oczekuje na zapis','#c2410c');
       }
+      window.changeMonthLock=async(month,locked)=>{
+        if(!ready||!session||session!==token())throw Error('Zaloguj się ponownie.');
+        if(queue&&!busy){await flush();throw Error('Sprawdź zapisane zmiany i ponownie wybierz blokadę.')}
+        if(queue||busy||pulling||!ready||localStorage.getItem(DIRTY_KEY)==='1')throw Error('Poczekaj na synchronizację i spróbuj ponownie.');
+        busy=true;
+        try{
+          const {data,error}=await sb.rpc('sluzba_set_month_v1',{p:{token:session,revision,month,locked}});
+          if(error)throw Error(error.message);
+          if(!session||session!==token())throw Error('Zmieniono profil.');
+          if(queue){backup();queue=null;alert('W trakcie zmiany blokady wprowadzono nowe dane. Zapisano lokalną kopię. Sprawdź grafik przed dalszą edycją.')}
+          if(data.conflict){local(await account({action:'read'}),true);throw Error('Dane się zmieniły. Sprawdź stan miesiąca i ponów operację.')}
+          local(data,true);setBadge('☁ Zapisano','#047857');
+        }finally{busy=false;if(queue)flush()}
+      };
       window.__sluzbaCommit=commit;
       Storage.prototype.setItem=function(k,v){
         if(k===STORAGE_KEY&&this===localStorage)return commit(v);
@@ -395,7 +437,7 @@
 const { useState, useEffect, useRef, useMemo, useCallback } = React;
 
 // ============================================================================
-// SŁUŻBA! PSP ZMIANA 1 — KOMPLETNA APLIKACJA (v10.0: Dziury z domyślną służbą + Podsumowanie półrocza m-c po m-cu + Ewidencja 1:1)
+// SŁUŻBA! PSP ZMIANA 1 — KOMPLETNA APLIKACJA (v10.1: Dziury z domyślną służbą + Podsumowanie półrocza m-c po m-cu + Ewidencja 1:1)
 // Zgodna z ewidencja-27.1.2-I-okres-2027_ZMIANA 1.xlsm:
 // - jedno źródło prawdy `entries` (leaves = selektor pochodny) + migracja v7→v8
 // - dziura w Harmonogramie = domyślnie służba (oznaczenie dz*) -> +24h do odbioru WS; opcja Wolne na dziurze (0h)
@@ -909,7 +951,7 @@ function hasScheduleForMonth(staffSchedule, dk) {
   return Object.keys(staffSchedule).some((k) => k.slice(0, 7) === ym);
 }
 
-// Reguła PSP 24/48 (v10.0): w dzień służby naszej zmiany funkcjonariusz domyślnie pełni służbę — TAKŻE w dziurze harmonogramu!
+// Reguła PSP 24/48 (v10.1): w dzień służby naszej zmiany funkcjonariusz domyślnie pełni służbę — TAKŻE w dziurze harmonogramu!
 // Dziura jest oznaczona (isHole=true, znacznik dz*) i wypracowuje +24h do odbioru jako WS (albo można kliknąć „Wolne na dziurze 0h”).
 // Dni spoza roku bazowego (np. 31.12 poprz. roku) nie generują domyślnych służb (brak widmowego +7h na 01.01).
 function getGrafikCellMeta(staff, dk, entries, schedules, firstShiftDate = '2027-01-03', swaps = []) {
@@ -979,7 +1021,7 @@ function getAdminSettings(admin) {
   };
 }
 
-// Ewidencja 1:1 (v10.0) — zgodna z arkuszami Edycja + Zestawienie w ewidencja-27.1.2-I-okres-2027_ZMIANA 1.xlsm:
+// Ewidencja 1:1 (v10.1) — zgodna z arkuszami Edycja + Zestawienie w ewidencja-27.1.2-I-okres-2027_ZMIANA 1.xlsm:
 // - służba w dziurze daje 17h + 7h = 24h (generuje +24h → do odbioru jako WS), służba 8h (D8/K8/PA8 lub harm=8) daje 8h bez 7h nazajutrz
 // - DEL/SZK liczone 1:1 jak Edycja R211/R216/R442/R663: w godzinach pozostawania w służbie wg harmonogramu (17h/7h/8h), poza harmonogramem 8h w dni robocze
 // - urlopy/L4/opieka/krew wg harmonogramu (17h/7h/8h; 0h w dziurze)
@@ -3802,6 +3844,13 @@ function SluzbaCore() {
   );
 
   // Logowanie
+  const [labels,setLabels]=useState(null);
+  useEffect(()=>{
+    if(device)return;
+    let live=true;
+    window.loginProfiles().then(rows=>{if(live)setLabels(rows)}).catch(()=>{if(live)setLabels([])});
+    return ()=>{live=false};
+  },[device]);
   const [loginRole, setLoginRole] = useState('');
   const [loginPin, setLoginPin] = useState('');
   const [loginError,setLoginError]=useState('');
@@ -3976,7 +4025,7 @@ function SluzbaCore() {
           if (v.ok) {
             skipNextSaveRef.current = true;
             lastSavedJsonRef.current = e.newValue;
-            setCrew(v.data.crew);
+            setUndoStack({past:[],future:[]});setSelectedKeys([]);setCrew(v.data.crew);
             setEntries(v.data.entries);
             setLapanka(v.data.lapanka);
             setSwaps(v.data.swaps || []);
@@ -4001,6 +4050,58 @@ function SluzbaCore() {
   
   const hasAdminPrivilege = device?.userId === '3';
   const isAdmin = hasAdminPrivilege && adminModeActive;
+      const [changingMonth,setChangingMonth]=useState(false);
+  const monthId=i=>settings.year+'-'+pad2(i+1);
+  const closed=admin.closedMonths||{};
+  const isClosed=dk=>!!closed[String(dk).slice(0,7)];
+  const stopClosed=useCallback((from,to=from)=>{
+    const start=String(from||'').slice(0,7), end=String(to||from||'').slice(0,7);
+    const found=start&&Object.keys(admin.closedMonths||{}).find(m=>start<=m&&m<=end);
+    if(found)showToast(MONTHS_PL[Number(found.slice(-2))-1]+' '+found.slice(0,4)+' • miesiąc zamknięty. Tylko podgląd.','error');
+    return !!found;
+  },[admin.closedMonths,showToast]);
+  const stopCells=keys=>keys.some(k=>stopClosed(k.split('|')[1]));
+  const stopSwap=s=>s&&(stopClosed(s.dateIn)||stopClosed(s.dateOut));
+  const pendingIn=i=>{
+    const m=monthId(i);
+    return requests.filter(r=>r.status==='pending'&&r.dateFrom?.slice(0,7)<=m&&(r.dateTo||r.dateFrom)?.slice(0,7)>=m).length+
+      swaps.filter(r=>r.status==='pending'&&[r.dateIn,r.dateOut].some(d=>d?.startsWith(m))).length;
+  };
+  const changeMonth=async i=>{
+    if(!isAdmin||changingMonth)return;
+    const m=monthId(i), lock=!closed[m], title=MONTHS_PL[i]+' '+settings.year;
+    const n=pendingIn(i);
+    if(!confirm((lock?'Zablokować':'Odblokować')+' miesiąc '+title+'?\n\n'+(lock?((n?'Oczekujące sprawy: '+n+'.\n':'')+'Grafik, urlopy, wnioski, zamiany i obsada pozostaną tylko do odczytu dla wszystkich, również dla Ciebie. Możesz później odblokować miesiąc.'):'Osoby z uprawnieniami znów będą mogły wprowadzać zmiany.')))return;
+    setChangingMonth(true);
+    try{
+      await window.changeMonthLock(m,lock);
+      showToast(title+(lock?' • zamknięty':' • otwarty'));
+    }catch(e){showToast(e.message,'error')}finally{setChangingMonth(false)}
+  };
+  const lockPanel=()=>(
+    <section className="period-panel">
+      <div className="period-title"><h2>Blokady miesięcy · {settings.year}</h2><strong>{Object.keys(closed).length} / 12 zamkniętych</strong></div>
+      <p>Zamknij rozliczony miesiąc. Aby zmienić jego dane lub wspólne ustawienia grafiku, najpierw go odblokuj.</p>
+      <div className="period-grid">{MONTHS_PL.map((name,i)=>{
+        const stamp=closed[monthId(i)],n=pendingIn(i);
+        return <article key={name} data-closed={!!stamp}>
+          <div><b>{name}</b><span>{stamp?'Zamknięty':'Otwarty'}</span></div>
+          <small>{n?'Oczekujące sprawy: '+n:stamp?'Zamknięto '+new Date(stamp).toLocaleDateString('pl-PL'):'Brak oczekujących spraw'}</small>
+          <div><button onClick={()=>{setGrafikMonth(i);setActiveTab('grafik')}} aria-label={'Pokaż grafik – '+name}>Grafik ›</button>
+          <button disabled={changingMonth} onClick={()=>changeMonth(i)} aria-label={(stamp?'Odblokuj – ':'Zablokuj – ')+name}>{stamp?'Odblokuj':'Zablokuj'}</button></div>
+        </article>
+      })}</div>
+    </section>
+  );
+  const monthBar=i=>{
+    const stamp=closed[monthId(i)],graf=activeTab==='grafik';
+    return <section className="period-bar" data-closed={!!stamp}>
+      <div><b>{MONTHS_PL[i]} {settings.year}</b><span>{stamp?'Zamknięty · tylko odczyt':'Otwarty'}</span></div>
+      <div><button onClick={()=>{if(graf){setLeaveMonth(i);setActiveTab('urlopy')}else{setGrafikMonth(i);setActiveTab('grafik')}}}>{graf?'Urlopy':'Grafik'} ›</button>
+      {isAdmin&&<button disabled={changingMonth} onClick={()=>changeMonth(i)}>{stamp?'Odblokuj miesiąc':'Zablokuj miesiąc'}</button>}</div>
+    </section>
+  };
+
 
   const computeFullGrafikZoom = useCallback(() => {
     const wrap = grafikWrapRef.current;
@@ -4120,7 +4221,7 @@ function SluzbaCore() {
   };
 
   const saveEntriesBatch = useCallback((keys, newCode, mode = 'set', source = 'grafik', extraMeta = null) => {
-    if (!keys || keys.length === 0) return;
+    if (!keys || keys.length === 0 || stopCells(keys)) return;
     const actor = isAdmin ? 'Admin' : activeStaff.short;
     const ts = new Date().toISOString();
     const canonical = mode === 'default' ? '' : norm(newCode);
@@ -4166,7 +4267,7 @@ function SluzbaCore() {
     setSelectedKeys([]);
     setCellModal(null);
     setLeaveModalDate(null);
-  }, [entries, crew, schedules, settings.firstShiftDate, swaps, isAdmin, activeStaff, addAudit]);
+  }, [entries, crew, schedules, settings.firstShiftDate, swaps, isAdmin, activeStaff, addAudit, stopClosed]);
 
   const setLeaveEntry = (staffId, dk, code) => {
     const clean = norm(code);
@@ -4180,6 +4281,7 @@ function SluzbaCore() {
   useEffect(() => { setBrush(null); setLeaveBrush(null); }, [activeTab]);
   useEffect(() => { if (typeof window.__syncBrushBarViewport === 'function') window.__syncBrushBarViewport(); }, [brush, leaveBrush, activeTab]);
   const handleCellClick = useCallback((staff, dk, val, isShiftKey) => {
+    if(isClosed(dk)){setDayInfoModal(dk);return}
     if (!canEditGrafik) {
       if (staff.id === activeStaff.id) {
         setReqForm({ type: 'ws', dateFrom: dk, dateTo: dk, zkStaffId: '', note: '' });
@@ -4217,6 +4319,7 @@ function SluzbaCore() {
   };
 
   const handlePasteSelection = () => {
+    if(stopCells(selectedKeys))return;
     if (!clipboardRow || selectedKeys.length === 0) return;
     const sorted = [...selectedKeys].sort();
     const actor = isAdmin ? 'Admin' : activeStaff.short;
@@ -4254,6 +4357,7 @@ function SluzbaCore() {
   };
 
   const submitRequest = () => {
+    if(stopClosed(reqForm.dateFrom,reqForm.dateTo))return;
     const val = validateLeaveRequestInput(reqForm, settings.year);
     if (!val.ok) { showToast(val.error, 'error'); return; }
     const req = {
@@ -4299,7 +4403,7 @@ function SluzbaCore() {
       createdAt: new Date().toISOString(),
       createdBy: isAdmin ? 'Dowódca (administrator)' : activeStaff.short,
     };
-    setSwaps((prev) => [sw, ...prev]);
+    if(stopSwap(sw))return;setSwaps((prev) => [sw, ...prev]);
     const stName = crew.find((c) => c.id === sw.staffId)?.short || 'Obsada';
     addAudit(`Zamiana między zmianami (${({mutual:'wzajemna',incoming:'zastępstwo u nas',outgoing:'służba na innej zmianie'})[sw.mode]||'zamiana'}): ${stName} ↔ ${sw.otherName || '—'} (Zm. ${sw.otherShift}) ${sw.dateOut ? `wyj. ${formatDatePL(sw.dateOut)}` : ''} ${sw.dateIn ? `wej. ${formatDatePL(sw.dateIn)}` : ''}`);
     setSwapForm((p) => ({ ...p, otherName: '', note: '' }));
@@ -4309,6 +4413,7 @@ function SluzbaCore() {
   };
 
   const handleSwapStatus = (swId, nextStatus) => {
+    if(stopSwap(swaps.find(s=>s.id===swId)))return;
     if (nextStatus !== 'delete' && !isAdmin) {
       showToast('Brak uprawnień administratora.', 'error');
       return;
@@ -4332,6 +4437,7 @@ function SluzbaCore() {
 
   const decideRequest = (reqId, decision) => {
     const req = requests.find((r) => r.id === reqId);
+    if(req&&stopClosed(req.dateFrom,req.dateTo))return;
     if (!req) return;
     if (decision !== 'withdrawn' && !isAdmin) {
       showToast('Tylko Dowódca (administrator) może zatwierdzać lub odrzucać wnioski.', 'error');
@@ -4511,7 +4617,7 @@ function SluzbaCore() {
         createSnapshot('Przed importem JSON');
         setLoginLog(d.loginLog); setAdmin(d.admin);
         addAudit('Przywrócono dane z kopii JSON');
-        showToast('Przywrócono dane z kopii JSON (v10.0)!');
+        showToast('Przywrócono dane z kopii JSON (v10.1)!');
       } catch {
         showToast('Nie udało się odczytać pliku JSON.', 'error');
       }
@@ -4694,6 +4800,7 @@ function SluzbaCore() {
   const confirmXls=()=>{
     const pv=xlsPreview;
     if(!isAdmin||!pv?.changes.length)return;
+    if(stopCells(pv.changes.map(c=>c.key)))return;
     if(pv.m!==grafikMonth||Object.keys(xState).some(k=>pv.state[k]!==xState[k])){
       setXlsPreview(null);showToast('Dane zmieniły się od podglądu. Wczytaj plik ponownie.','error');return;
     }
@@ -4720,6 +4827,7 @@ function SluzbaCore() {
       return;
     }
     const removed=item?[item]:requests.filter(archivedRequest);
+    if(removed.some(r=>stopClosed(r.dateFrom,r.dateTo)))return;
     if(!removed.length||!window.confirm((item?'Trwale usunąć wniosek '+item.type+' z '+formatDatePL(item.dateFrom)+'?':'Trwale usunąć archiwalne wnioski ('+removed.length+')?')+' Wpisy w grafiku pozostaną. Nie będzie można cofnąć zatwierdzenia z poziomu wniosku.'))return;
     const ids=[...new Set([...(admin.deletedRequestIds||[]),...removed.map(r=>r.id)])];
     const next=requests.filter(r=>!removed.includes(r)),nextAdmin={...admin,deletedRequestIds:ids};
@@ -4788,10 +4896,10 @@ function SluzbaCore() {
   // ============================================================================
 
   const filteredCrew = useMemo(() => {
-    const q = filterQuery.trim().toLowerCase();
+    const q = stripDiacriticsLower(filterQuery);
     return crew.filter((c) => {
       if (filterRole !== 'ALL' && c.role !== filterRole) return false;
-      if (q && !c.name.toLowerCase().includes(q) && !c.position.toLowerCase().includes(q)) return false;
+      if (q && !matchesProfile(c,q,true)) return false;
       return true;
     });
   }, [crew, filterQuery, filterRole]);
@@ -4905,7 +5013,7 @@ function SluzbaCore() {
 
   if (!device) {
     return (
-      <div className="min-h-dvh bg-[#0F294A] flex items-center justify-center p-4">
+      <div className="login-screen min-h-dvh bg-[#0F294A] flex items-center justify-center p-4">
         <div className="max-w-sm w-full bg-white rounded-3xl p-6 shadow-2xl space-y-4">
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 rounded-2xl bg-[#EA580C] text-white flex items-center justify-center shadow">
@@ -4919,11 +5027,11 @@ function SluzbaCore() {
 
           <div className="space-y-3 text-xs">
             <label className="block space-y-1">
-              <span className="font-black text-slate-800">Wybierz swój numer z listy załogi</span>
+              <span className="font-black text-slate-800">Wybierz swoje konto</span>{labels?.length===0&&<div role="alert">Nie udało się pobrać nazwisk. Sprawdź połączenie lub wybierz numer profilu.</div>}
               <select value={loginRole} onChange={e=>{setLoginRole(e.target.value);setLoginPin('');setSetupPersonal(false);setLoginError('');setFirstPinInput('');setFirstPinConfirm('')}} className="w-full min-h-[36px] border border-slate-300 rounded-xl px-3 py-2 font-bold bg-slate-50">
 
-                <option value="" disabled>Wybierz swój profil</option>
-                {crew.map((c) => <option key={c.id} value={c.id}>Profil nr {c.id}</option>)}
+                <option value="" disabled>{labels===null?'Wczytywanie profili…':'Wybierz swój profil'}</option>
+                {(labels?.length?labels:crew).map(c=><option key={c.id} value={c.id}>{labels?.length?c.id+'. '+profileName(c.name):'Profil nr '+c.id}</option>)}
               </select>
             </label>
 
@@ -5022,6 +5130,7 @@ function SluzbaCore() {
     const evalP = evaluatePodzialBojowy(podzialForDay, pool);
 
     const savePodzialForDay = (nextDayMap, auditMsg) => {
+    if(stopClosed(viewDk))return;
       setAdmin((p) => ({
         ...p,
         podzialBojowy: { ...(p.podzialBojowy || {}), [viewDk]: nextDayMap },
@@ -5046,6 +5155,7 @@ function SluzbaCore() {
     };
 
     const handleAutoPodzial = () => {
+      if(stopClosed(viewDk))return;
       if (pool.length === 0) {
         showToast('Brak osób na służbie w tym dniu do rozpisania.', 'info');
         return;
@@ -5060,6 +5170,7 @@ function SluzbaCore() {
     };
 
     const handleClearPodzial = () => {
+      if(stopClosed(viewDk))return;
       savePodzialForDay({ 'GCBA 5/32': [], 'GBA 3/16': [], 'SCD 30': [], 'GBA 2/16': [], PA: [] }, `Wyczyszczono podział bojowy na ${formatDatePL(viewDk)}`);
       showToast('Wyczyszczono podział bojowy dla tego dnia.', 'info');
     };
@@ -5596,7 +5707,7 @@ function SluzbaCore() {
                   aria-label="Szukaj strażaka"
                   value={filterQuery}
                   onChange={(e) => setFilterQuery(e.target.value)}
-                  placeholder="Szukaj nazwiska…"
+                  placeholder="Imię, nazwisko lub numer"
                   className="w-full h-[26px] pl-2.5 pr-6 rounded-lg border border-slate-300 bg-slate-50 focus:bg-white text-[11px] font-bold"
                 />
                 {filterQuery && (
@@ -5787,7 +5898,7 @@ function SluzbaCore() {
                     >
                       {MONTHS_PL.map((mName, idx) => (
                         <option key={mName} value={idx}>
-                          {mName} {settings.year}
+                          {isClosed(monthId(idx))?'🔒 ':''}{mName} {settings.year}
                         </option>
                       ))}
                     </select>
@@ -5816,7 +5927,7 @@ function SluzbaCore() {
                           onClick={() => setGrafikMonth(idx)}
                           className={`shrink-0 rounded-lg font-black border inline-flex items-center gap-1 ${fitScreen ? 'px-2 py-0.5 text-[11px]' : 'px-3 py-1.5'} ${grafikMonth === idx ? 'bg-[#EA580C] text-white border-[#EA580C]' : 'bg-slate-50 text-slate-700 border-slate-300'}`}
                         >
-                          <span>{m}</span>
+                          <span>{closed[mPrefix]?'🔒 ':''}{m}</span>
                           {isAdmin && mReqs.length > 0 && (
                             <span className={`px-1 rounded-full text-[9px] leading-tight ${
                               mPend > 0
@@ -5943,7 +6054,7 @@ function SluzbaCore() {
                         const p = parseDateKey(cf.dateKey);
                         if (p) setGrafikMonth(p.m0);
                         setGrafikViewMode('sheet');
-                        if (cf.staffId) {
+                        if (cf.staffId && !isClosed(cf.dateKey)) {
                           const st = crew.find((c) => c.id === cf.staffId);
                           if (st) {
                             const meta = getGrafikCellMeta(st, cf.dateKey, entries, schedules, settings.firstShiftDate, swaps);
@@ -6255,7 +6366,7 @@ function SluzbaCore() {
                           <button
                             type="button"
                             disabled={!canEditGrafik}
-                            onClick={() => canEditGrafik && setLapankaModal({ role: lr, dateKey: dk, value: lv })}
+                            onClick={() => canEditGrafik && !stopClosed(dk) && setLapankaModal({ role: lr, dateKey: dk, value: lv })}
                             title={titleParts.join(' • ') || `Dodaj Łapankę ${lr} (${formatDatePL(dk)})`}
                             className={`relative z-10 w-full h-[18px] min-h-[18px] font-bold px-0 py-0 hover:bg-amber-200 hover:z-30 flex items-center justify-center overflow-visible leading-none rounded ${fitScreen ? 'text-[8px]' : 'min-w-[44px] text-[10px]'} ${swInForRole.length > 0 && parsed.length === 0 ? 'bg-indigo-100 text-indigo-950' : 'text-slate-900'}`}
                           >
@@ -6744,7 +6855,7 @@ function SluzbaCore() {
     const targetId = canManageLeave ? leaveTargetId : activeStaff.id;
     const targetMember = crew.find((c) => c.id === targetId) || crew[0] || INITIAL_CREW[0];
     const lvStat = leavesByStaff[targetId] || evaluateLeaves(targetId, leaves, admin.entitlements, crew, settings.year);
-    const unlocked = isLeaveUnlockedFor(targetId);
+    const unlocked = !isClosed(monthId(leaveMonth)) && isLeaveUnlockedFor(targetId);
     const myReqs = requests.filter((r) => r.staffId === targetId);
 
     return (
@@ -6781,7 +6892,7 @@ function SluzbaCore() {
           <div className="flex gap-1 overflow-x-auto pb-0.5">
             {MONTHS_SHORT.map((m, idx) => (
               <button key={m} type="button" onClick={() => setLeaveMonth(idx)} className={`shrink-0 px-3 py-1.5 rounded-lg font-black border ${leaveMonth === idx ? 'bg-[#EA580C] text-white border-[#EA580C]' : 'bg-slate-50 text-slate-700 border-slate-300'}`}>
-                {m}
+                {closed[monthId(idx)]?'🔒 ':''}{m}
               </button>
             ))}
           </div>
@@ -6870,7 +6981,7 @@ function SluzbaCore() {
                       disabled={!rangeValid || rangeDays > 31}
                       onClick={() => {
                         const keys = buildDateRangeKeys(targetId, leaveRangeForm.dateFrom, leaveRangeForm.dateTo);
-                        saveEntriesBatch(keys, leaveRangeForm.type, 'set', 'plan-urlopow');
+                        if(stopCells(keys))return; saveEntriesBatch(keys, leaveRangeForm.type, 'set', 'plan-urlopow');
                         showToast(`Wpisano ${leaveRangeForm.type} na ${keys.length} dni (${formatDatePL(leaveRangeForm.dateFrom)}–${formatDatePL(leaveRangeForm.dateTo)}).`);
                       }}
                       className="min-h-[36px] px-3 py-1 rounded-xl bg-[#EA580C] hover:bg-orange-700 disabled:opacity-40 text-white font-black"
@@ -6910,7 +7021,7 @@ function SluzbaCore() {
                     type="button"
                     title={`${formatDateWithDayPL(dk)}${isShift ? ` • Służba Zmiany ${settings.shiftNumber}` : ''}${harmVal ? ` • ${harmVal}h` : ''}${code ? ` • Wpis: ${code}` : ''}`}
                     onClick={() => {
-                      if (!unlocked) { showToast('Plan zablokowany — poproś Dowódcę o odblokowanie lub klucz.', 'info'); return; }
+                      if(stopClosed(dk))return; if (!unlocked) { showToast('Plan zablokowany — poproś Dowódcę o odblokowanie lub klucz.', 'info'); return; }
                       if (leaveBrush === '?') { showToast('Najpierw wybierz typ urlopu na dolnym pasku.', 'info'); return; }
                       if (leaveBrush !== null) { setLeaveEntry(targetId, dk, leaveBrush); return; }
                       setLeaveModalDate({ staffId: targetId, dateKey: dk });
@@ -6973,7 +7084,7 @@ function SluzbaCore() {
                             type="button"
                             onClick={() => {
                               const keys = buildDateRangeKeys(targetId, b.from, b.to);
-                              saveEntriesBatch(keys, '', 'default', 'plan-urlopow');
+                              if(stopCells(keys))return; saveEntriesBatch(keys, '', 'default', 'plan-urlopow');
                               showToast(`Usunięto blok ${b.code} (${b.days} dni).`, 'info');
                             }}
                             className="shrink-0 px-2 py-0.5 rounded-lg bg-red-100 hover:bg-red-200 text-red-900 font-black text-[11px]"
@@ -7034,7 +7145,7 @@ function SluzbaCore() {
                           <td key={d} className={`p-0 border-r border-slate-200 ${isShift ? 'border-t-2 border-t-[#EA580C]' : ''}`}>
                             <button
                               type="button"
-                              disabled={!canManageLeave}
+                              disabled={!canManageLeave||isClosed(dk)}
                               title={`${c.short} • ${formatDateWithDayPL(dk)}${isShift ? ` • Służba Zm. ${settings.shiftNumber}` : ''}${harmVal ? ` • ${harmVal}h` : ''}${code ? ` • ${code}` : ''}`}
                               onClick={() => {
                                 if (!canManageLeave) return;
@@ -7113,6 +7224,7 @@ function SluzbaCore() {
 
     const saveEvent = () => {
       const p = parseDateKey(eventForm.dateKey);
+    if(stopClosed(eventForm.dateKey)||stopClosed(events.find(e=>e.id===eventForm.id)?.dateKey))return;
       if (!p || p.y !== settings.year || !eventForm.title.trim()) {
         showToast(`Podaj poprawną datę w ${settings.year} r. i tytuł zdarzenia.`, 'error');
         return;
@@ -7146,7 +7258,7 @@ function SluzbaCore() {
         return;
       }
       const keys = ids.map((sid) => `${sid}|${ev.dateKey}`);
-      saveEntriesBatch(keys, code, 'set', 'grafik');
+      if(stopCells(keys))return; saveEntriesBatch(keys, code, 'set', 'grafik');
       showToast(`Wpisano ${code} w Grafiku (${formatDatePL(ev.dateKey)}) dla ${ids.length} os.`);
     };
 
@@ -7339,7 +7451,7 @@ function SluzbaCore() {
                         <>
                           <button type="button" onClick={() => setEventForm({ vehicle: '', assignedIds: [], timeEnd: '', ...ev })} className="px-2.5 py-1.5 rounded-lg bg-slate-200 text-slate-900 font-black">Edytuj</button>
                           {confirmDeleteEvId === ev.id ? (
-                            <button type="button" onClick={() => { setEvents((p) => p.filter((x) => x.id !== ev.id)); setConfirmDeleteEvId(null); addAudit(`Usunięto zdarzenie: ${ev.title}`); }} className="px-2.5 py-1.5 rounded-lg bg-red-700 text-white font-black">Potwierdź</button>
+                            <button type="button" onClick={() => { if(stopClosed(ev.dateKey))return; setEvents((p) => p.filter((x) => x.id !== ev.id)); setConfirmDeleteEvId(null); addAudit(`Usunięto zdarzenie: ${ev.title}`); }} className="px-2.5 py-1.5 rounded-lg bg-red-700 text-white font-black">Potwierdź</button>
                           ) : (
                             <button type="button" onClick={() => setConfirmDeleteEvId(ev.id)} className="px-2.5 py-1.5 rounded-lg bg-red-100 text-red-900 font-black">Usuń</button>
                           )}
@@ -7366,6 +7478,7 @@ function SluzbaCore() {
     const periodDates = getShiftDatesForPeriod(harmPeriod, settings.year, settings.firstShiftDate);
 
     const toggleShift = (dk) => {
+    if(stopClosed(dk))return;
       if (!isAdmin || (h2Preview && harmPeriod === 'H2')) return;
       setSchedules((prev) => {
         const curMap = { ...(prev[harmStaffId] || {}) };
@@ -7487,7 +7600,8 @@ function SluzbaCore() {
                       <button
                         key={dk}
                         type="button"
-                        disabled={!isAdmin}
+                        disabled={!isAdmin||isClosed(dk)}
+                        title={isClosed(dk)?'Miesiąc zamknięty':undefined}
                         onClick={() => toggleShift(dk)}
                         className={`relative min-h-[36px] rounded-xl p-1.5 border text-center ${v === 17 ? 'bg-[#0F294A] text-white border-[#0F294A]' : v === 8 ? 'bg-violet-200 text-slate-950 border-violet-400' : 'bg-orange-50/60 text-slate-800 border-dashed border-2 border-[#EA580C]'}`}
                       >
@@ -7508,6 +7622,7 @@ function SluzbaCore() {
 
   const renderWladzaTab = () => (
     <div className="space-y-3 text-xs">
+      {isAdmin&&lockPanel()}
       <section className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
         <div><h2 className="text-base font-black text-[#0F294A]">Dostęp do aplikacji</h2>
         <p className="text-slate-600 mt-1">Właściciel • jedyny administrator</p></div>
@@ -7517,7 +7632,7 @@ function SluzbaCore() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="font-black text-[#0F294A]">Kopia zapasowa danych (pobieranie i wgrywanie) • Migawki ({snapshots.length}/5)</div>
           <div className="text-[11px] font-bold text-slate-600">
-            Wersja: v10.0 • Wpisy: {Object.keys(entries).length} • Zamiany: {swaps.length} • Zdarzenia: {events.length}
+            Wersja: v10.1 • Wpisy: {Object.keys(entries).length} • Zamiany: {swaps.length} • Zdarzenia: {events.length}
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -7694,7 +7809,7 @@ function SluzbaCore() {
         <div className="bg-white rounded-2xl p-2 border border-slate-200 shadow-sm flex gap-1.5 overflow-x-auto">
           {[
             ['reqs', `Wnioski (${pendingReqCount + pendingSwapCount})`],
-            ['crew', 'Konta i uprawnienia'],
+            ['months','Blokady miesięcy'],['crew', 'Konta i uprawnienia'],
             ['ewidencja', 'Ewidencja 1:1'],
           ].map(([id, lbl]) => (
             <button key={id} type="button" onClick={() => setAdminSection(id)} className={`shrink-0 min-h-[36px] px-3 py-1.5 rounded-xl font-black ${adminSection === id ? 'bg-[#0F294A] text-white' : 'bg-slate-100 text-slate-800'}`}>
@@ -7704,7 +7819,7 @@ function SluzbaCore() {
         </div>
 
 
-        {/* 1. ZAŁOGA I UPRAWNIENIA */}
+        {adminSection==='months'&&isAdmin&&lockPanel()}
         {adminSection === 'crew' && (
           <div className="space-y-2.5">
             <div className="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-2">
@@ -7724,7 +7839,7 @@ function SluzbaCore() {
               <span className="block text-slate-600 mt-2">Zaznaczone uprawnienia obowiązują stale. Dostęp czasowy dotyczy tylko własnych urlopów.</span>
             </label>
             <div className="space-y-2">
-              {crew.filter(c=>!personFilter.trim()||[c.id,c.name].some(v=>String(v).toLocaleLowerCase('pl').includes(personFilter.trim().toLocaleLowerCase('pl')))).map((c) => {
+              {crew.filter(c=>matchesProfile(c,personFilter)).map((c) => {
                 const perms = admin.delegatedPerms?.[c.id] || {};
                 const unlocked = c.id==='3'||Boolean(perms.editLeave)||[admin.globalLeaveUnlockUntil,admin.userLeaveUnlockUntil?.[c.id]].some(v=>v===-1||v>nowMs);
                 const keyObj = admin.accessKeys?.[c.id];
@@ -8099,7 +8214,7 @@ function SluzbaCore() {
               </span>
             </div>
             <div className="text-[11px] text-slate-200 font-semibold truncate">
-              {isAdmin ? 'Administrator • Właściciel' : activeStaff.name} • {hasAdminPrivilege?'Właściciel':canEditGrafik?'Edycja grafiku':canManageLeave?'Edycja urlopów':'Profil osobisty'} • {device.deviceId}
+              {profileName(activeStaff.name)} • {hasAdminPrivilege?'Właściciel':canEditGrafik?'Edycja grafiku':canManageLeave?'Edycja urlopów':'Profil osobisty'} {isAdmin?'· tryb administratora':''}
             </div>
           </div>
         </div>
@@ -8158,6 +8273,7 @@ function SluzbaCore() {
       )}
 
       <main className='max-w-7xl mx-auto p-2.5 sm:p-4'>
+        {(activeTab==='grafik'||activeTab==='urlopy')&&monthBar(activeTab==='grafik'?grafikMonth:leaveMonth)}
         {activeTab === 'today' && renderTodayTab()}
         {activeTab === 'grafik' && renderGrafikTab()}
         {activeTab === 'urlopy' && renderUrlopyTab()}
@@ -8165,7 +8281,7 @@ function SluzbaCore() {
                 {activeTab === 'harm' && canSeeHarm && renderHarmTab()}
         {activeTab === 'admin' && isAdmin && renderAdminTab()}
         {canUseTests && (activeTab==='testyPSP'||(testProfile && testProfile===device?.boundAt)) && <section hidden={activeTab !== 'testyPSP'} style={{display:activeTab==='testyPSP'?'block':'none'}}>
-          <iframe title="Testy wiedzy i wyniki" key={device.boundAt} src="./testy.html?v=access4" allow="clipboard-write" style={{width:'100%',height:'calc(100dvh - 150px)',minHeight:480,border:0,borderRadius:16,background:'#f4f7fb'}} />
+          <iframe title="Testy wiedzy i wyniki" key={device.boundAt} data-profile-name={profileName(activeStaff.name)} src="./testy.html?v=profiles5" allow="clipboard-write" style={{width:'100%',height:'calc(100dvh - 150px)',minHeight:480,border:0,borderRadius:16,background:'#f4f7fb'}} />
         </section>}
         {activeTab === 'wladza' && isAdmin && renderWladzaTab()}
         <footer className="mt-4 pt-2 text-center text-[11px] font-semibold text-slate-500 print:hidden">
@@ -8421,7 +8537,7 @@ function SluzbaCore() {
         })()}
       </AccessibleModal>
 
-      {canEditGrafik && activeTab === 'grafik' && !cellModal && (
+      {canEditGrafik && !isClosed(monthId(grafikMonth)) && activeTab === 'grafik' && !cellModal && (
         <div className="brush-bar">
           {brush === null ? (
             <button type="button" onClick={() => setBrush('?')} className="px-4 rounded-full bg-[#0F294A] text-white text-sm font-black shadow-lg">🖌 Szybkie wpisywanie</button>
@@ -8445,7 +8561,7 @@ function SluzbaCore() {
         </div>
       )}
 
-      {activeTab === 'urlopy' && !leaveModalDate && ((leaveSubView === 'my' && isLeaveUnlockedFor(canManageLeave ? leaveTargetId : activeStaff.id)) || (leaveSubView === 'all' && canManageLeave)) && (
+      {activeTab === 'urlopy' && !isClosed(monthId(leaveMonth)) && !leaveModalDate && ((leaveSubView === 'my' && isLeaveUnlockedFor(canManageLeave ? leaveTargetId : activeStaff.id)) || (leaveSubView === 'all' && canManageLeave)) && (
         <div className="brush-bar">
           {leaveBrush === null ? (
             <button type="button" onClick={() => setLeaveBrush('?')} className="px-4 rounded-full bg-[#0F294A] text-white text-sm font-black shadow-lg">🖌 Szybkie wpisywanie</button>
@@ -9370,6 +9486,15 @@ function SluzbaCore() {
   );
 }
 
+function matchesProfile(c,q,position=false){
+  const needle=stripDiacriticsLower(q);
+  if(/^\d+$/.test(needle))return String(c.id)===needle;
+  const hay=stripDiacriticsLower(c.name+' '+(position?c.position||'':''));
+  return needle.split(' ').every(word=>hay.includes(word));
+}
+function profileName(name){
+  return String(name||'').trim().replace(/^(\S+)\s+(.+)$/,'$2 $1');
+}
 function App() {
   return (
     <ErrorBoundary>

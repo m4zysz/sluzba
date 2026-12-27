@@ -1446,7 +1446,7 @@ async function enterTests(){
   page('<h1>Testy wiedzy</h1><p>Wejdź na swój imienny profil w SŁUŻBIE i otwórz zakładkę Testy. Uczestnicy korzystają bezpośrednio z kodu QR.</p><a class="action full" target="_top" href="./">Przejdź do SŁUŻBY</a>');return;
  }
  const {setup}=await parent.sluzbaAccount({action:'quizStatus'});
- page(`<span class="pill">Testy · ${owners[staff]}</span><h1>${setup?'Ustaw PIN do Testów':'Odblokuj Testy'}</h1>
+ page(`<span class="pill">Testy · ${escapeHTML(window.frameElement?.dataset.profileName||owners[staff])}</span><h1>${setup?'Ustaw PIN do Testów':'Odblokuj Testy'}</h1>
  <p>${setup?'Wybierz od 4 do 10 cyfr. Użyj innego PIN-u niż w grafiku. Unikaj prostych ciągów.':'Wpisz swój dodatkowy PIN. Po pięciu błędnych próbach odczekaj 10 minut.'}</p>
  <form><label>PIN do Testów<input type="password" inputmode="numeric" pattern="[0-9]{4,10}" autocomplete="${setup?'new-password':'current-password'}" class="full" id="quizPin" required maxlength="10"></label>
  ${setup?'<label>Powtórz PIN<input type="password" inputmode="numeric" class="full" autocomplete="new-password" id="repeat" required maxlength="10"></label>':''}

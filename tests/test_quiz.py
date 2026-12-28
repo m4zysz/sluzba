@@ -146,6 +146,20 @@ class QuizTests(unittest.TestCase):
         self.assertEqual(page.locator("#general").get_attribute("max"), "2")
         self.assertEqual(page.locator("#equipment").get_attribute("max"), "4")
 
+    def test_vehicle_reference_in_hidden_key(self):
+        page = self.page
+        page.evaluate("""()=>{
+          api=async()=>[];
+          const cars=numbers.map(car=>({car,name:car,items:[]}));
+          const opened={items:[{question:'Opis',type:'open',vehicleSpecific:true},
+            {question:'Pomoc',type:'open',vehicleSpecific:false}]};
+          init({version:3,cars,banks:[],general:{items:[]},opened,compare:{items:[]}});
+        }""")
+        self.assertEqual(page.locator("#openCount").get_attribute("max"), "1")
+        self.assertEqual(page.evaluate("scoped(source.opened).items[0].question"), "Pomoc")
+        page.select_option("#scope", "all")
+        self.assertEqual(page.locator("#openCount").get_attribute("max"), "2")
+
     def test_feedback_after_next_and_resume(self):
         page = self.page
         start = """()=> {

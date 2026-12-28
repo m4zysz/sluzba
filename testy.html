@@ -1583,7 +1583,7 @@ async function api(body){
 }
 function shareSession(id){
  const link=new URL(location.href);
- link.search='?v=10.5.0';link.hash='';link.searchParams.set('session',id);
+ link.search='?v=10.5.1';link.hash='';link.searchParams.set('session',id);
  share(link.href);
  modal.insertAdjacentHTML('beforeend','<button id="watch" class="full">Obserwuj wyniki</button>');
  $('#watch').onclick=()=>watch(id);
@@ -1859,7 +1859,7 @@ function vehicleIndex(bank){
  if(/scania/.test(text))return 0;
  return -1;
 }
-const mentionsCar=q=>/mercedes|scani|gc?ba|scd|250[- ]?(21|22|25|51)|pojazd|samochod|samochó|skrytk|skryte[kc]|na obu|na wszystkich/i.test(
+const mentionsCar=q=>q.vehicleSpecific===true||/mercedes|scani|gc?ba|scd|250[- ]?(21|22|25|51)|pojazd|samochod|samochó|skrytk|skryte[kc]|na obu|na wszystkich/i.test(
  [q.question,JSON.stringify(q.answers),q.explanation,q.key].join(' '));
 // Starsze sesje indeksują odpowiedzi względem pełnej puli. Nie zmieniamy tych indeksów.
 function legacyIndices(bank,car,restricted){

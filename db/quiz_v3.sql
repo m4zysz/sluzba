@@ -1,4 +1,4 @@
--- Migracja uzupełniająca moduł Testy. Wymaga sluzba_testy_v1(p jsonb).
+-- Migracja uzupełniająca moduł Testy. Wymaga sluzba_testy_v1(p jsonb) i bazy V2.
 -- Dane sprzętu wstawia prywatny instalator, poza publicznym repozytorium.
 begin;
 create schema if not exists psp_quiz3;
@@ -27,31 +27,51 @@ begin
   if to_regprocedure('public.sluzba_testy_v1(jsonb)') is null then
     raise exception 'Brak wymaganej funkcji sluzba_testy_v1(jsonb) w tym projekcie.';
   end if;
+  if not exists (select from sluzba_quiz.app_assets where key='quiz1400v2'
+      and jsonb_typeof(value::jsonb->'opened'->'items')='array') then
+    raise exception 'Brak źródła pytań otwartych V2.';
+  end if;
   if (select jsonb_object_agg(car,jsonb_array_length(bank->'items')) from psp_quiz3.equipment)
       is distinct from '{"250-21":214,"250-22":190,"250-25":200,"250-51":111,"mixed":25}'::jsonb then
     raise exception 'Brak kompletnej bazy sprzętu. Użyj prywatnego instalatora Sluzba-Testy-V3.sql.';
   end if;
 end $verify$;
 -- Oryginalny serwer nadal sprawdza profil i PIN. Sesje V2 pozostają niezależne.
-create or replace function psp_quiz3.base(p jsonb) returns jsonb
+create or replace function psp_quiz3.base() returns jsonb
 language plpgsql set search_path=pg_catalog,psp_quiz3,pg_temp as $fn$
 declare b jsonb; cars jsonb; comparison jsonb;
 begin
-  b := public.sluzba_testy_v1(jsonb_build_object('action','base','version',2,'staff',p->'staff','device',p->'device'));
+  -- Wewnętrzna kopia do losowania i oceny. Dostęp do niej jest wyłącznie po stronie serwera.
+  select value::jsonb into strict b from sluzba_quiz.app_assets where key='quiz1400v2';
   if jsonb_typeof(b->'cars') is distinct from 'array' then raise exception 'Otwórz ponownie panel Testów.'; end if;
   select jsonb_agg(bank order by car) into cars from equipment where car <> 'mixed';
   select bank into comparison from equipment where car='mixed';
   if jsonb_array_length(cars) is distinct from 4 or comparison is null then raise exception 'Brak kompletnej bazy sprzętu V3.'; end if;
-  return b || jsonb_build_object('version',3,'cars',cars,'compare',comparison);
+  return jsonb_build_object('version',3,'cars',cars,'compare',comparison,
+    'general',b->'general','opened',b->'opened','banks',coalesce(b->'banks','[]'::jsonb));
 end $fn$;
 
 -- Z działów ogólnych wyłączamy pytania o konkretne samochody w trybie jednego pojazdu.
+create or replace function psp_quiz3.vehicle_specific(item jsonb) returns boolean
+language sql immutable set search_path=pg_catalog as $fn$
+  select concat_ws(' ',item->>'question',item->>'answers',item->>'explanation',item->>'key')
+   ~* '(mercedes|scani|gc?ba|scd|250[- ]?(21|22|25|51)|pojazd|samochod|samochó|skrytk|skryte[kc]|na obu|na wszystkich)'
+$fn$;
+
 create or replace function psp_quiz3.common_items(items jsonb) returns jsonb
 language sql immutable set search_path=pg_catalog as $fn$
   select coalesce(jsonb_agg(item order by i),'[]'::jsonb)
   from jsonb_array_elements(items) with ordinality as x(item,i)
-  where concat_ws(' ',item->>'question',item->>'answers',item->>'explanation',item->>'key')
-   !~* '(mercedes|scani|gc?ba|scd|250[- ]?(21|22|25|51)|pojazd|samochod|samochó|skrytk|skryte[kc]|na obu|na wszystkich)'
+  where not psp_quiz3.vehicle_specific(item)
+$fn$;
+
+-- Tak jak w V1 podgląd nie zwraca klucza. Oznaczenie pojazdu uwzględnia też tekst tego klucza.
+create or replace function psp_quiz3.preview(b jsonb) returns jsonb
+language sql immutable set search_path=pg_catalog as $fn$
+  select jsonb_set(b,'{opened,items}',coalesce(jsonb_agg(
+    (q-'key')||jsonb_build_object('vehicleSpecific',psp_quiz3.vehicle_specific(q)) order by i
+  ),'[]'::jsonb))
+  from jsonb_array_elements(b->'opened'->'items') with ordinality as x(q,i)
 $fn$;
 
 create or replace function psp_quiz3.open_key(q jsonb) returns text
@@ -164,7 +184,10 @@ begin
     -- Wyłącznie uwierzytelnienie istniejącym mechanizmem v1, bez zapisu PIN-u.
     old_list:=public.sluzba_testy_v1(jsonb_build_object('action','list','staff',actor,'device',p->'device'));
     if jsonb_typeof(old_list) is distinct from 'array' then raise exception 'Otwórz ponownie panel Testów.'; end if;
-    if op='base' then return psp_quiz3.base(p); end if;
+    -- Tak jak w V1 historia należy do właściciela, nawet gdy profil zmienia przypisanie.
+    select h.principal::text into strict actor from sluzba_quiz.hosts h where h.staff=p->>'staff';
+    if actor is null then raise exception 'Brak uprawnień prowadzącego.'; end if;
+    if op='base' then return psp_quiz3.preview(psp_quiz3.base()); end if;
     if op='list' then
       select coalesce(jsonb_agg(jsonb_build_object('id',t.id,'name',t.title,'date',floor(extract(epoch from t.created)*1000),
         'opened',t.opened,'started',t.started is not null,'total',t.config->'total','lobby',true,'count',f.n,'trash',f.trash)
@@ -174,7 +197,7 @@ begin
       return response||old_list;
     end if;
     if op='create' then
-      pools:=make_pools(p,psp_quiz3.base(p));
+      pools:=make_pools(p,psp_quiz3.base());
       cfg:=jsonb_build_object('name',btrim(p->>'name'),'version',3,'lobby',true,'total',(p->>'total')::int,
         'equipment',(p->>'equipment')::int,'mixed',(p->>'mixed')::boolean,'time',(p->>'time')::int,
         'mode',p->>'mode','openCount',(p->>'openCount')::int,'general',(p->>'general')::int);

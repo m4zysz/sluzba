@@ -20,6 +20,9 @@ create table if not exists psp_quiz3.attempts (
   vehicle_score integer, marks jsonb, revision integer not null default 0,
   trashed boolean not null default false, unique(sid,ticket), unique(sid,token)
 );
+alter table psp_quiz3.equipment enable row level security;
+alter table psp_quiz3.sessions enable row level security;
+alter table psp_quiz3.attempts enable row level security;
 revoke all on all tables in schema psp_quiz3 from public,anon,authenticated;
 -- EQUIPMENT_DATA
 do $verify$

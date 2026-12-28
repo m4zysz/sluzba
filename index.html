@@ -50,7 +50,7 @@
       } catch (e) {}
     })();
   </script>
-  <title>SŁUŻBA! PSP — Grafik, Podsumowanie Półrocza, Łapankowi i Ewidencja 1:1 (v10.5.1)</title>
+  <title>SŁUŻBA! PSP — Grafik, Podsumowanie Półrocza, Łapankowi i Ewidencja 1:1 (v10.5.2)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
   <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
@@ -289,7 +289,7 @@ header .shell-actions>button svg{width:14px}
     <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0F294A;font-family:system-ui,sans-serif;padding:20px;">
       <div style="background:#fff;border-radius:20px;padding:28px;max-width:420px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3);">
         <div style="width:52px;height:52px;border-radius:16px;background:#EA580C;color:#fff;font-weight:900;font-size:26px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">S!</div>
-        <div style="font-size:20px;font-weight:900;color:#0F294A;margin-bottom:8px;">Uruchamianie SŁUŻBA! v10.5.1…</div>
+        <div style="font-size:20px;font-weight:900;color:#0F294A;margin-bottom:8px;">Uruchamianie SŁUŻBA! v10.5.2…</div>
         <div id="loader-msg" style="font-size:13px;color:#475569;line-height:1.5;">
           Trwa pierwsze przygotowanie aplikacji (ok. 1–3 sekundy). Nie zamykaj okna.
         </div>
@@ -767,6 +767,7 @@ const norm = (val) => String(val ?? '').trim().toUpperCase();
 const isDutyCode = (val) => CODES[norm(val)]?.cat === 'duty';
 const isDuty8hCode = (val) => ['D8', 'K8', 'PA8'].includes(norm(val));
 const isLeaveCode = (val) => CODES[norm(val)]?.cat === 'leave';
+const isPlanAbsence = val => isLeaveCode(val) || ['OP', 'T'].includes(norm(val));
 const isDelSzkCode = (val) => ['DEL', 'SZK'].includes(norm(val));
 const isExcusedCode = (val) => ['UW', 'UD', 'UT', 'T', 'C', 'OP', 'KREW'].includes(norm(val));
 
@@ -895,18 +896,18 @@ function getPolishHolidays(year) {
     [`${year}-01-01`]: { name: 'Nowy Rok', isDayOff: true },
     [`${year}-01-06`]: { name: 'Trzech Króli', isDayOff: true },
     [addDays(easter, 0)]: { name: 'Wielkanoc', isDayOff: true },
-    [addDays(easter, 1)]: { name: 'Pon. Wielk.', isDayOff: true },
-    [`${year}-05-01`]: { name: 'Św. Pracy', isDayOff: true },
-    [`${year}-05-03`]: { name: '3 Maja', isDayOff: true },
+    [addDays(easter, 1)]: { name: 'Poniedziałek Wielkanocny', isDayOff: true },
+    [`${year}-05-01`]: { name: 'Święto Pracy', isDayOff: true },
+    [`${year}-05-03`]: { name: 'Święto Konstytucji 3 Maja', isDayOff: true },
     [`${year}-05-04`]: { name: 'Dzień Strażaka', isDayOff: false },
     [addDays(easter, 49)]: { name: 'Zielone Świątki', isDayOff: true },
     [addDays(easter, 60)]: { name: 'Boże Ciało', isDayOff: true },
-    [`${year}-08-15`]: { name: 'Wniebowzięcie', isDayOff: true },
-    [`${year}-11-01`]: { name: 'Wszystkich Św.', isDayOff: true },
-    [`${year}-11-11`]: { name: 'Niepodległości', isDayOff: true },
+    [`${year}-08-15`]: { name: 'Wniebowzięcie NMP', isDayOff: true },
+    [`${year}-11-01`]: { name: 'Wszystkich Świętych', isDayOff: true },
+    [`${year}-11-11`]: { name: 'Narodowe Święto Niepodległości', isDayOff: true },
     ...(year >= 2025 ? { [`${year}-12-24`]: { name: 'Wigilia', isDayOff: true } } : {}),
-    [`${year}-12-25`]: { name: 'Boże Nar. I', isDayOff: true },
-    [`${year}-12-26`]: { name: 'Boże Nar. II', isDayOff: true },
+    [`${year}-12-25`]: { name: 'Boże Narodzenie', isDayOff: true },
+    [`${year}-12-26`]: { name: 'Drugi dzień Bożego Narodzenia', isDayOff: true },
   };
 }
 
@@ -966,7 +967,7 @@ function selectLeavesFromEntries(entries) {
   const out = {};
   Object.entries(entries || {}).forEach(([k, entry]) => {
     const u = norm(entry?.code);
-    if (isLeaveCode(u) || u === 'OP') out[k] = u;
+    if (isPlanAbsence(u)) out[k] = u;
   });
   return out;
 }
@@ -1442,8 +1443,8 @@ function evaluateShiftDay(dk, entries, lapanka, crew, schedules, firstShiftDate 
     const cleanLap = stripDiacriticsLower(entry.name).replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim();
     const hasOtherShiftTag = /\(z[123]\)/i.test(entry.name);
     if (cleanLap && !hasOtherShiftTag && onDutyCrewNames.some((cn) => samePersonName(cn, cleanLap))) return;
-    if (cleanLap && existingNamesLower.has(cleanLap)) return;
-    if (cleanLap) existingNamesLower.add(cleanLap);
+    if (!cleanLap || existingNamesLower.has(cleanLap)) return;
+    existingNamesLower.add(cleanLap);
     lapankaCount += 1;
     counted.add(entry);
     if (entry.role === 'D') d += 1;
@@ -1512,16 +1513,48 @@ function evaluateAbsenceLimit(dk, entries, lapanka, admin, crew, schedules, swap
   crew.forEach((c) => {
     const eff = getGrafikCellValue(c, dk, entries, schedules, settings.firstShiftDate, swaps);
     if (eff === 'WS' || eff === 'WSD') wsCount += 1;
-    else if (['UW', 'UD', 'UT', 'T'].includes(eff)) leaveOnly += 1;
+    else if (isPlanAbsence(eff)) leaveOnly += 1;
   });
 
   const totalAbsent = leaveOnly + wsCount;
-  if (!isShift) return { totalAbsent, leaveOnly, wsCount, maxAbs: settings.maxAbsent, minSt: settings.minStaffing, isShift: false, exceeded: false, allowedByWsException: false, shiftTotal: 0 };
+  const shift = isShift ? evaluateShiftDay(dk, entries, lapanka, crew, schedules, settings.firstShiftDate, swaps) : null;
+  const lapankaCount = shift?.lapankaCount ?? 0;
+  const maxAbs = settings.maxAbsent + lapankaCount;
+  const shiftTotal = shift?.total ?? 0;
+  // Wyjątek WS dotyczy ostrzeżeń w audycie istniejącego grafiku, nie zapisów w planie.
+  const allowedByWsException = isShift && totalAbsent > settings.maxAbsent && wsCount >= 1 && shiftTotal >= settings.minStaffing;
+  return { totalAbsent, leaveOnly, wsCount, maxAbs, lapankaCount, minSt: settings.minStaffing,
+    isShift, exceeded: isShift && totalAbsent > maxAbs && !allowedByWsException, allowedByWsException, shiftTotal };
+}
 
-  const shiftInfo = evaluateShiftDay(dk, entries, lapanka, crew, schedules, settings.firstShiftDate, swaps);
-  const overMax = totalAbsent > settings.maxAbsent;
-  const allowedByWsException = overMax && wsCount >= 1 && shiftInfo.total >= settings.minStaffing;
-  return { totalAbsent, leaveOnly, wsCount, maxAbs: settings.maxAbsent, minSt: settings.minStaffing, isShift: true, exceeded: overMax && !allowedByWsException, allowedByWsException, shiftTotal: shiftInfo.total };
+function leaveLimitConflicts(changes, entries, isAdmin, absenceForDay) {
+  if (isAdmin) return [];
+  // Zmiana np. UW na UD nie zajmuje kolejnego miejsca. Sprawdź całą operację przed zapisem.
+  const delta = new Map();
+  for (const [key, code] of Object.entries(changes)) {
+    const diff = Number(isPlanAbsence(code)) - Number(isPlanAbsence(entries[key]?.code));
+    if (!diff) continue;
+    const dk = key.split('|')[1];
+    delta.set(dk, (delta.get(dk) || 0) + diff);
+  }
+  const blocked = [];
+  for (const [dk, increase] of delta) {
+    if (increase <= 0) continue;
+    const abs = absenceForDay(dk);
+    if (abs.isShift && abs.totalAbsent + increase > abs.maxAbs) blocked.push(dk);
+  }
+  return blocked.sort();
+}
+
+function leaveLimitMessage(dates) {
+  return `Brak miejsc na wolne (${dates.map(formatDatePL).join(', ')}). Potrzebna jest dodatkowa osoba z łapanki lub wpis administratora.`;
+}
+
+function leaveCountColor(abs) {
+  if (!abs.isShift) return '';
+  if (abs.totalAbsent > abs.maxAbs) return 'bg-red-700 text-white';
+  if (abs.totalAbsent === abs.maxAbs) return 'bg-amber-300 text-slate-950';
+  return 'bg-slate-100 text-slate-800';
 }
 
 function computeMonthWsPool(shiftInfoByDay, settings) {
@@ -3709,6 +3742,31 @@ function runPspRegressionTests(crew, schedules, entries, lapanka, admin) {
   add('T126', 'Grafik rozróżnia dzień bez godzin i miesiąc bez harmonogramu',
     grafikPlanNote(noteSchedule,'2027-02-03','SZK') === '0' && grafikPlanNote(noteSchedule,'2027-03-03','DEL') === '—' &&
     grafikPlanNote(noteSchedule,'2027-02-03','WS') === '', '0 / —');
+  const planDay = '2027-01-03';
+  const planCrew = Array.from({length: 14}, (_, i) => ({id: String(i+1), short: 'Osoba ' + (i+1), role: 'K'}));
+  const planFour = Object.fromEntries(['UW','UD','OP','WS'].map((code, i) => [`${i+1}|${planDay}`, {code}]));
+  const planHelp = {['D|' + planDay]: 'Pomoc', ['K|' + planDay]: 'Pomoc, Osoba 9', ['RAT|' + planDay]: 'Ratownik'};
+  const planCheck = (change, lap = {}, adminMode = false, before = planFour) =>
+    leaveLimitConflicts(change, before, adminMode, dk => evaluateAbsenceLimit(dk, before, lap, {}, planCrew, {}));
+  const planFifth = {['5|' + planDay]: 'UW'};
+  add('T127', 'Piąty wpis wymaga zgody administratora lub łapanki',
+    planCheck(planFifth)[0] === planDay && !planCheck(planFifth, {}, true).length, 'UW, UD, OP i WS zajmują 4 miejsca');
+  add('T128', 'Każda osoba z łapanki w obsadzie daje jedno miejsce',
+    !planCheck(planFifth, planHelp).length && planCheck({...planFifth, ['6|' + planDay]:'UT'}, planHelp)[0] === planDay,
+    'Bez duplikatów, ratownika poza stanem i osób na służbie');
+  add('T129', 'Pełny dzień pozwala zmienić albo usunąć własny wpis',
+    !planCheck({['1|' + planDay]:'WSD'}).length && !planCheck({['1|' + planDay]:''}).length, 'UW → WSD lub usunięcie');
+  add('T130', 'W zakresie dat blokują tylko pełne dni naszej służby',
+    planCheck(Object.fromEntries(buildDateRangeKeys('5', '2027-01-02', '2027-01-05').map(key => [key, 'UD'])),
+      {'K|2027-01-06':'Pomoc'}, false, {...planFour, ...Object.fromEntries(Object.entries(planFour).map(([k,v]) => [k.replace(planDay,'2027-01-04'),v]))}
+    ).join() === planDay, 'Łapanka z innego dnia nie podnosi limitu');
+  add('T131', 'Piąta osoba na WS nie zwalnia miejsca w planie',
+    planCheck({'6|2027-01-03':'OP'}, {}, false, {...planFour, '5|2027-01-03':{code:'WS'}})[0] === planDay,
+    'Wyjątek audytu nie odblokowuje wpisów');
+  add('T132', 'Święta stałe i ruchome w planie urlopów',
+    hol2027['2027-05-27']?.name === 'Boże Ciało' && hol2027['2027-12-24']?.isDayOff &&
+    getPolishHolidays(2028)['2028-04-17']?.name === 'Poniedziałek Wielkanocny' && !getPolishHolidays(2024)['2024-12-24'],
+    'Rok planu i Wigilia od 2025 r.');
   return tests;
 }
 
@@ -4553,6 +4611,26 @@ function SluzbaCore() {
   );
   const isWidgetRoute = typeof window !== 'undefined' && window.location.search.includes('widget=1');
 
+  const absenceForDay = useCallback(dk => evaluateAbsenceLimit(dk, entries, lapanka, admin, crew, schedules, swaps),
+    [entries, lapanka, admin, crew, schedules, swaps]);
+  const stopExcessLeave = useCallback(changes => {
+    const blocked = leaveLimitConflicts(changes, entries, isAdmin, absenceForDay);
+    if (!blocked.length) return false;
+    showToast(leaveLimitMessage(blocked), 'error');
+    return true;
+  }, [entries, isAdmin, absenceForDay, showToast]);
+
+  const restoreEntries = useCallback((redo = false) => {
+    const res = redo ? stepRedo(undoStack, entries) : stepUndo(undoStack, entries);
+    if (!res) return;
+    const keys = [...new Set([...Object.keys(entries), ...Object.keys(res.entries)])].filter(k => entries[k] !== res.entries[k]);
+    if (keys.some(k => stopClosed(k.split('|')[1]))) return;
+    if (stopExcessLeave(Object.fromEntries(keys.map(k => [k, res.entries[k]?.code])))) return;
+    setEntries(res.entries);
+    setUndoStack(res.history);
+    showToast(redo ? 'Ponowiono zmianę.' : 'Cofnięto ostatnią zmianę.');
+  }, [undoStack, entries, stopClosed, stopExcessLeave, showToast]);
+
   // Skróty klawiszowe Cofnij/Ponów (Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z)
   useEffect(() => {
     const onKey = (e) => {
@@ -4561,17 +4639,15 @@ function SluzbaCore() {
       if (tag === 'input' || tag === 'textarea') return;
       if (e.key.toLowerCase() === 'z' && !e.shiftKey) {
         e.preventDefault();
-        const res = stepUndo(undoStack, entries);
-        if (res) { setEntries(res.entries); setUndoStack(res.history); showToast('Cofnięto ostatnią zmianę.'); }
+        restoreEntries();
       } else if (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey)) {
         e.preventDefault();
-        const res = stepRedo(undoStack, entries);
-        if (res) { setEntries(res.entries); setUndoStack(res.history); showToast('Ponowiono zmianę.'); }
+        restoreEntries(true);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [undoStack, entries, canEditGrafik, showToast]);
+  }, [restoreEntries, canEditGrafik]);
 
   const addAudit = useCallback((text) => {
     const actor = isAdmin ? 'Dowódca (administrator)' : activeStaff?.short || 'Użytkownik';
@@ -4658,12 +4734,15 @@ function SluzbaCore() {
         showToast('Plan urlopów jest zablokowany.', 'error');
         return false;
       }
+    }
+    const canonical = mode === 'default' ? '' : norm(newCode);
+    if (isPlanAbsence(canonical) && stopExcessLeave(Object.fromEntries(keys.map(k => [k, canonical])))) return false;
+    if (source === 'plan-urlopow') {
       const conflicts = keys.filter(k => entries[k]?.code && !leaves[k]);
       if (conflicts.length && !window.confirm(`W grafiku są inne wpisy (${conflicts.length}), m.in. ${entries[conflicts[0]].code} z dnia ${formatDatePL(conflicts[0].split('|')[1])}. Zastąpić je?`)) return false;
     }
     const actor = isAdmin ? 'Admin' : activeStaff.short;
     const ts = new Date().toISOString();
-    const canonical = mode === 'default' ? '' : norm(newCode);
     // Powtórne nałożenie tego samego kodu pędzlem lub na zakres zachowuje własne godziny.
     if (isDelSzkCode(canonical) && !extraMeta?.hours) {
       keys = keys.filter(k => entries[k]?.code !== canonical || !(entries[k]?.hours > 0));
@@ -4717,7 +4796,7 @@ function SluzbaCore() {
     setCellModal(null);
     setLeaveModalDate(null);
     return true;
-  }, [entries, crew, schedules, settings.firstShiftDate, swaps, isAdmin, activeStaff, addAudit, stopClosed, canManageLeave, leaves, admin.globalLeaveUnlockUntil, admin.userLeaveUnlockUntil]);
+  }, [entries, crew, schedules, settings.firstShiftDate, swaps, isAdmin, activeStaff, addAudit, stopClosed, stopExcessLeave, canManageLeave, leaves, admin.globalLeaveUnlockUntil, admin.userLeaveUnlockUntil]);
 
   const setLeaveEntry = (staffId, dk, code) => {
     const clean = norm(code);
@@ -4779,6 +4858,10 @@ function SluzbaCore() {
     if(stopCells(selectedKeys))return;
     if (!clipboardRow || selectedKeys.length === 0) return;
     const sorted = [...selectedKeys].sort();
+    if (stopExcessLeave(Object.fromEntries(sorted.map((key, idx) => {
+      const item = clipboardRow[idx % clipboardRow.length];
+      return [key, typeof item === 'object' ? item?.code : item];
+    })))) return;
     const actor = isAdmin ? 'Admin' : activeStaff.short;
     const ts = new Date().toISOString();
     const prevLabels = {};
@@ -6264,7 +6347,7 @@ function SluzbaCore() {
                   <button
                     type="button"
                     disabled={undoStack.past.length === 0}
-                    onClick={() => { const r = stepUndo(undoStack, entries); if (r) { setEntries(r.entries); setUndoStack(r.history); showToast('Cofnięto zmianę.'); } }}
+                    onClick={() => restoreEntries()}
                     title="Cofnij (Ctrl+Z)"
                     aria-label="Cofnij ostatnią zmianę"
                     className={`${fitScreen ? 'px-2 py-1 rounded-lg' : 'px-2.5 py-1.5 rounded-xl'} bg-slate-100 text-slate-800 border border-slate-300 font-black disabled:opacity-40 inline-flex items-center gap-1`}
@@ -6274,7 +6357,7 @@ function SluzbaCore() {
                   <button
                     type="button"
                     disabled={undoStack.future.length === 0}
-                    onClick={() => { const r = stepRedo(undoStack, entries); if (r) { setEntries(r.entries); setUndoStack(r.history); showToast('Ponowiono zmianę.'); } }}
+                    onClick={() => restoreEntries(true)}
                     title="Ponów (Ctrl+Y)"
                     aria-label="Ponów zmianę"
                     className={`${fitScreen ? 'px-2 py-1 rounded-lg' : 'px-2.5 py-1.5 rounded-xl'} bg-slate-100 text-slate-800 border border-slate-300 font-black disabled:opacity-40 inline-flex items-center gap-1`}
@@ -7044,6 +7127,8 @@ function SluzbaCore() {
     );
   };
 
+  const leaveDateLabel = dk => formatDateWithDayPL(dk) + (holidays[dk]?.isDayOff ? ' · ' + holidays[dk].name : '');
+
   const renderUrlopyTab = () => {
     const dim = daysInMonth(settings.year, leaveMonth);
     const daysArr = Array.from({ length: dim }, (_, i) => i + 1);
@@ -7052,6 +7137,7 @@ function SluzbaCore() {
     const lvStat = leavesByStaff[targetId] || evaluateLeaves(targetId, leaves, admin.entitlements, crew, settings.year);
     const unlocked = !isClosed(monthId(leaveMonth)) && isLeaveUnlockedFor(targetId);
     const myReqs = requests.filter((r) => r.staffId === targetId);
+    const holidayDates = daysArr.map(d => toDateKey(settings.year, leaveMonth, d)).filter(dk => holidays[dk]?.isDayOff);
 
     return (
       <div className="space-y-3 text-xs">
@@ -7100,6 +7186,15 @@ function SluzbaCore() {
             <span className="inline-flex items-center gap-1"><span className="px-1.5 py-0.5 rounded bg-fuchsia-200 text-fuchsia-950 font-black">UT</span> Tacierzyński</span>
             <span className="inline-flex items-center gap-1"><span className="px-1.5 py-0.5 rounded bg-pink-300 text-pink-950 font-black">OP</span> Opieka</span>
           </div>
+          <p className="px-2.5 text-[11px] font-semibold text-slate-700">
+            W dni służby limit wolnego wynosi {settings.maxAbsent} os. Każda osoba z łapanki wliczona do obsady zwiększa go o 1.
+          </p>
+          {holidayDates.length > 0 && (
+            <div className="flex flex-wrap gap-x-3 gap-y-1 px-2.5 py-2 bg-rose-50 text-rose-950 rounded-xl text-[11px]">
+              <strong className="text-rose-800"><span aria-hidden="true">★</span> Święta</strong>
+              {holidayDates.map(dk => <span key={dk}><b>{formatDatePL(dk).slice(0,5)}</b> {holidays[dk].name}</span>)}
+            </div>
+          )}
         </div>
 
         {!unlocked && !canManageLeave && leaveSubView === 'my' && (
@@ -7126,16 +7221,15 @@ function SluzbaCore() {
               const p2 = parseDateKey(leaveRangeForm.dateTo);
               const rangeValid = Boolean(p1 && p2 && p1.y === settings.year && p2.y === settings.year && leaveRangeForm.dateTo >= leaveRangeForm.dateFrom);
               const rangeDays = rangeValid ? daysBetweenKeys(leaveRangeForm.dateFrom, leaveRangeForm.dateTo) + 1 : 0;
+              const keys = rangeValid && rangeDays <= 31 ? buildDateRangeKeys(targetId, leaveRangeForm.dateFrom, leaveRangeForm.dateTo) : [];
+              const blocked = leaveLimitConflicts(Object.fromEntries(keys.map(k => [k, leaveRangeForm.type])), entries, isAdmin, absenceForDay);
               let shiftCnt = 0; let harmHrs = 0; let newDays = 0;
-              if (rangeValid && rangeDays <= 31) {
-                let cur = leaveRangeForm.dateFrom;
-                for (let i = 0; i < rangeDays; i += 1) {
-                  if (leaves[targetId + '|' + cur] !== leaveRangeForm.type) newDays += 1;
-                  if (isShiftDayZm1Key(cur, settings.firstShiftDate)) shiftCnt += 1;
-                  const hv = getEffectiveScheduleVal(schedules?.[targetId], cur);
-                  if (typeof hv === 'number') harmHrs += hv;
-                  cur = shiftDateKey(cur, 1);
-                }
+              for (const key of keys) {
+                const cur = key.split('|')[1];
+                if (leaves[key] !== leaveRangeForm.type) newDays += 1;
+                if (isShiftDayZm1Key(cur, settings.firstShiftDate)) shiftCnt += 1;
+                const hv = getEffectiveScheduleVal(schedules?.[targetId], cur);
+                if (typeof hv === 'number') harmHrs += hv;
               }
               return (
                 <div className="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2">
@@ -7174,20 +7268,20 @@ function SluzbaCore() {
                     />
                     <button
                       type="button"
-                      disabled={!rangeValid || rangeDays > 31}
+                      disabled={!keys.length || blocked.length > 0}
                       onClick={() => {
-                        const keys = buildDateRangeKeys(targetId, leaveRangeForm.dateFrom, leaveRangeForm.dateTo);
                         if (!saveEntriesBatch(keys, leaveRangeForm.type, 'set', 'plan-urlopow')) return;
-                        showToast(`Wpisano ${leaveRangeForm.type} na ${keys.length} dni (${formatDatePL(leaveRangeForm.dateFrom)}–${formatDatePL(leaveRangeForm.dateTo)}).`);
+                        showToast(`Wpisano ${leaveRangeForm.type} na ${keys.length} ${keys.length === 1 ? 'dzień' : 'dni'} (${formatDatePL(leaveRangeForm.dateFrom)}–${formatDatePL(leaveRangeForm.dateTo)}).`);
                       }}
                       className="min-h-[36px] px-3 py-1 rounded-xl bg-[#EA580C] hover:bg-orange-700 disabled:opacity-40 text-white font-black"
                     >
                       Wpisz zakres
                     </button>
                   </div>
+                  {blocked.length > 0 && <p role="alert" className="text-red-800 font-bold">{leaveLimitMessage(blocked)} Zmień zakres dat.</p>}
                   {rangeValid && rangeDays <= 31 ? (
                     <div className="text-[11px] font-semibold text-slate-700">
-                      Zakres: <b>{rangeDays} dni</b> • Służb Zm.{settings.shiftNumber}: <b>{shiftCnt}</b> • Godz. z harm.: <b>{harmHrs}h</b>
+                      <b>{rangeDays} {rangeDays === 1 ? 'dzień' : 'dni'}</b> · Służby Z{settings.shiftNumber} <b>{shiftCnt}</b> · Harmonogram <b>{harmHrs} h</b>
                       {leaveRangeForm.type === 'UW' && newDays > lvStat.remUw && <span className="ml-2 text-red-700 font-black">⚠ Przekracza saldo UW ({lvStat.remUw})!</span>}
                       {leaveRangeForm.type === 'UD' && newDays > lvStat.remUd && <span className="ml-2 text-red-700 font-black">⚠ Przekracza saldo UD ({lvStat.remUd})!</span>}
                     </div>
@@ -7207,22 +7301,25 @@ function SluzbaCore() {
                 const code = leaves[`${targetId}|${dk}`] || '';
                 const isShift = isShiftDayZm1(leaveMonth, d, settings.year, settings.firstShiftDate);
                 const harmVal = getEffectiveScheduleVal(schedules?.[targetId], dk);
-                const isHole = isShift && hasScheduleForMonth(schedules?.[targetId], dk) && harmVal !== 17 && harmVal !== 8;
-                const abs = evaluateAbsenceLimit(dk, entries, lapanka, admin, crew, schedules, swaps);
+                const abs = absenceForDay(dk);
+                const dayLabel = [leaveDateLabel(dk), isShift && `Służba Zmiany ${settings.shiftNumber}`,
+                  harmVal && `${harmVal}h`, code, isShift && `Wolne ${abs.totalAbsent}/${abs.maxAbs}`,
+                  abs.lapankaCount && `Łapanka +${abs.lapankaCount}`].filter(Boolean).join(' • ');
                 const emptyBgCls = isShift ? 'bg-orange-50/70 border-2 border-[#EA580C]' : 'bg-white border-slate-300';
                 const shiftRingCls = isShift && code ? 'ring-2 ring-[#EA580C]' : '';
                 return (
                   <button
                     key={d}
                     type="button"
-                    title={`${formatDateWithDayPL(dk)}${isShift ? ` • Służba Zmiany ${settings.shiftNumber}` : ''}${harmVal ? ` • ${harmVal}h` : ''}${code ? ` • Wpis: ${code}` : ''}`}
+                    data-leave-day={dk}
+                    title={dayLabel} aria-label={dayLabel}
                     onClick={() => {
                       if(stopClosed(dk))return; if (!unlocked) { showToast('Plan zablokowany — poproś Dowódcę o odblokowanie lub klucz.', 'info'); return; }
                       if (leaveBrush === '?') { showToast('Najpierw wybierz typ urlopu na dolnym pasku.', 'info'); return; }
                       if (leaveBrush !== null) { setLeaveEntry(targetId, dk, leaveBrush); return; }
                       setLeaveModalDate({ staffId: targetId, dateKey: dk });
                     }}
-                    className={`relative overflow-hidden rounded-xl pt-2 pb-1.5 px-1.5 border text-left min-h-[64px] transition-colors ${dk === todayKey ? 'ring-2 ring-[#0F294A]' : shiftRingCls} ${code ? cellBadgeStyle(code) : emptyBgCls}`}
+                    className={`relative overflow-hidden rounded-xl pt-2 pb-1.5 px-0.5 sm:px-1.5 border text-left min-h-[64px] transition-colors ${dk === todayKey ? 'ring-2 ring-[#0F294A]' : shiftRingCls} ${code ? cellBadgeStyle(code) : emptyBgCls}`}
                   >
                     <div className="flex items-start justify-between">
                       <span className="font-black leading-none">{d}</span>
@@ -7232,9 +7329,12 @@ function SluzbaCore() {
                         </span>
                       ) : null}
                     </div>
-                    <div className="font-black text-center mt-1.5 min-h-[16px]">{code}</div>
-                    {abs.isShift && abs.totalAbsent > 0 && (
-                      <div className={`text-[10px] font-black text-center rounded mt-0.5 ${abs.exceeded ? 'bg-red-700 text-white' : abs.allowedByWsException ? 'bg-sky-700 text-white' : abs.totalAbsent === abs.maxAbs ? 'bg-amber-300 text-slate-950' : 'text-slate-700'}`}>
+                    <div className="font-black text-center mt-1 min-h-[16px] flex flex-wrap justify-center items-center gap-x-0.5">
+                      {holidays[dk]?.isDayOff && <span className="px-0.5 rounded bg-rose-100 text-rose-900 text-[10px]" aria-hidden="true">★</span>}
+                      {code && <span>{code}</span>}
+                    </div>
+                    {abs.isShift && (abs.totalAbsent > 0 || abs.lapankaCount > 0) && (
+                      <div className={`text-[10px] font-black text-center rounded mt-0.5 ${leaveCountColor(abs)}`}>
                         {abs.totalAbsent}/{abs.maxAbs}
                       </div>
                     )}
@@ -7316,12 +7416,16 @@ function SluzbaCore() {
               <thead className="sticky top-0 z-20">
                 <tr className="bg-[#0F294A] text-white">
                   <th scope="col" className="sticky left-0 z-30 bg-[#0F294A] text-left px-2.5 py-2 min-w-[130px]">Urlopy — {MONTHS_PL[leaveMonth]}</th>
-                  {daysArr.map((d) => (
-                    <th key={d} scope="col" className={`min-w-[36px] py-1 border-r border-slate-600/60 ${isShiftDayZm1(leaveMonth, d, settings.year, settings.firstShiftDate) ? 'bg-[#C2410C]' : 'bg-[#1E3A8A]'}`}>
-                      <div className="font-bold">{DAYS_SHORT[getWeekdayIdx(leaveMonth, d, settings.year)]}</div>
-                      <div className="font-black">{d}</div>
-                    </th>
-                  ))}
+                  {daysArr.map((d) => {
+                    const dk = toDateKey(settings.year, leaveMonth, d);
+                    return (
+                      <th key={d} scope="col" title={leaveDateLabel(dk)} aria-label={leaveDateLabel(dk)}
+                        className={`min-w-[36px] py-1 border-r border-slate-600/60 ${isShiftDayZm1Key(dk, settings.firstShiftDate) ? 'bg-[#C2410C]' : 'bg-[#1E3A8A]'}`}>
+                        <div className="font-bold">{DAYS_SHORT[getWeekdayIdx(leaveMonth, d, settings.year)]}</div>
+                        <div className="font-black">{holidays[dk]?.isDayOff && <span aria-hidden="true" className="text-amber-200">★ </span>}{d}</div>
+                      </th>
+                    );
+                  })}
                   <th scope="col" className="bg-slate-800 px-2">Zost.</th>
                 </tr>
               </thead>
@@ -7343,7 +7447,7 @@ function SluzbaCore() {
                             <button
                               type="button"
                               disabled={!canManageLeave||isClosed(dk)}
-                              title={`${c.short} • ${formatDateWithDayPL(dk)}${isShift ? ` • Służba Zm. ${settings.shiftNumber}` : ''}${harmVal ? ` • ${harmVal}h` : ''}${code ? ` • ${code}` : ''}`}
+                              title={`${c.short} • ${leaveDateLabel(dk)}${isShift ? ` • Służba Zm. ${settings.shiftNumber}` : ''}${harmVal ? ` • ${harmVal}h` : ''}${code ? ` • ${code}` : ''}`}
                               onClick={() => {
                                 if (!canManageLeave) return;
                                 if (leaveBrush === '?') { showToast('Najpierw wybierz typ urlopu na dolnym pasku.', 'info'); return; }
@@ -7367,13 +7471,14 @@ function SluzbaCore() {
                   );
                 })}
                 <tr className="bg-slate-200 font-black">
-                  <th scope="row" className="sticky left-0 z-10 bg-[#0F294A] text-white text-left px-2.5 py-2">NIEOB. (max {settings.maxAbsent})</th>
+                  <th scope="row" className="sticky left-0 z-10 bg-[#0F294A] text-white text-left px-2.5 py-2">WOLNE / LIMIT</th>
                   {daysArr.map((d) => {
                     const dk = toDateKey(settings.year, leaveMonth, d);
-                    const abs = evaluateAbsenceLimit(dk, entries, lapanka, admin, crew, schedules, swaps);
+                    const abs = absenceForDay(dk);
                     return (
-                      <td key={d} className={`border-r border-slate-300 py-2 ${abs.exceeded ? 'bg-red-700 text-white' : abs.allowedByWsException ? 'bg-sky-700 text-white' : abs.totalAbsent === abs.maxAbs && abs.isShift ? 'bg-amber-300 text-slate-950' : ''}`}>
-                        {abs.totalAbsent || ''}
+                      <td key={d} title={abs.lapankaCount ? `Łapanka +${abs.lapankaCount}` : undefined}
+                        className={`border-r border-slate-300 py-2 ${leaveCountColor(abs)}`}>
+                        {abs.isShift ? `${abs.totalAbsent}/${abs.maxAbs}` : abs.totalAbsent || ''}
                       </td>
                     );
                   })}
@@ -7838,7 +7943,7 @@ function SluzbaCore() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="font-black text-[#0F294A]">Kopia zapasowa danych (pobieranie i wgrywanie) • Migawki ({snapshots.length}/5)</div>
           <div className="text-[11px] font-bold text-slate-600">
-            Wersja: v10.5.1 • Wpisy: {Object.keys(entries).length} • Zamiany: {swaps.length} • Zdarzenia: {events.length}
+            Wersja: v10.5.2 • Wpisy: {Object.keys(entries).length} • Zamiany: {swaps.length} • Zdarzenia: {events.length}
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -7978,7 +8083,7 @@ function SluzbaCore() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <div className="font-black text-[#0F294A] flex items-center gap-1.5">
-              <Terminal className="w-4 h-4 text-[#EA580C]" /> Pakiet Testów Regresyjnych PSP (T01–T126)
+              <Terminal className="w-4 h-4 text-[#EA580C]" /> Pakiet Testów Regresyjnych PSP (T01–T132)
             </div>
             <div className="text-slate-600">24/48, 992/1024h, dziury, urlopy, zamiany, Ewidencja 1:1, podział bojowy</div>
           </div>
@@ -7990,7 +8095,7 @@ function SluzbaCore() {
               showToast('Nie ukończono testów. ' + error.message, 'error');
             }
           }} className="px-3.5 py-2 rounded-xl bg-[#EA580C] text-white font-black shadow shrink-0">
-            Uruchom testy (126)
+            Uruchom testy (132)
           </button>
         </div>
         {testResults && (
@@ -8768,7 +8873,7 @@ function SluzbaCore() {
             <div className="bg-white border border-slate-300 rounded-2xl shadow-2xl p-2 space-y-1.5 w-full max-w-xl">
               <div className="flex items-center justify-between gap-2 text-xs font-black text-[#0F294A]">
                 <span className="flex-1">{brush === '?' ? '1. Wybierz wpis' : `Wpisujesz: ${brush === '' ? 'puste' : brush === 'default' ? 'wg harmonogramu' : brush} — stukaj w dni`}</span>
-                <button type="button" onClick={() => { const res = stepUndo(undoStack, entries); if (res) { setEntries(res.entries); setUndoStack(res.history); showToast('Cofnięto ostatnią zmianę.'); } }} className="px-3 rounded-xl bg-slate-200">↶ Cofnij</button>
+                <button type="button" onClick={() => restoreEntries()} className="px-3 rounded-xl bg-slate-200">↶ Cofnij</button>
                 <button type="button" onClick={() => setBrush(null)} className="px-3 rounded-xl bg-[#EA580C] text-white">Gotowe</button>
               </div>
               <div className="grid grid-cols-8 gap-1">
@@ -8792,7 +8897,7 @@ function SluzbaCore() {
             <div className="bg-white border border-slate-300 rounded-2xl shadow-2xl p-2 space-y-1.5 w-full max-w-xl">
               <div className="flex items-center justify-between gap-2 text-xs font-black text-[#0F294A]">
                 <span className="flex-1">{leaveBrush === '?' ? '1. Wybierz typ urlopu' : `Wpisujesz: ${leaveBrush === '' ? 'usuń wpis' : leaveBrush} — stukaj w dni`}</span>
-                <button type="button" onClick={() => { const res = stepUndo(undoStack, entries); if (res) { setEntries(res.entries); setUndoStack(res.history); showToast('Cofnięto ostatnią zmianę.'); } }} className="px-3 rounded-xl bg-slate-200">↶ Cofnij</button>
+                <button type="button" onClick={() => restoreEntries()} className="px-3 rounded-xl bg-slate-200">↶ Cofnij</button>
                 <button type="button" onClick={() => setLeaveBrush(null)} className="px-3 rounded-xl bg-[#EA580C] text-white">Gotowe</button>
               </div>
               <div className="grid grid-cols-6 gap-1">
@@ -8889,15 +8994,18 @@ function SluzbaCore() {
       </AccessibleModal>
 
       {/* MODAL: WYBÓR URLOPU */}
-      <AccessibleModal open={Boolean(leaveModalDate)} onClose={() => setLeaveModalDate(null)} title={leaveModalDate ? `Urlop • ${formatDateWithDayPL(leaveModalDate.dateKey)}` : ''} maxWidth="max-w-sm">
+      <AccessibleModal open={Boolean(leaveModalDate)} onClose={() => setLeaveModalDate(null)} title={leaveModalDate ? `Urlop • ${leaveDateLabel(leaveModalDate.dateKey)}` : ''} maxWidth="max-w-sm">
         {leaveModalDate && (() => {
           const dk = leaveModalDate.dateKey;
           const sid = leaveModalDate.staffId;
-          const abs = evaluateAbsenceLimit(dk, entries, lapanka, admin, crew, schedules, swaps);
+          const abs = absenceForDay(dk);
+          const existing = leaves[`${sid}|${dk}`];
+          const full = abs.isShift && abs.totalAbsent >= abs.maxAbs;
+          const blocked = full && !existing && !isAdmin;
           const absentOthers = crew
             .filter((c) => c.id !== sid)
             .map((c) => ({ short: c.short, code: getGrafikCellValue(c, dk, entries, schedules, settings.firstShiftDate, swaps) }))
-            .filter((x) => ['UW', 'UD', 'UT', 'T', 'OP', 'WS', 'WSD'].includes(x.code));
+            .filter((x) => isPlanAbsence(x.code));
           const isShift = isShiftDayZm1Key(dk, settings.firstShiftDate);
           const hv = getEffectiveScheduleVal(schedules?.[sid], dk);
           const isHole = isShift && hasScheduleForMonth(schedules?.[sid], dk) && hv !== 17 && hv !== 8;
@@ -8913,6 +9021,7 @@ function SluzbaCore() {
                     </span>
                   )}
                 </div>
+                {abs.lapankaCount > 0 && <p className="font-bold text-emerald-800">Łapanka +{abs.lapankaCount} · limit na ten dzień {abs.maxAbs} os.</p>}
                 {absentOthers.length > 0 ? (
                   <div className="text-slate-700 font-semibold">
                     Wolne mają już: {absentOthers.map((x) => `${x.short} (${x.code})`).join(', ')}
@@ -8927,14 +9036,16 @@ function SluzbaCore() {
                   </div>
                 )}
               </div>
+              {blocked && <p role="alert" className="rounded-xl bg-red-50 text-red-900 font-bold p-2">{leaveLimitMessage([dk])}</p>}
+              {full && isAdmin && !existing && <p className="text-amber-900 font-bold">Jako administrator możesz przekroczyć limit.</p>}
               <div className="grid grid-cols-2 gap-2">
                 {[['UW', 'UW — Wypocz.'], ['UD', 'UD — Dodatk.'], ['UT', 'UT — Tacierzyń.'], ['OP', 'OP — Opieka'], ['WS', 'WS — Wolna sł.'], ['WSD', 'WSD — Dod. WS']].map(([c, l]) => (
-                  <button key={c} type="button" onClick={() => setLeaveEntry(sid, dk, c)} className={`min-h-[36px] py-2 px-2 rounded-xl border font-black ${cellBadgeStyle(c)}`}>
+                  <button key={c} type="button" disabled={blocked} onClick={() => setLeaveEntry(sid, dk, c)} className={`disabled:opacity-40 min-h-[36px] py-2 px-2 rounded-xl border font-black ${cellBadgeStyle(c)}`}>
                     {l}
                   </button>
                 ))}
               </div>
-              <button type="button" onClick={() => setLeaveEntry(sid, dk, '')} className="w-full min-h-[40px] py-2 rounded-xl bg-slate-200 text-slate-900 font-black">
+              <button type="button" disabled={!existing} onClick={() => setLeaveEntry(sid, dk, '')} className="disabled:opacity-40 w-full min-h-[40px] py-2 rounded-xl bg-slate-200 text-slate-900 font-black">
                 Usuń wpis
               </button>
             </div>

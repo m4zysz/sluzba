@@ -96,3 +96,30 @@ class SyncTests(unittest.TestCase):
         }""")
         self.assertEqual(result[0], [['v1', 6.5], ['v2', 8]])
         self.assertIn('Oczekuje', result[1])
+
+    def test_lapanka_import_reloads_shared_roster(self):
+        result = self.page.evaluate("""async () => {
+          const requests = [];
+          rpc = async p => {
+            requests.push(p.action);
+            if(p.action==='refresh')return {data:{busy:true,accepted:true}};
+            if(p.action==='status')return {data:{busy:false,outcome:{changed:1}}};
+            if(p.action==='read')return {data:{...row,updated_at:'v2',lapanka:{'D|2027-02-02':'Jan Testowy'}}};
+            throw Error('Nieoczekiwany zapis');
+          };
+          const first=await window.sluzbaLapanka('refresh');
+          await window.sluzbaLapanka('status');
+          return [first.accepted,requests,readRoster().lapanka['D|2027-02-02']];
+        }""")
+        self.assertEqual(result, [True, ['refresh', 'status', 'read'], 'Jan Testowy'])
+
+    def test_lapanka_refresh_waits_for_local_edits(self):
+        result = self.page.evaluate("""async () => {
+          let called=false;
+          rpc = async () => {called=true;return {data:{}}};
+          changeHours(8);
+          try{await window.sluzbaLapanka('refresh')}catch(e){
+            return [called,e.message,readRoster().entries['test|2027-01-03'].hours];
+          }
+        }""")
+        self.assertEqual(result, [False, 'Poczekaj na zapis grafiku przed pobraniem Excela.', 8])

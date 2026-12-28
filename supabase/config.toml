@@ -1,0 +1,3 @@
+[functions.lapanka]
+entrypoint = "./functions/lapanka/index.js"
+verify_jwt = true

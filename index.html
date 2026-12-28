@@ -50,7 +50,7 @@
       } catch (e) {}
     })();
   </script>
-  <title>SŁUŻBA! PSP — Grafik, Podsumowanie Półrocza, Łapankowi i Ewidencja 1:1 (v10.5.2)</title>
+  <title>SŁUŻBA! PSP — Grafik, Podsumowanie Półrocza, Łapankowi i Ewidencja 1:1 (v10.6.0)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
   <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
@@ -289,7 +289,7 @@ header .shell-actions>button svg{width:14px}
     <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0F294A;font-family:system-ui,sans-serif;padding:20px;">
       <div style="background:#fff;border-radius:20px;padding:28px;max-width:420px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3);">
         <div style="width:52px;height:52px;border-radius:16px;background:#EA580C;color:#fff;font-weight:900;font-size:26px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">S!</div>
-        <div style="font-size:20px;font-weight:900;color:#0F294A;margin-bottom:8px;">Uruchamianie SŁUŻBA! v10.5.2…</div>
+        <div style="font-size:20px;font-weight:900;color:#0F294A;margin-bottom:8px;">Uruchamianie SŁUŻBA! v10.6.0…</div>
         <div id="loader-msg" style="font-size:13px;color:#475569;line-height:1.5;">
           Trwa pierwsze przygotowanie aplikacji (ok. 1–3 sekundy). Nie zamykaj okna.
         </div>
@@ -533,6 +533,17 @@ header .shell-actions>button svg{width:14px}
           local(fresh,true);setBadge('☁ Zsynchronizowano','#047857');
           if(data.conflict)throw Error('Dane się zmieniły. Pobrano nową wersję. Odśwież dziennik i sprawdź wpis.');
         }finally{if(restore){busy=false;if(queue)flush()}}
+      };
+      window.sluzbaLapanka=async(action)=>{
+        const current=session;
+        if(!ready||!current||current!==token())throw Error('Zaloguj się ponownie.');
+        if(action==='refresh'&&(busy||queue||localStorage.getItem(DIRTY_KEY)==='1'))
+          throw Error('Poczekaj na zapis grafiku przed pobraniem Excela.');
+        const {data,error}=await sb.rpc('sluzba_lapanka_v1',{p:{action,token:current}});
+        if(current!==session||current!==token())throw Error('Zmieniono profil.');
+        if(error||!data)throw Error('Nie udało się sprawdzić importu. Sprawdź połączenie i uprawnienia administratora.');
+        if(!data.busy&&data.outcome?.changed)await pull(true);
+        return data;
       };
       window.changeMonthLock=async(month,locked)=>{
         if(!ready||!session||session!==token())throw Error('Zaloguj się ponownie.');
@@ -6048,6 +6059,7 @@ function SluzbaCore() {
 
         <button onClick={()=>{setGrafikViewMode('sheet');setActiveTab('grafik')}}>Otwórz arkusz ›</button></div>
       </section>
+      <LapankaSync year={settings.year} shift={settings.shiftNumber} />
       <h2 className="font-black text-base text-slate-800">Ustawienia grafiku i normy godzin</h2>
             <div className="bg-slate-50 border border-slate-300 rounded-2xl p-3 space-y-2.5 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -7943,7 +7955,7 @@ function SluzbaCore() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="font-black text-[#0F294A]">Kopia zapasowa danych (pobieranie i wgrywanie) • Migawki ({snapshots.length}/5)</div>
           <div className="text-[11px] font-bold text-slate-600">
-            Wersja: v10.5.2 • Wpisy: {Object.keys(entries).length} • Zamiany: {swaps.length} • Zdarzenia: {events.length}
+            Wersja: v10.6.0 • Wpisy: {Object.keys(entries).length} • Zamiany: {swaps.length} • Zdarzenia: {events.length}
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -9830,6 +9842,83 @@ function SluzbaCore() {
 const journalTypes={entries:'Grafik',leave:'Urlopy',schedules:'Harmonogram',lapanka:'Łapanka',podzialBojowy:'Podział bojowy',requests:'Wnioski',swaps:'Zamiany',events:'Zadania',closedMonths:'Blokady miesięcy',crew:'Załoga',delegatedPerms:'Uprawnienia',monthlyNorms:'Normy miesięczne',prevOvertime:'Nadgodziny I',prevOvertimeH2:'Nadgodziny II',settings:'Ustawienia',entitlements:'Wymiar urlopu',userLeaveUnlockUntil:'Dostęp do urlopów',globalLeaveUnlockUntil:'Dostęp całej zmiany'};
 const journalLabels={year:'Rok',minD:'Minimum D',minK:'Minimum K',minPA:'Minimum PA',maxAbsent:'Limit nieobecnych',minStaffing:'Minimalna obsada',firstShiftDate:'Pierwsza służba',normMode:'Tryb normy',shiftNumber:'Zmiana',editGrafik:'Grafik',editLeave:'Urlopy',viewHours:'Godziny',viewHarm:'Harmonogram',postAnnounce:'Zadania'};
 const journalDate=v=>Number.isFinite(new Date(v).getTime())?new Date(v).toLocaleString('pl-PL',{timeZone:'Europe/Warsaw',dateStyle:'short',timeStyle:'medium'}):'—';
+function LapankaSync({year,shift}){
+  const [report,setReport]=useState(null),[notice,setNotice]=useState('');
+  const [loading,setLoading]=useState(true),[error,setError]=useState('');
+  const timer=useRef(),generation=useRef(0);
+  const check=useCallback(async(action='status')=>{
+    clearTimeout(timer.current);
+    const id=++generation.current;
+    const manual=action==='refresh';
+    if(manual){setLoading(true);setNotice('');}
+    let delay=120000;
+    try{
+      const data=await window.sluzbaLapanka(action);
+      if(id!==generation.current)return;
+      setError('');setReport(data);
+      setNotice(manual&&!data.accepted&&!data.busy?'Od poprzedniej próby minęła mniej niż minuta. Spróbuj za chwilę.':'');
+      if(data.busy)delay=3500;
+    }catch(e){if(id===generation.current)setError(e.message);}
+    finally{
+      if(id===generation.current){
+        setLoading(false);
+        timer.current=setTimeout(()=>check(),delay);
+      }
+    }
+  },[]);
+  useEffect(()=>{
+    check();
+    return ()=>{++generation.current;clearTimeout(timer.current)};
+  },[check,year,shift]);
+  const result=report?.outcome;
+  const months=Object.keys(result?.months||{}).sort();
+  const label=m=>MONTHS_PL[Number(m.slice(5))-1]+' '+m.slice(0,4);
+  const issue=error||(report?.timeout?'Serwer nie zakończył pobierania w terminie. Spróbuj ponownie.':({
+    source:'Nie udało się pobrać pliku z SharePoint. Sprawdź, czy link nadal działa.',
+    format:'Nie udało się odczytać skoroszytu. Sprawdź format pliku Excel.',
+    settings:'Podczas pobierania zmieniły się ustawienia grafiku. Pobierz ponownie.'
+  })[result?.error]);
+  const pending=loading||(!error&&report?.busy);
+  return <section className="period-panel" aria-label="Łapankowi z Excela">
+    <div className="period-title">
+      <h2>Łapankowi z Excela</h2>
+      <button type="button" disabled={pending} className="disabled:opacity-60" onClick={()=>check('refresh')}>
+        {pending?'Sprawdzanie…':'Pobierz teraz'}
+      </button>
+    </div>
+    <p>Co 30 minut sprawdzamy arkusze „służby” na {year} r. dla zmiany {shift}. Zamknięte miesiące i ręczne poprawki pozostają bez zmian.</p>
+    <div role="status" aria-live="polite">
+      {issue&&<div className="font-bold text-red-800">{issue}</div>}
+      {notice&&<div className="font-bold text-amber-900">{notice}</div>}
+      {report?.checked&&<div className="flex flex-wrap gap-x-4 gap-y-1">
+        <span>{result?.error?'Ostatnia próba':'Ostatni odczyt'} · {journalDate(report.checked)}</span>
+        {!issue&&result?.changed!=null&&<b>{result.changed===0?'Grafik bez zmian':'Liczba zmian w grafiku · '+result.changed}</b>}
+      </div>}
+      {result?.error&&report?.lastOk&&<div>Ostatni poprawny odczyt · {journalDate(report.lastOk)}</div>}
+      {report&&!report.checked&&!pending&&!issue&&<div>Oczekiwanie na pierwszy odczyt.</div>}
+      {result?.months&&!issue&&<>
+        {months.length>0?<ul className="mt-2 flex flex-wrap gap-2">{months.map(m=>{
+          const locked=result.locked.includes(m);
+          const count=result.months[m];
+          const unit=count===1?'wpis':count%10>=2&&count%10<=4&&!(count%100>=12&&count%100<=14)?'wpisy':'wpisów';
+          return <li key={m} className={'rounded-lg px-3 py-2 '+(locked?'bg-slate-100 text-slate-700':'bg-emerald-50 text-emerald-900')}>
+            <b>{label(m)}</b> · {count} {unit} w Excelu
+            {locked&&<div>Pominięto zamknięty miesiąc.</div>}
+          </li>;
+        })}</ul>:!result.invalid.length&&<div>Brak arkuszy „służby” na {result.year} r. Nowe karty pojawią się po kolejnym odczycie.</div>}
+        {result.invalid.length>0&&<div className="mt-2 font-bold text-amber-900">Pominięte karty · {result.invalid.map(label).join(', ')}. Sprawdź nagłówki, dni miesiąca i numery zmian.</div>}
+        {result.kept.length>0&&<details className="mt-2"><summary className="cursor-pointer font-bold">Zachowane ręczne poprawki ({result.kept.length})</summary>
+          {[...result.kept].sort().map(k=>{const [role,date]=k.split('|');return <div key={k}>{formatDatePL(date)} · {role}</div>})}
+        </details>}
+      </>}
+    </div>
+    <details className="mt-2"><summary className="font-bold cursor-pointer">Jak działa import?</summary>
+      <p>Dowódca sekcji trafia do D, dyżurny SSK do PA, a ratownik do RAT. Ratownik obsadza wozy i nie zwiększa stanu zmiany. Karty „dyżury” są pomijane.</p>
+      <div>Nową kartę nazwij np. „służby luty {year}”. Zachowaj układ kolumn i wpisz wszystkie dni miesiąca. Korekty i usunięcia z Excela dotyczą tylko niezmienionych wpisów z poprzedniego importu.</div>
+    </details>
+  </section>;
+}
+
 function ChangeJournal({crew,showToast}){
   const [filters,filter]=useState({actor:'',person:'',kind:'',month:''});
   const [pages,page]=useState([null]),[rev,reload]=useState(0);
@@ -9876,7 +9965,7 @@ function ChangeJournal({crew,showToast}){
     <div className="jr-line"><h2>Dziennik zmian</h2><button disabled={pending||saving} onClick={refresh}>Odśwież</button></div>
     <p>Zapisy ze wszystkich urządzeń od wersji 10.2. Czas warszawski. Przywrócenie dodaje nowy wpis.</p>
     <fieldset disabled={saving} className="jr-filters">
-      <label>Kto zmienił<select value={filters.actor} onChange={e=>change('actor',e.target.value)}><option value="">Wszyscy</option>{people}<option value="system">System</option></select></label>
+      <label>Kto zmienił<select value={filters.actor} onChange={e=>change('actor',e.target.value)}><option value="">Wszyscy</option>{people}<option value="excel">Excel · łapankowi</option><option value="system">System</option></select></label>
       <label>Kogo dotyczy<select value={filters.person} onChange={e=>change('person',e.target.value)}><option value="">Cała załoga</option>{people}</select></label>
       <label>Obszar<select value={filters.kind} onChange={e=>change('kind',e.target.value)}><option value="">Wszystkie</option>{Object.entries(journalTypes).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
       <label>Miesiąc służby<input type="month" value={filters.month} onChange={e=>change('month',e.target.value)}/></label>
@@ -9885,7 +9974,7 @@ function ChangeJournal({crew,showToast}){
     {error&&<p role="alert">{error}</p>}
     {pending?<p role="status">Pobieranie historii…</p>:!rows.length&&!error?<p>Brak zmian dla wybranych filtrów.</p>:rows.slice(0,25).map(r=><article key={r.id}>
       <div className="jr-line"><b>{title(r)}</b><small>#{r.id} · {journalDate(r.stamp)}</small></div>
-      <p>{profileName(r.author)} · {r.restored_from?'Przywrócenie z #'+r.restored_from:r.was==null?'Dodanie':r.became==null?'Usunięcie':'Zmiana'}</p>
+      <p>{r.actor==='excel'?'Excel · łapankowi':profileName(r.author)} · {r.restored_from?'Przywrócenie z #'+r.restored_from:r.was==null?'Dodanie':r.became==null?'Usunięcie':'Zmiana'}</p>
       {pair(r)}
       <div className="jr-line"><details><summary>Pełne wartości</summary><pre>{JSON.stringify({przed:r.was,po:r.became},null,2)}</pre></details>
         {r.reason?<small>{r.reason}</small>:<button disabled={saving} onClick={()=>open(r)}>Przywróć{r.amount>1?' razem ('+r.amount+')':''}</button>}

@@ -59,8 +59,9 @@ function readWorkbook(bytes) {
     ensure(total <= 24 * 1024 * 1024);
     return true;
   }});
+  // Część edytorów zapisuje polskie litery jako numeryczne encje XML (np. &#324;).
   const parser = new XMLParser({ignoreAttributes:false, removeNSPrefix:true,
-    parseTagValue:false, trimValues:false, htmlEntities:false});
+    parseTagValue:false, trimValues:false, htmlEntities:true});
   function xml(path) {
     ensure(files[path]);
     const raw = strFromU8(files[path]);

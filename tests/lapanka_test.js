@@ -42,6 +42,11 @@ Deno.test("nowy miesiąc, kolejność i pomijanie dyżurów oraz innych lat",()=
   check(!b["D|2027-02-01"] && b["PA|2027-02-02"]==="Jan Testowy" && b["RAT|2027-02-02"]==="Anna Nowa");
   check(Object.keys(b).length===27 && !b["K|2027-02-02"]);
 });
+Deno.test("polskie litery zapisane jako numeryczne encje XML",()=>{
+  const encoded = s => s.replace(/[^\x00-\x7F]/g, c => "&#"+c.codePointAt(0)+";");
+  const b=parseWorkbook(book([[encoded(feb[0]),encoded(feb[1].replaceAll("Anna Nowa","Anna Łącka"))]]),cfg);
+  check(b.months["2027-02"]?.["RAT|2027-02-02"]==="Anna Łącka");
+});
 Deno.test("ustawienia drugiej zmiany i puste wpisy",()=>{
   const parsed=parseWorkbook(book([[feb[0],feb[1].replaceAll("Anna Nowa"," — ")]]),{...cfg,firstShiftDate:"2027-01-04",shiftNumber:2});
   const b=parsed.months["2027-02"];

@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+credentials.json
+client_secret*.json
+token.json
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.auto-dev*
+node_modules/

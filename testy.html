@@ -148,6 +148,61 @@ dialog:has(.results){width:min(96%,760px)}
 #room .primary{margin:10px 0}#roster{max-height:210px;overflow:auto}#roster .line{padding:9px 0;border-top:1px solid #cae5da}#roster b{overflow-wrap:anywhere}#roster span{white-space:nowrap}
 #roomMsg{margin-bottom:8px}#countdown{color:#06795f}
 @media(min-width:840px){dialog:has(#room){width:min(94%,960px)}#modal:has(#room){display:grid;grid-template-columns:1fr 1fr;column-gap:24px}#modal:has(#room)>h2,#modal:has(#room)>p{grid-column:1/-1}#room{grid-column:2;grid-row:3/8;margin:0}#roster{max-height:345px}}
+/* Egzamin i wyniki na małym ekranie */
+:root{--green:#b8410b;--line:#d4dfeb;--muted:#45607a}
+header .wrap{gap:10px;height:auto;min-height:64px;flex-wrap:wrap;padding-block:10px}
+header strong,#role,.line>*,.columns>*,.score>*,.choice span,.fleet-grid>*,.results .filters>*{min-width:0;overflow-wrap:anywhere}
+header strong svg{flex:none}
+:focus-visible{outline:3px solid #16639e;outline-offset:2px}
+html{scroll-padding-block:16px}
+body{padding-bottom:env(safe-area-inset-bottom,0px)}
+button,.action,select,input:not([type=checkbox],[type=radio]),.choice{min-height:44px;max-width:100%}
+button,.action,.pill,.choice{overflow-wrap:anywhere}
+dialog{overscroll-behavior:contain;max-height:92dvh}
+#close{height:44px;width:44px;position:sticky;top:0;z-index:2;background:white}
+.exam h2{font-size:clamp(19px,2.4vw,23px);line-height:1.35;letter-spacing:-.02em;margin:18px 0}
+.exam progress{margin:8px 0 12px;display:block}
+.exam .answer{min-height:56px;gap:12px;padding:10px 12px;line-height:1.42;color:#10294a}
+.answer span{display:grid;place-items:center;min-height:34px;min-width:34px;flex:none;color:#284f73;background:#ecf2f8;font-weight:700}
+.answer[aria-pressed=true]{border-color:#b8410b;background:#fff4ea;box-shadow:inset 0 0 0 1px #b8410b}
+.answer[aria-pressed=true] span{background:#b8410b;color:white}
+#next{margin-top:8px}
+#stepError:empty{display:none}
+.card>.line:has(>input[type=number]){padding-block:10px;border-bottom:1px solid #dfe7ef}
+.step{flex:none}
+.step input{width:48px}
+.step button{height:44px;width:44px}
+.step button:focus-visible{outline-offset:-3px}
+#modal img,#modal canvas,#modal svg{max-width:100%}
+#modal canvas{height:auto}
+.results .score{overflow-wrap:anywhere}
+@media(max-width:620px){
+  .wrap{width:calc(100% - 24px)}
+  .exam{padding:16px;margin:12px auto}
+  .vehicle-options,.results .filters{grid-template-columns:repeat(auto-fit,minmax(min(158px,100%),1fr))}
+  .vehicle-options .choice{margin:0}
+  .step input,.results .filters select,.fleet-grid select,.exam input,.exam textarea{font-size:16px}
+  .step button{width:40px}
+  .row{flex-wrap:wrap}
+  .row label,.row .grow{flex:1 1 124px}
+  .line.controls,.past>.line,.fleet-grid label,.results .score .line{flex-wrap:wrap}
+  .results .score{grid-template-columns:minmax(0,1fr)}
+  .results .score button{min-height:44px}
+  .results .views button{padding-inline:6px}
+  .tile .line{flex-wrap:wrap}
+  #metrics{grid-template-columns:repeat(auto-fit,minmax(90px,1fr))}
+  .hero{background-size:120px auto;background-position:right bottom}
+  .hero p{max-width:100%;margin-right:100px}
+  .hero h1{max-width:100%}
+}
+@media(max-width:420px){
+  .hero{background-image:none}
+  .hero p{display:block;margin:0}
+  .fleet-grid{grid-template-columns:1fr}
+  .exam .answer{font-size:16px}
+  .controls button{flex:1 1 100px}
+}
+@media(prefers-reduced-motion:reduce){button,.action{transition:none}}
 </style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 
@@ -2250,13 +2305,14 @@ function exam(cfg,nick,preview){
   const q=questions[i],previous=questions[i-1];
   const showPrevious=cfg.mode==='now'&&previous?.type!=='open'&&previous?.correct!=null;
   page(`${showPrevious?feedback(previous,i):''}<div class="line"><b>Pytanie ${i+1} z ${questions.length}</b><span id="clock"></span></div>
-   <progress value="${i+1}" max="${questions.length}"></progress><span class="pill">${escapeHTML(q.section)}</span>
-   <h2 style="white-space:pre-line">${escapeHTML(q.question)}</h2>
+   <progress aria-label="Postęp testu" value="${i+1}" max="${questions.length}"></progress><span class="pill">${escapeHTML(q.section)}</span>
+   <h2 id="current-question" tabindex="-1" style="white-space:pre-line">${escapeHTML(q.question)}</h2>
    ${q.type==='open'?'<label for="written">Twoja odpowiedź · 2 pkt</label><textarea id="written" maxlength="4000" rows="7" style="box-sizing:border-box;width:100%;font:inherit;padding:12px;border-radius:10px"></textarea><small>Oceni prowadzący. Możesz zostawić puste pole.</small>':''}
    ${q.order.map((k,j)=>`<button class="answer ${q.pick===k?'selected':''}" aria-pressed="${q.pick===k}"><span>${'ABCDEF'[j]}</span>${escapeHTML(q.answers[k])}</button>`).join('')}
    <p role="alert" id="stepError"></p>
    <button id="next" class="primary full" ${q.pick===null&&q.type!=='open'?'disabled':''}>${i===questions.length-1?'Zakończ test':'Następne pytanie →'}</button>`);
   if(!tick())return;
+  $('#current-question').focus({preventScroll:true});
   persist();
   if(q.type==='open'){
    const field=$('#written');field.value=q.pick??'';

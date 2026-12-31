@@ -1,9 +1,10 @@
 'use strict';
 // Żadnych treści grafiku, nazwisk ani dowolnych linków z komunikatu push.
 self.addEventListener('push', event => {
-  event.waitUntil(self.registration.showNotification('SŁUŻBA!', {
-    body: 'Masz nowe powiadomienie. Otwórz aplikację, aby zobaczyć szczegóły.',
-    tag: 'sluzba', lang: 'pl'
+  const test = event.data?.text() === 'sluzba-test';
+  event.waitUntil(self.registration.showNotification(test ? 'SŁUŻBA! · Test' : 'SŁUŻBA!', {
+    body: test ? 'Powiadomienia z serwera działają na tym urządzeniu.' : 'Masz nowe powiadomienie. Otwórz aplikację, aby zobaczyć szczegóły.',
+    tag: test ? 'sluzba-test' : 'sluzba', renotify: true, lang: 'pl'
   }));
 });
 self.addEventListener('notificationclick', event => {

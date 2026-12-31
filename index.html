@@ -50,7 +50,7 @@
       } catch (e) {}
     })();
   </script>
-  <title>SŁUŻBA! PSP — Grafik, Podsumowanie Półrocza, Łapankowi i Ewidencja 1:1 (v10.7.2)</title>
+  <title>SŁUŻBA! PSP — Grafik, Podsumowanie Półrocza, Łapankowi i Ewidencja 1:1 (v10.7.7)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
   <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
@@ -204,7 +204,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .day-actions button{background:#ffffff20;flex-grow:1}.day-actions input{background:#fff;color:#143654;min-width:0;flex:1}
 .day-actions>div:last-child button:last-child{background:#06745c}
 .duty-counts{display:grid;grid-template-columns:1.4fr repeat(4,1fr);gap:8px;margin:12px 0 6px}
-.duty-counts>div{background:white;color:#112e4f;padding:9px 14px;border-radius:10px}
+.duty-counts>button{background:white;color:#112e4f;padding:9px 14px;border-radius:10px}
 .duty-counts small{color:#486581;font-size:12px;letter-spacing:0}
 .duty-counts strong{display:block;font-size:21px;line-height:1.4}
 .duty-counts em{font-size:12px;font-style:normal;font-weight:600}
@@ -228,8 +228,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .roster-grid .duty-slot button{font-size:14px}
 .roster-grid .duty-slot[data-wide=true] button{font-size:12px}
 .duty-card{padding:13px}.duty-head{gap:4px}.duty-counts{gap:5px;grid-template-columns:repeat(4,1fr)}
-.duty-counts>div{padding:6px 3px;text-align:center}
-.duty-counts>div:first-child{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:6px 12px}
+.duty-counts>button{padding:6px 3px;text-align:center}
+.duty-counts>button:first-child{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:6px 12px}
 .day-actions input{font-size:16px}
 .duty-links button{padding:6px;font-size:11px}
 nav[aria-label="Nawigacja główna"]>button{padding-left:3px;padding-right:3px;font-size:10px;min-width:40px}
@@ -363,7 +363,7 @@ header .shell-actions>button svg{width:14px}
   .duty-head .day-actions button,.duty-head .day-actions input{min-height:40px}
   .day-actions button{white-space:normal}
   .day-actions>div:last-child button:last-child{background:#b8410b}
-  .duty-counts>div{position:relative}
+  .duty-counts>button{position:relative}
   .duty-counts strong{font-variant-numeric:tabular-nums;font-size:24px}
   .duty-counts em{font-size:15px;color:#536981}
   .shortage{color:#9e2c04;font-size:12px;font-weight:750;display:block}
@@ -408,9 +408,9 @@ header .shell-actions>button svg{width:14px}
     .lookup-shortcuts{grid-column:auto;border-top:none;padding-top:0;flex-wrap:nowrap}
     .lookup .lookup-shortcuts button{min-height:40px}
   }
-  .roster-filters>div:first-child{flex:1 1 400px}
-  .roster-filters>div:first-child button{min-width:40px;min-height:38px;font-size:13px}
-  #root .roster-filters input{height:40px;font-size:16px;padding-right:42px}
+
+
+
   .unassigned{max-width:100%;flex-wrap:wrap}
   .unassigned button{overflow-wrap:anywhere;font-size:14px;min-height:36px;flex:1 1 100px}
   .unassigned select{min-height:36px}
@@ -419,22 +419,14 @@ header .shell-actions>button svg{width:14px}
     .my-dispatch button:hover,.next-personal:hover{background:#ffffff30}
     .unassigned-link:hover{background:#ffdeb4}
   }
-  .leave-tabs button,.leave-quick{min-height:42px}
   .leave-quick{background:var(--ink);color:white;padding:8px 12px;border-radius:10px;font-weight:650}
   .leave-key,.leave-range,.task-fields,.task-crew,.harm-days,.leave-months{display:grid;gap:7px}
-  .leave-months{grid-template-columns:repeat(auto-fit,minmax(70px,1fr))}
-  .leave-months button{padding:6px 2px;min-height:39px}
   .leave-months button[aria-pressed=true]{background:var(--signal);border-color:var(--signal)}
   .leave-key{grid-template-columns:minmax(0,1fr) auto}
-  .leave-range{grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr))}
-  .leave-range>span{display:none}
   .leave-range input,.leave-range select{width:100%}
-  .task-fields{grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr))}
-  .task-crew{grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))}
   .task-crew button{min-height:44px;font-size:13px;overflow-wrap:anywhere}
   .task-label{display:block;font-weight:600;color:#40566e}
   .task-label input{display:block;margin-top:3px;font-weight:400}
-  .harm-days{grid-template-columns:repeat(auto-fit,minmax(66px,1fr))}
   .harm-days button{min-height:55px;line-height:1.3}
   .harm-days strong{display:block;font-size:15px}
   .admin-tabs button{min-height:42px}
@@ -478,18 +470,18 @@ header .shell-actions>button svg{width:14px}
   #root .duty-card{padding:14px}
   .day-actions{width:100%}
   .duty-head .day-actions button,.duty-head .day-actions input{min-height:44px}
-  .lookup .lookup-shortcuts button,.roster-filters>div:first-child button,.unassigned-link,.my-dispatch button{min-height:44px}
+  .lookup .lookup-shortcuts button,.unassigned-link,.my-dispatch button{min-height:44px}
   .lookup-shortcuts{gap:4px;font-size:12px}
   .lookup-shortcuts>span{flex:1;line-height:1.3}
   .lookup .lookup-shortcuts button{padding:3px 6px}
-  .roster-filters>div:first-child>div{flex:1 1 100%;max-width:none}
-  .roster-filters>div:first-child>div:first-child button{flex:1}
-  #root .roster-filters input{height:44px}
+
+
+
   .dispatch-heading{gap:5px}
   .unassigned-link{padding:5px 7px}
   .duty-counts{gap:5px;grid-template-columns:repeat(4,minmax(0,1fr))}
-  .duty-counts>div{text-align:center;padding:7px 2px}
-  .duty-counts>div:first-child{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:6px 12px}
+  .duty-counts>button{text-align:center;padding:7px 2px}
+  .duty-counts>button:first-child{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:6px 12px}
   .duty-counts strong{font-size:20px}
   .duty-counts small{font-size:12px}
   .duty-links button{font-size:12px;padding:6px;min-height:44px}
@@ -497,8 +489,6 @@ header .shell-actions>button svg{width:14px}
   .member-remove{min-width:44px}
   .dispatch button:not(:disabled){min-height:44px}
   .member-options select{font-size:16px!important}
-  .leave-months{grid-template-columns:repeat(6,1fr);gap:4px}
-  .leave-months button{font-size:11px;white-space:normal;overflow-wrap:anywhere;min-height:42px}
   main[data-page] :is(input,textarea,select):not(table *){min-height:42px}
   main[data-page] [type=date],main[data-page] [type=time]{min-width:0;max-width:100%;box-sizing:border-box}
   #root .admin-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
@@ -524,7 +514,6 @@ header .shell-actions>button svg{width:14px}
   .scale-picker button{min-width:36px}
   .duty-counts small{font-size:11px;letter-spacing:-.3px}
   .duty-links button{font-size:11px;padding:5px}
-  .leave-months{grid-template-columns:repeat(4,1fr)}
   .leave-key{grid-template-columns:1fr}
   .admin-tabs button{font-size:12px}
 }
@@ -630,13 +619,267 @@ header .shell-actions>button svg{width:14px}
   .notice-actions button{font-size:12px}
 }
 @media screen and (min-width:360px){.app-head .short-admin{display:none}}
+@media screen{
+.leave-view,.tasks-view,.harm-view{font-size:13px;line-height:1.4;color:var(--ink);overflow-wrap:anywhere}
+.leave-view :is(.leave-toolbar button,.leave-months button,summary,.leave-range button,.leave-key button),
+.tasks-view button,.harm-view button,.leave-view :is(select,input),.tasks-view :is(select,input),.harm-view select{min-height:44px}
+:is(.leave-view,.tasks-view,.harm-view) :is(input,select,label){min-width:0;max-width:100%}
+.leave-toolbar,.task-top,.harm-grid h3,.harm-grid h3 span,.harm-gaps,.tasks-view h3{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.leave-toolbar select{flex:1;max-width:420px}
+.leave-export{border:1px solid #a2cec3;background:#effaf6;color:#086245;font-weight:700;border-radius:10px;padding:6px 12px}
+.leave-export:disabled{opacity:.6}
+.leave-quick[aria-pressed=true]{background:var(--signal)}
+.leave-balance,.harm-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center}
+.leave-balance>div,.harm-totals>div{background:var(--pale);display:grid;align-content:center;justify-items:center;gap:2px;border-radius:10px;padding:8px 3px;font-size:12px;font-weight:600}
+.leave-balance strong,.harm-totals strong{font-size:18px;line-height:1.2;font-variant-numeric:tabular-nums}
+.leave-balance small{font-size:11px;font-weight:500}
+.leave-balance b{font-size:13px}
+:is(.leave-balance,.harm-totals) .is-over{background:#ffeddc;color:#913806}
+:is(.leave-balance,.harm-totals) .is-clear{background:#e2f6ee;color:#075b45}
+.leave-months{grid-template-columns:repeat(12,minmax(0,1fr));gap:5px}
+.leave-months button{display:flex;align-items:center;justify-content:center;gap:2px;padding:3px 0;font-size:12px}
+.leave-period{background:#f6f9fc;border:1px solid var(--stroke);border-radius:11px}
+.leave-period summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;padding:6px 12px;font-weight:700}
+.leave-period summary::-webkit-details-marker{display:none}
+.leave-period summary:after{content:"+";font-size:20px}
+.leave-period[open] summary:after{content:"−"}
+.leave-range{grid-template-columns:1.4fr 1fr 1fr auto;align-items:end}
+.leave-range label{display:grid;gap:4px;font-weight:650}
+.leave-range button,.task-actions button:first-child,.harm-propose button{background:var(--signal)}
+.leave-calendar button{font-size:14px;display:flex;flex-direction:column;align-items:stretch}
+.leave-calendar button>div:last-child:not(:nth-child(2)){margin-top:auto}
+.harm-comparison{border-radius:10px}
+.harm-comparison table{min-width:685px;overflow-wrap:normal}
+.harm-comparison :is(th,td){white-space:nowrap;padding:9px 7px}
+.harm-comparison :is(th,td):first-child{position:sticky;left:0;box-shadow:1px 0 #dce5ee}
+.harm-comparison th:first-child{background:var(--ink)}
+.harm-comparison td:first-child{background:#f4f8fc;white-space:normal;min-width:110px;max-width:155px;overflow-wrap:anywhere}
+.harm-comparison tbody tr:nth-child(even){background:#f7fafc}
+.task-entry .task-tools button{flex-grow:1}
+.task-entry .task-tools{align-self:center}
+.task-top,.harm-grid h3{justify-content:space-between}
+.task-top{padding:3px 2px}
+.task-top h2{font-size:18px;font-weight:750}
+.task-top button{border-radius:11px;background:var(--ink);color:white;font-weight:700;padding:8px 14px}
+.tasks-view h3,.harm-grid h3{font-size:15px;font-weight:700}
+.tasks-view h3 span{border-radius:8px;background:var(--pale);font-size:13px;padding:2px 8px}
+.task-fields{grid-template-columns:1fr .85fr .85fr 1.35fr 1.35fr}
+.task-text,.crew-filter,.harm-grid,.harm-summary{display:grid;gap:10px}
+.task-text,.harm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.crew-filter{grid-template-columns:repeat(3,1fr);max-width:500px;background:#e4ebf3;border-radius:11px;padding:3px;gap:2px}
+.crew-filter button{font-weight:650;border-radius:9px}
+.crew-filter button[aria-pressed=true]{background:var(--ink);color:white}
+.task-crew{grid-template-columns:repeat(auto-fit,minmax(min(204px,100%),1fr))}
+.task-crew button>span:first-child,.task-entry>div>div{min-width:0}
+.task-crew button>span:last-child{font-size:11px}
+.harm-period button{font-size:13px}
+.harm-propose:empty{display:none}
+.harm-summary{grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:center}
+.harm-gaps{gap:4px 18px;font-weight:500}
+.harm-gaps b{display:inline-block;background:var(--pale);border-radius:6px;padding:2px 6px}
+.harm-grid h3 span{font-size:12px;color:#49627a;font-weight:600}
+.harm-days{grid-template-columns:repeat(5,minmax(0,1fr))}
+.harm-days[data-count="11"]{grid-template-columns:repeat(6,minmax(0,1fr))}
+.harm-days button{font-variant-numeric:tabular-nums}
+@media (hover:hover){
+.harm-days button:enabled:hover,.leave-calendar button:hover,.leave-toolbar button:hover,.tasks-view button:hover{box-shadow:0 0 0 2px #bf541a}
+}
+@media (max-width:999px){
+.harm-grid,.harm-summary{grid-template-columns:1fr}
+.task-fields{grid-template-columns:repeat(6,minmax(0,1fr))}
+.task-fields label{grid-column:span 2}
+.task-fields label:nth-child(n+4){grid-column:span 3}
+}
+@media (max-width:839px){
+.leave-toolbar{display:grid;grid-template-columns:1fr auto;gap:6px}
+.leave-tabs,.leave-toolbar select{grid-column:1/-1;max-width:none;width:100%}
+.leave-tabs button,.harm-period button{flex:1;padding-inline:4px}
+.leave-months{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.leave-range{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:599px){
+.harm-period,.harm-propose,.harm-propose button{width:100%}
+.leave-range,.task-text{grid-template-columns:minmax(0,1fr)}
+.task-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.task-fields label,.task-fields label:nth-child(n+4){grid-column:1/-1}
+.task-fields label:is(:nth-child(2),:nth-child(3)){grid-column:span 1}
+.task-actions button:first-child{flex:1}
+.task-crew{grid-template-columns:repeat(2,minmax(0,1fr))}
+.task-crew button{display:grid;gap:4px;justify-content:stretch;align-content:center}
+.task-crew button>span:last-child{padding-left:12px;justify-content:space-between}
+.task-crew button>span:last-child span:last-child{margin-left:auto}
+.harm-comparison td:first-child{max-width:118px}
+.harm-summary select,.leave-toolbar select{padding-inline:6px;text-overflow:ellipsis}
+.harm-gaps{display:grid;grid-template-columns:1fr}
+.harm-gaps span{display:flex;align-items:center;justify-content:space-between}
+.harm-days,.harm-days[data-count="11"]{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.harm-days button{font-size:12px;padding:5px 1px}
+.leave-calendar{gap:3px}
+.leave-calendar button{min-height:57px;padding:6px 2px;font-size:13px;border-radius:9px}
+.leave-calendar button>div:first-child{align-items:center}
+}
+@media (max-width:359px){
+.task-crew{grid-template-columns:1fr}
+.task-crew button{display:flex;justify-content:space-between}
+.task-top h2{font-size:15px}
+.task-top button,.leave-quick,.leave-export{font-size:12px;padding:6px 8px}
+.leave-months button{flex-direction:column;font-size:11px}
+.leave-balance>div{font-size:11px}
+.leave-calendar button>div:first-child{flex-direction:column;gap:2px}
+.harm-days,.harm-days[data-count="11"]{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+}
+@media screen{
+.list-filters,.list-empty{border:1px solid #d5e0eb;background:white;border-radius:16px;padding:10px;color:var(--ink);font-size:13px}
+.list-filters{display:grid;grid-template-columns:minmax(320px,1fr) minmax(240px,1fr) auto;align-items:center;gap:10px}
+.list-empty{padding:18px;text-align:center}
+.list-modes,.list-search,.list-results,.crew-help{display:flex;align-items:center;gap:6px;min-width:0}
+.list-modes{padding:3px;background:var(--pale);border-radius:12px;gap:2px}
+.list-modes button,.crew-help button{border-radius:9px;padding:6px;font-weight:700;min-height:44px}
+.list-modes button{flex:1;line-height:1.2}
+.list-modes button[aria-pressed=true],.crew-help button[aria-pressed=true]{color:white;background:var(--ink)}
+.list-search{position:relative}
+.list-search svg{position:absolute;left:11px;color:#49627a;pointer-events:none}
+main[data-page] .list-search input[type=search]{width:100%;min-width:0;border:1px solid #bccde0;border-radius:10px;padding:7px 8px 7px 34px;min-height:44px;color:var(--ink);font-size:16px;background:white}
+.list-search input::placeholder{color:#53677d;opacity:1}
+.list-results{justify-content:space-between;font-size:13px;gap:8px;flex-wrap:wrap}
+.list-results b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.list-results button{font-weight:700;color:var(--signal);padding:4px 8px;min-height:44px;border-radius:9px;background:#fff2e9}
+.crew-help{gap:10px;font-size:12px;color:#47617a}
+.crew-help button{border:1px solid #bdcfe0;background:white;flex:none;color:var(--ink);padding:7px 12px;font-size:13px}
+.request-list{font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+.request-list button{min-height:44px}
+.leave-view .team-name{max-width:145px;overflow-wrap:anywhere}
+@media (max-width:980px){
+.list-filters{grid-template-columns:1fr 1fr}
+.list-results{grid-column:1/-1}
+}
+@media (max-width:740px){
+.list-filters{grid-template-columns:minmax(0,1fr);gap:7px}
+.list-results{padding-left:4px}
+.list-results:has(button){margin-block:-4px}
+}
+@media (max-width:380px){
+.list-modes button{font-size:12px;padding-inline:1px}
+.list-results{font-size:12px;gap:3px}
+.list-results button{padding-inline:4px}
+}
+}
+@media screen{
+.roster-filters{display:grid;grid-template-columns:1.55fr 1fr;gap:8px 14px;padding-top:9px;border-top:1px solid var(--stroke);color:var(--ink)}
+.rf-people,.rf-options,.rf-actions,.rf-gaps>div{display:grid;gap:5px;min-width:0}
+.rf-options{background:var(--pale);border-radius:11px;padding:3px;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px}
+.rf-days .rf-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+.rf-options button,.rf-actions button,.rf-gaps button,.filter-note button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;font-size:13px;font-weight:700;line-height:1.2;padding:6px;border-radius:9px}
+.rf-options button[aria-pressed=true]{background:var(--ink);color:#fff}
+.rf-options b{display:inline-block;font-variant-numeric:tabular-nums;padding:3px 6px;border-radius:7px;background:white;color:var(--ink)}
+.rf-options b[data-alert=true]{background:#ffe5cf;color:#8f3408}
+.rf-actions{grid-column:1/-1;grid-template-columns:1fr auto auto;align-items:center;font-size:13px}
+.rf-actions small{display:block;color:#465e74;font-size:12px}
+.rf-mine{font-size:13px;color:var(--ink)}
+.rf-mine>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:5px;margin-top:5px}
+.rf-mine button{min-height:44px;background:white;border-radius:10px;border:1px solid #c5d6e8;font-size:13px;font-weight:600}
+.rf-mine button b{font-size:15px}
+.rf-actions button,.filter-note button{padding-inline:10px;background:#f1f5f9;color:#21476a;text-decoration:none}
+.rf-actions button:first-of-type{color:var(--signal);background:#fff1e6}
+.filter-note{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 8px;margin:0;font-size:13px;color:var(--ink)}
+.filter-note>div{min-width:0;overflow-wrap:anywhere}
+.filter-note small{display:block;color:#465e74;font-size:12px;font-weight:500;line-height:1.4}
+.filter-note button{flex-shrink:0;background:white;max-width:38%;margin:0}
+.rf-gaps{color:var(--ink);font-size:13px}
+.rf-gaps>div{grid-template-columns:repeat(auto-fit,minmax(min(158px,100%),1fr));margin-top:5px}
+.rf-gaps button{background:#fff6e9;color:#8d370b;border:1px solid #efc3a2;font-variant-numeric:tabular-nums}
+.rf-gaps button span{font-size:18px}
+.rf-gaps button b{color:#102d4b}
+@media (hover:hover){
+.rf-mine button:hover,.rf-options button:hover,.rf-gaps button:hover,.filter-note button:hover{box-shadow:inset 0 0 0 2px #d06222}
+}
+@media (max-width:985px){
+.roster-filters{grid-template-columns:minmax(0,1fr);gap:7px}
+.rf-days .rf-options{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media (max-width:620px){
+.rf-people .rf-options{grid-template-columns:repeat(3,minmax(0,1fr))}
+.rf-days .rf-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+.rf-actions button,.filter-note button{padding-inline:7px}
+.rf-actions small{font-size:11px}
+.rf-actions button{max-width:90px}
+.rf-mine>div{grid-template-columns:repeat(auto-fit,minmax(58px,1fr))}
+.rf-options button{padding-inline:3px;gap:4px}
+}
+@media (max-width:360px){
+.rf-actions small{font-size:10px}
+.rf-actions button{max-width:70px;padding-inline:4px}
+.rf-actions,.rf-actions button,.rf-options button,.filter-note,.filter-note button{font-size:12px}
+.rf-gaps>div{grid-template-columns:repeat(2,minmax(0,1fr))}
+.rf-gaps button{font-size:12px}
+}
+}
+@media screen{
+.duty-counts>button{min-width:0;min-height:44px;text-align:left;line-height:1.35;transition:box-shadow .12s}
+.duty-counts>button:not(:first-child) strong::after{content:"";display:inline-block;width:6px;height:6px;vertical-align:middle;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 0 5px 8px;opacity:.75}
+.duty-counts>button[aria-expanded=true]:not(:first-child) strong::after{transform:rotate(225deg);margin-bottom:0}
+.duty-counts>button[aria-expanded=true]{box-shadow:inset 0 0 0 3px #f47e2d}
+.duty-counts button:first-child{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 6px}
+.duty-counts button:first-child small,.duty-counts button:first-child strong{grid-column:1}
+.duty-find{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:#174878;grid-column:2;grid-row:1/3}
+.day-extra{min-height:44px;font-weight:650;font-size:13px}
+.duty-finder{margin-top:8px;padding:10px;background:white;border-radius:12px;font-size:13px;color:var(--ink)}
+.finder-tools{display:grid;align-items:center;gap:8px;grid-template-columns:minmax(0,420px) auto 1fr auto}
+.finder-tools button,.finder-empty button{font-weight:700;border-radius:9px;min-height:44px;padding:5px 10px}
+.finder-close{grid-column:-2;grid-row:1;width:44px;display:grid;place-items:center;background:var(--pale)}
+.finder-free{background:var(--pale);color:var(--ink)}
+.finder-free[aria-pressed=true]{background:var(--ink);color:white}
+.finder-tools [role=status]{font-size:13px;font-weight:650;text-align:right}
+.finder-rows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(272px,100%),1fr));gap:7px;margin-top:8px}
+.finder-rows button{display:flex;align-items:center;justify-content:space-between;gap:7px;min-height:52px;padding:7px 10px;text-align:left;overflow-wrap:anywhere;border:1px solid var(--stroke);border-radius:10px}
+.finder-rows button>span:first-child{flex:1;min-width:0}
+.finder-rows small{display:block;color:#526881;font-weight:600;letter-spacing:0;font-size:12px}
+.finder-post{max-width:45%;padding:5px 7px;background:#e8f1fb;color:#113e6a;border-radius:7px;text-align:center;font-size:12px;font-weight:700}
+.finder-rows [data-free=true] .finder-post{background:#ffefd9;color:#90350c}
+.finder-rows [aria-hidden=true]{font-size:21px;color:#49627a}
+.finder-empty{padding:10px 0 2px;text-align:center}
+.finder-empty button{color:var(--signal)}
+#root .duty-finder :is(button,input):focus-visible{outline:3px solid #1977b5;outline-offset:1px}
+.my-dispatch .my-post{background:transparent;display:flex;gap:10px;align-items:center;text-align:left;padding:0;overflow-wrap:anywhere}
+.my-post>span:last-child{color:#ffd2a8;font-size:18px}
+#root [data-pool-person]:focus{outline:3px solid #c44809;outline-offset:2px;background:#fff2df}
+.pool-unit{display:flex;align-items:center;gap:8px;max-width:100%;font-size:13px;color:var(--ink);font-weight:700}
+.pool-unit select{min-width:0;min-height:44px;max-width:100%;padding:6px 9px;border:1px solid #94abc1;background:white;border-radius:10px}
+#unassigned-pool{scroll-margin-top:130px}
+#unassigned-pool .unassigned :is(select,button){min-height:44px}
+@media (hover:hover){
+.duty-counts>button:hover,.finder-rows button:hover,.finder-tools button:hover{box-shadow:inset 0 0 0 2px #e97529}
+}
+@media(max-width:900px){
+.duty-counts>button{text-align:center}
+.duty-counts button:first-child{display:flex;justify-content:space-between;gap:4px 8px;flex-wrap:wrap}
+.duty-counts button:first-child .shortage{order:1}
+.finder-tools{grid-template-columns:1fr auto;gap:6px}
+.finder-tools .list-search{grid-column:1;grid-row:1}
+.finder-free{grid-row:2;grid-column:1/-1;justify-self:start}
+.finder-tools [role=status]{grid-row:2;grid-column:1/-1;justify-self:end;max-width:calc(100% - 130px)}
+}
+@media(max-width:600px){
+.pool-unit{width:100%;display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+.duty-finder{padding:8px}
+.duty-counts>button:not(:first-child) strong::after{margin-left:5px}
+}
+@media(max-width:359px){
+.duty-counts>button:not(:first-child) strong::after{margin-left:3px}
+.duty-counts button:first-child{padding-inline:7px}
+.finder-tools button{padding-inline:6px;font-size:12px}
+.finder-tools [role=status]{font-size:12px;max-width:calc(100% - 110px)}
+.finder-rows button{font-size:13px;padding:7px}
+}
+}
 </style></head>
 <body class="bg-slate-100 text-slate-900 overflow-x-hidden">
   <div id="root">
     <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0F294A;font-family:system-ui,sans-serif;padding:20px;">
       <div style="background:#fff;border-radius:20px;padding:28px;max-width:420px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3);">
         <div style="width:52px;height:52px;border-radius:16px;background:#EA580C;color:#fff;font-weight:900;font-size:26px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">S!</div>
-        <div style="font-size:20px;font-weight:900;color:#0F294A;margin-bottom:8px;">Uruchamianie SŁUŻBA! v10.7.2…</div>
+        <div style="font-size:20px;font-weight:900;color:#0F294A;margin-bottom:8px;">Uruchamianie SŁUŻBA! v10.7.7…</div>
         <div id="loader-msg" style="font-size:13px;color:#475569;line-height:1.5;">
           Trwa pierwsze przygotowanie aplikacji (ok. 1–3 sekundy). Nie zamykaj okna.
         </div>
@@ -715,7 +958,9 @@ header .shell-actions>button svg{width:14px}
       async function account(body){
         if(body.action!=='login'&&(!session||session!==token()))throw Error('Sesja zmieniona. Odśwież stronę.');
         const requestedSession=session;
-        const {data,error}=await sb.rpc('sluzba_app_v1',{p:{...body,token:requestedSession}});
+        const ownerRequest = !window.sluzbaAlertsDemo && (body.action==='issueStartPin' ||
+          (body.action==='save' && JSON.parse(localStorage.getItem(KEY)||'null')?.userId==='3'));
+        const {data,error}=await sb.rpc(ownerRequest?'sluzba_owner_ops_v1':'sluzba_app_v1',{p:{...body,token:requestedSession}});
         if(requestedSession!==session || (body.action!=='login' && requestedSession!==token()))throw Error('Sesja zmieniona. Odśwież stronę.');
         if(error)throw Error(error.message);
         if(data?.expired){
@@ -847,7 +1092,7 @@ header .shell-actions>button svg{width:14px}
             setBadge('☁ Zapisano','#047857');
           }
         }catch(e){
-          if(/Brak uprawnień|Nieprawidłowy grafik|Miesiąc .*zamknięty/.test(e.message)){
+          if(/Brak uprawnień|Nieprawidłowy grafik|Miesiąc .*zamknięty|Tylko administrator zmienia meldunki|Nieprawidłow.{1,2} (rejestr meldunków|treść meldunku)/.test(e.message)){
             try{
               const latest=await account({action:'read'});
               backup();local(latest,true);queue=null;
@@ -3131,6 +3376,7 @@ function getOnDutyPoolForDay(dk, entries, lapanka, crew, schedules, firstShiftDa
         name: x.name,
         short: x.name,
         role: ['D', 'K', 'PA', 'RAT'].includes(x.role) ? x.role : 'K',
+        countedRole: x.role,
         noCount: x.role === 'RAT',
         code: `${tagPrefix}${x.role}`,
         hasCE: Boolean(x.hasCE),
@@ -4930,7 +5176,7 @@ function SluzbaCore() {
   const [showAdminCols,setShowAdminCols]=useState(false);
   const [personFilter,setPersonFilter]=useState('');
   const [adminModeActive, setAdminModeActive] = useState(false);
-  const [more,setMore]=useState(false),[filterOpen,setFilterOpen]=useState(false),[shiftsOnly,setShiftsOnly]=useState(false);
+  const [more,setMore]=useState(false),[filterOpen,setFilterOpen]=useState(false),[rosterDays,setRosterDays]=useState('all');
   const [auditPanelOpen, setAuditPanelOpen] = useState(false);
   const [indivStaffId,setIndivStaffId]=useState(device?.userId||'1');
   const zoomKey = device?.userId ? 'sluzba.grafik.zoom.v1.' + device.userId : null;
@@ -5004,6 +5250,21 @@ function SluzbaCore() {
 
   // Zabezpieczenia i Ogłoszenia
   const [eventForm, setEventForm] = useState(() => ({ id: null, dateKey: todayKey, time: '08:00', timeEnd: '', type: 'zabezpieczenie', vehicle: 'GBA 3/16', assignedIds: [], title: '', note: '' }));
+  const [taskOpen, setTaskOpen] = useState(false);
+      const [taskFilter, setTaskFilter] = useState('all');
+      const [ceOnly, setCeOnly] = useState(false);
+      const [taskList, setTaskList] = useListFilter(activeTab === 'zabezp');
+      const [teamPlan, setTeamPlan] = useListFilter(activeTab === 'urlopy' && leaveSubView === 'all');
+      const [inbox, setInbox] = useListFilter(activeTab === 'admin' && adminSection === 'reqs');
+      const [expandSwaps, setExpandSwaps] = useState(false);
+      const openTask = (task) => {
+        setEventForm(task);
+        setCeOnly(false);
+        setTaskFilter('all');
+        setTaskOpen(true);
+        setConfirmDeleteEvId(null);
+        window.scrollTo(0, 0);
+      };
   const [previewDate, setPreviewDate] = useState(null);
   const todaySelectedDate = previewDate?.startsWith(settings.year + '-') ? previewDate : todayKey;
   const setTodaySelectedDate = dk => setPreviewDate(dk === todayKey ? null : dk);
@@ -5039,7 +5300,7 @@ function SluzbaCore() {
   const [pwForm, setPwForm] = useState({ oldPin: '', newPin: '' });
   const [confirmResetAll, setConfirmResetAll] = useState(false);
   const [confirmLogoutAll, setConfirmLogoutAll] = useState(false);
-  const [confirmResetPinStaffId, setConfirmResetPinStaffId] = useState(null);
+  const [pinTarget,setPinTarget] = useState(null);
   const [testResults, setTestResults] = useState(null);
   const [ewidImportPreview, setEwidImportPreview] = useState(null);
   const [ewidImportOpts, setEwidImportOpts] = useState({
@@ -5191,22 +5452,62 @@ function SluzbaCore() {
     <select aria-label="Wybierz miesiąc grafiku" value={grafikMonth} onChange={e=>setGrafikMonth(Number(e.target.value))}>{MONTHS_PL.map((m,i)=><option key={i} value={i}>{m} {settings.year}{closed[monthId(i)]?' · zamknięty':''}</option>)}</select>
     <button aria-label="Następny miesiąc" disabled={grafikMonth===11} onClick={()=>setGrafikMonth(grafikMonth+1)}>›</button>
   </div>;
-  useEffect(()=>{setSelectedKeys([]);lastAnchorRef.current=null;setBrush(null);setMore(false);setUpcoming5Open(false);setAuditPanelOpen(false);if(grafikWrapRef.current){grafikWrapRef.current.scrollLeft=0;grafikWrapRef.current.scrollTop=0}},[grafikMonth,activeTab,grafikViewMode,shiftsOnly,adminModeActive]);
+  const activeStaff = useMemo(() => crew.find((c) => c.id === device?.userId) || crew[0] || INITIAL_CREW[0], [crew, device]);
+  const shiftInfoByDay = useMemo(() => {
+    const dim = daysInMonth(settings.year, grafikMonth);
+    const map = {};
+    for (let d = 1; d <= dim; d += 1) {
+      if (isShiftDayZm1(grafikMonth, d, settings.year, settings.firstShiftDate)) {
+        map[d] = evaluateShiftDay(toDateKey(settings.year, grafikMonth, d), entries, lapanka, crew, schedules, settings.firstShiftDate, swaps);
+      }
+    }
+    return map;
+  }, [settings.year, settings.firstShiftDate, grafikMonth, entries, lapanka, crew, schedules, swaps]);
+  const rosterDates = useMemo(() => {
+    const all = Array.from({length:daysInMonth(settings.year,grafikMonth)}, (_,i) => i+1);
+    const shift = [], mine = [], short = [], missing = {};
+    for (const d of all) {
+      const dk = toDateKey(settings.year,grafikMonth,d);
+      const meta = getGrafikCellMeta(activeStaff,dk,entries,schedules,settings.firstShiftDate,swaps);
+      if (isDutyCode(meta.code) || meta.isSwapOutDuty) mine.push(d);
+      const info = shiftInfoByDay[d];
+      if (!info) continue;
+      shift.push(d);
+      const gaps = [
+        ['Stan', settings.minStaffing - info.total], ['D', settings.minD - info.d],
+        ['K', settings.minK - info.k], ['PA', settings.minPA - info.pa],
+      ].filter(([,n]) => n > 0);
+      if (gaps.length) {
+        short.push(d);
+        missing[d] = gaps.map(([label,n]) => label + ' −' + n).join(' · ');
+      }
+    }
+    return {all,shift,mine,short,missing};
+  }, [settings.year, grafikMonth, activeStaff, entries, schedules, settings.firstShiftDate, swaps,
+      shiftInfoByDay, settings.minStaffing, settings.minD, settings.minK, settings.minPA]);
+  const sheetDays = grafikViewMode === 'sheet' ? rosterDates[rosterDays] : rosterDates.all;
+  const daySignature = sheetDays.join(',');
+  const resetRosterFilters = () => {
+    setRosterDays('all');
+    setFilterRole('ALL');
+    setFilterQuery('');
+  };
+  useEffect(()=>{setSelectedKeys([]);lastAnchorRef.current=null;setBrush(null);setMore(false);setUpcoming5Open(false);setAuditPanelOpen(false);if(grafikWrapRef.current){grafikWrapRef.current.scrollLeft=0;grafikWrapRef.current.scrollTop=0}},[grafikMonth,activeTab,grafikViewMode,rosterDays,adminModeActive]);
   useEffect(()=>{
     setLookupDate(d=>d?.slice(0,7)===monthId(grafikMonth) ? d :
       todayKey.slice(0,7)===monthId(grafikMonth) ? todayKey : monthId(grafikMonth)+'-01');
   },[grafikMonth,settings.year]);
   useEffect(()=>{
     if(activeTab==='grafik' && grafikViewMode==='sheet') revealLookup();
-  },[activeTab,grafikViewMode,grafikMonth,grafikZoom,shiftsOnly,adminModeActive]);
+  },[activeTab,grafikViewMode,grafikMonth,grafikZoom,daySignature,adminModeActive,filterRole,filterQuery]);
 
   const computeFullGrafikZoom = useCallback(() => {
     const wrap = grafikWrapRef.current;
     const availW = wrap ? Math.max(280, wrap.clientWidth - 4) : (typeof window !== 'undefined' ? window.innerWidth - 16 : 360);
-    const n=shiftsOnly?11:daysInMonth(settings.year,grafikMonth);
+    const n = sheetDays.length || daysInMonth(settings.year,grafikMonth);
     const width=124+35*n+((isAdmin||admin.delegatedPerms?.[device?.userId]?.viewHours)&&showAdminCols?412:0);
     return Math.max(20,Math.min(100,Math.floor(availW/width*100)));
-  },[isAdmin,admin.delegatedPerms,device?.userId,showAdminCols,settings.year,grafikMonth,shiftsOnly]);
+  },[isAdmin,admin.delegatedPerms,device?.userId,showAdminCols,settings.year,grafikMonth,sheetDays.length]);
 
   const toggleFullGrafik = () => chooseZoom(zoomChoice.percent, !fullGrafikMode);
 
@@ -5217,7 +5518,7 @@ function SluzbaCore() {
     window.addEventListener('resize', update);
     return () => window.removeEventListener('resize', update);
   }, [fullGrafikMode, computeFullGrafikZoom, activeTab, grafikViewMode]);
-  const activeStaff = useMemo(() => crew.find((c) => c.id === device?.userId) || crew[0] || INITIAL_CREW[0], [crew, device]);
+
   const userPerms = admin.delegatedPerms?.[device?.userId] || {};
   const [testProfile,setTestProfile] = useState(null);
   useEffect(()=>{if(activeTab==='testyPSP' && device?.boundAt)setTestProfile(device.boundAt);},[activeTab,device?.boundAt]);
@@ -5326,6 +5627,7 @@ function SluzbaCore() {
       if(loginRole!=='3'&&!gateUnlocked)throw Error('Najpierw odblokuj listę profili.');
       if(!loginPin.trim())throw Error('Uzupełnij dane logowania.');
       if(setupPersonal&&(firstPinInput.trim().length<6||firstPinInput.trim()!==firstPinConfirm.trim()))throw Error('Podaj dwa takie same nowe PIN-y. Minimum 6 znaków.');
+      if(setupPersonal && firstPinInput.trim()===loginPin.trim())throw Error('Wybierz własny PIN inny niż kod startowy.');
       const r=await window.sluzbaLogin(loginRole,loginPin,ownerMail,setupPersonal?firstPinInput.trim():undefined);
       if(r.setup)setSetupPersonal(true);
     }catch(e){
@@ -5341,13 +5643,37 @@ function SluzbaCore() {
       setPwForm({oldPin:'',newPin:''});setPwModalOpen(false);showToast('Zmieniono PIN. Pozostałe urządzenia tego profilu zostały wylogowane.');
     }catch(e){showToast(e.message,'error')}
   };
-  const resetAccess=async(c,quiz=false)=>{
-    if(quiz&&!confirm('Zresetować PIN do Testów dla '+c.name+'?'))return;
+  const reportFor = dk => buildShiftMeldunekText({
+    dk, settings, crew, entries, schedules, lapanka, swaps, events,
+    podzialForDay:admin.podzialBojowy?.[dk] || {},
+  });
+  const reportDirty = meldunek && meldunek.text !== (meldunek.saved?.text ?? meldunek.base);
+  const closeReport = () => {
+    if(!reportDirty || confirm('Odrzucić niezapisane zmiany meldunku?'))setMeldunek(null);
+  };
+  const saveReport = () => {
+    if(!isAdmin || !reportDirty || !meldunek.text.trim() || meldunek.text.length>12000)return;
+    const {date,text,base,saved}=meldunek;
+    const current=admin.shiftReports?.[date];
+    if(current?.text!==saved?.text || current?.base!==saved?.base || base!==reportFor(date)){
+      showToast('Dane dnia zmieniły się. Skopiuj tekst i otwórz meldunek ponownie.','error');
+      return;
+    }
+    setAdmin(prev=>{
+      const shiftReports={...prev.shiftReports};
+      if(text===base)delete shiftReports[date];
+      else shiftReports[date]={text,base};
+      return {...prev,shiftReports};
+    });
+    addAudit('Zmieniono meldunek zmiany z '+formatDatePL(date));
+    setMeldunek(null);
+    showToast('Zaktualizowano meldunek z '+formatDatePL(date)+'.');
+  };
+  const resetQuizAccess=async c=>{
+    if(!confirm('Zresetować PIN do Testów dla '+c.name+'?'))return;
     try{
-     const r=await window.sluzbaAccount({action:quiz?'resetQuiz':'reset',target:c.id});
-     if(quiz)showToast('Przy następnym wejściu prowadzący ustawi nowy PIN.');
-     else window.prompt('Przekaż prywatnie jednorazowy kod dla '+c.name+'. Ważny 24 godziny. Skopiuj teraz.',r.code);
-     setConfirmResetPinStaffId(null);
+      await window.sluzbaAccount({action:'resetQuiz',target:c.id});
+      showToast('Przy następnym wejściu prowadzący ustawi nowy PIN.');
     }catch(e){showToast(e.message,'error')}
   };
 
@@ -5436,6 +5762,13 @@ function SluzbaCore() {
   const [brush, setBrush] = useState(null); // null = wyłączone, '?' = wybierz kod
   const [leaveBrush, setLeaveBrush] = useState(null); // szybkie wpisywanie w zakładce Urlopy
   useEffect(() => { setBrush(null); setLeaveBrush(null); }, [activeTab]);
+  useEffect(() => {
+        setLeaveBrush(null);
+        const month = settings.year + '-' + pad2(leaveMonth + 1);
+        const start = todayKey.startsWith(month) ? todayKey : month + '-01';
+        setLeaveRangeForm(prev => prev.dateFrom.startsWith(month) ? prev : { ...prev, dateFrom: start, dateTo: start });
+      }, [leaveMonth, settings.year, leaveSubView, leaveTargetId]);
+  useEffect(() => { if (!isAdmin) setH2Preview(null); }, [isAdmin]);
   useEffect(() => { if (typeof window.__syncBrushBarViewport === 'function') window.__syncBrushBarViewport(); }, [brush, leaveBrush, activeTab]);
   const handleCellClick = useCallback((staff, dk, val, isShiftKey) => {
     if(brush===null){setLookupId(staff.id);setLookupDate(dk);}
@@ -5456,15 +5789,21 @@ function SluzbaCore() {
     const anchor = lastAnchorRef.current;
     if (isShiftKey && anchor?.staffId === staff.id) {
       const list=buildDateRangeKeys(staff.id,anchor.dk,dk);
-      setSelectedKeys(shiftsOnly?list.filter(key=>isShiftDayZm1Key(key.split('|')[1],settings.firstShiftDate)):list);
+      const visible = new Set(sheetDays.map(d => toDateKey(settings.year, grafikMonth, d)));
+      setSelectedKeys(list.filter(key => visible.has(key.split('|')[1])));
       return;
     }
     lastAnchorRef.current = { staffId: staff.id, dk };
     setSelectedKeys([]);
     setCellModal({ staff, dateKey: dk, value: val });
-  }, [canEditGrafik, activeStaff, brush, saveEntriesBatch, showToast, shiftsOnly, settings.firstShiftDate, isClosed]);
+  }, [canEditGrafik, activeStaff, brush, saveEntriesBatch, showToast, sheetDays, settings.year, grafikMonth, isClosed]);
 
-  useEffect(()=>{setSelectedKeys([]);lastAnchorRef.current=null},[filterQuery,filterRole]);
+  // Po zmianie widocznych komórek usuń także kotwicę zaznaczenia i aktywny szybki wpis.
+  React.useLayoutEffect(() => {
+    setSelectedKeys([]);
+    lastAnchorRef.current = null;
+    setBrush(null);
+  }, [filterQuery,filterRole,daySignature]);
   const handleCopySelection = () => {
     if (selectedKeys.length === 0) return;
     const sorted = [...selectedKeys].sort();
@@ -6037,7 +6376,7 @@ function SluzbaCore() {
     setRequests(d.requests.filter(r => !deletedRequestIds.includes(r.id)));
     setEvents(d.events);
     setCellHistory(d.cellHistory);
-    setAdmin({...d.admin, deletedRequestIds, closedMonths: admin.closedMonths || {}});
+    setAdmin({...d.admin, shiftReports:admin.shiftReports, deletedRequestIds, closedMonths: admin.closedMonths || {}});
     setUndoStack({past:[],future:[]});
     setSelectedKeys([]);
     setClipboardRow(null);
@@ -6094,11 +6433,13 @@ function SluzbaCore() {
   const filteredCrew = useMemo(() => {
     const q = stripDiacriticsLower(filterQuery);
     return crew.filter((c) => {
-      if (filterRole !== 'ALL' && c.role !== filterRole) return false;
+      if (filterRole === 'self' && c.id !== activeStaff.id) return false;
+      if (filterRole === 'ce' && !String(c.license || '').includes('C+E')) return false;
+      if (['D','K','PA'].includes(filterRole) && c.role !== filterRole) return false;
       if (q && !matchesProfile(c,q,true)) return false;
       return true;
     });
-  }, [crew, filterQuery, filterRole]);
+  }, [crew, filterQuery, filterRole, activeStaff.id]);
 
   const crewGroups = useMemo(() => ([
     { key: 'D', label: 'DOWÓDCY (D)', items: filteredCrew.filter((c) => c.role === 'D') },
@@ -6106,16 +6447,7 @@ function SluzbaCore() {
     { key: 'PA', label: 'DYSPOZYTOR (PA)', items: filteredCrew.filter((c) => c.role === 'PA') },
   ]).filter((g) => g.items.length > 0), [filteredCrew]);
 
-  const shiftInfoByDay = useMemo(() => {
-    const dim = daysInMonth(settings.year, grafikMonth);
-    const map = {};
-    for (let d = 1; d <= dim; d += 1) {
-      if (isShiftDayZm1(grafikMonth, d, settings.year, settings.firstShiftDate)) {
-        map[d] = evaluateShiftDay(toDateKey(settings.year, grafikMonth, d), entries, lapanka, crew, schedules, settings.firstShiftDate, swaps);
-      }
-    }
-    return map;
-  }, [settings.year, settings.firstShiftDate, grafikMonth, entries, lapanka, crew, schedules, swaps]);
+
 
   const monthConflicts = useMemo(
     () => detectMonthConflicts(grafikMonth, entries, lapanka, schedules, admin, crew, swaps),
@@ -6313,7 +6645,7 @@ function SluzbaCore() {
     }
     setLookupDate(dk);
     setGrafikMonth(Number(dk.slice(5,7)) - 1);
-    setShiftsOnly(false);
+    setRosterDays('all');
     setFilterOpen(false);
     setBrush(null);
     setGrafikViewMode('sheet');
@@ -6326,7 +6658,7 @@ function SluzbaCore() {
   const renderTodayTab = () => {
     const viewDk = todaySelectedDate;
     const isShiftDay = isShiftDayZm1Key(viewDk, settings.firstShiftDate);
-    const allowDispatch=canEditGrafik&&!isClosed(viewDk);
+    const allowDispatch = isAdmin || (canEditGrafik && !isClosed(viewDk));
     const { pool, dayInfo } = getOnDutyPoolForDay(viewDk, entries, lapanka, crew, schedules, settings.firstShiftDate, swaps);
     const absentCrew = crew.filter((c) => {
       const code = getGrafikCellValue(c, viewDk, entries, schedules, settings.firstShiftDate, swaps);
@@ -6355,7 +6687,7 @@ function SluzbaCore() {
     const myUnits = myDuty ? BATTLE_UNITS.filter(u=>evalP.unitStats[u.id].members.some(m=>m.pid===myDuty.pid)) : [];
 
     const savePodzialForDay = (nextDayMap, auditMsg) => {
-    if(stopClosed(viewDk))return;
+    if(!allowDispatch)return;
       setAdmin((p) => ({
         ...p,
         podzialBojowy: { ...(p.podzialBojowy || {}), [viewDk]: nextDayMap },
@@ -6364,7 +6696,7 @@ function SluzbaCore() {
     };
 
     const assignPersonToUnit = (pid, targetUnitId) => {
-      if (!canEditGrafik) return;
+      if(!allowDispatch)return;
       if (targetUnitId === 'PA' && pool.find((p) => p.pid === pid)?.noCount) {
         showToast('Ratownik z łapanki jedzie tylko na wóz (nie na PA).', 'info');
         return;
@@ -6380,7 +6712,7 @@ function SluzbaCore() {
     };
 
     const handleAutoPodzial = () => {
-      if(stopClosed(viewDk))return;
+      if(!allowDispatch)return;
       if (pool.length === 0) {
         showToast('Brak osób na służbie w tym dniu do rozpisania.', 'info');
         return;
@@ -6395,16 +6727,16 @@ function SluzbaCore() {
     };
 
     const handleClearPodzial = () => {
-      if(stopClosed(viewDk))return;
+      if(!allowDispatch)return;
+      if(isClosed(viewDk)&&!confirm('Wyczyścić podział bojowy z '+formatDatePL(viewDk)+' w zamkniętym miesiącu?'))return;
       savePodzialForDay({ 'GCBA 5/32': [], 'GBA 3/16': [], 'SCD 30': [], 'GBA 2/16': [], PA: [] }, `Wyczyszczono podział bojowy na ${formatDatePL(viewDk)}`);
       showToast('Wyczyszczono podział bojowy dla tego dnia.', 'info');
     };
 
     const openMeldunek = () => {
-      const txt = buildShiftMeldunekText({
-        dk: viewDk, settings, crew, entries, schedules, lapanka, swaps, events, podzialForDay,
-      });
-      setMeldunek({ text: txt, date: viewDk });
+      const base = reportFor(viewDk);
+      const saved = admin.shiftReports?.[viewDk];
+      setMeldunek({date:viewDk,base,saved,text:saved?.text ?? base});
     };
 
     return (
@@ -6413,7 +6745,7 @@ function SluzbaCore() {
           <div className="duty-head">
             <div><small>{viewDk===realTodayKey?'DZIŚ':'PODGLĄD DNIA'} · ZMIANA {settings.shiftNumber} · {settings.year}</small>
             <h2>{new Date(viewDk+'T12:00:00').toLocaleDateString('pl-PL',{weekday:'long',day:'numeric',month:'long'})}</h2>
-            <p>{isShiftDay?'Służba naszej zmiany':'Dzień poza zmianą'}{hol?' · '+hol.name:''}{isClosed(viewDk)?' · Tylko odczyt':''}</p></div>
+            <p>{isShiftDay?'Służba naszej zmiany':'Dzień poza zmianą'}{hol?' · '+hol.name:''}{isClosed(viewDk)?(isAdmin?' · Miesiąc zamknięty. Możesz zmienić podział i meldunek.':' · Tylko odczyt'):''}</p></div>
             <div className="day-actions">
               <div><button aria-label="Trzy dni wcześniej" disabled={shiftDateKey(viewDk,-3).slice(0,4)!==String(settings.year)} onClick={()=>setTodaySelectedDate(shiftDateKey(viewDk,-3))}>−3</button>
               <input aria-label="Data podglądu" type="date" min={settings.year+'-01-01'} max={settings.year+'-12-31'} value={viewDk} onChange={e=>{if(e.target.value&&e.target.validity.valid)setTodaySelectedDate(e.target.value)}}/>
@@ -6421,28 +6753,15 @@ function SluzbaCore() {
               <div><button disabled={!nextShiftDk} onClick={()=>setTodaySelectedDate(nextShiftDk)}>{nextShiftDk ? 'Najbliższa służba' : 'Koniec roku'}</button><button onClick={openMeldunek}>Meldunek</button></div>
             </div>
           </div>
-          {(isShiftDay || dayInfo.total>0) && <div className="duty-counts" aria-live="polite">
-            {[
-              ['Obsada',dayInfo.total,settings.minStaffing],
-              ['Dowódcy',dayInfo.d,settings.minD],
-              ['Kierowcy',dayInfo.k,settings.minK],
-              ['PA',dayInfo.pa,settings.minPA],
-              ['Kat. C+E',dayInfo.ceDrivers,null]
-            ].map(([label,count,min])=>{
-              const low=isShiftDay && min!=null && count<min;
-              return <div key={label} data-low={low}>
-                <small>{label}{isShiftDay&&label==='Obsada'?' / minimum':''}</small>
-                <strong>{count}{isShiftDay&&min!=null&&<em> <span aria-hidden="true">/</span><span className="sr-only">minimum</span> {min}</em>}</strong>
-                {low&&<span className="shortage">Brak {min-count}</span>}
-              </div>
-            })}
-          </div>}
-          {dayInfo.ratCount>0&&<p>Ratownicy poza stanem · {dayInfo.ratCount}</p>}
+          <DutyRoster key={viewDk} dayInfo={dayInfo} pool={pool} crew={crew} evaluation={evalP} settings={settings} isShiftDay={isShiftDay} />
           {myDuty && <div className="my-dispatch">
-            <div aria-live="polite">
-              <small>Mój przydział · {myDuty.code}</small>
-              <strong>{myUnits.length ? myUnits.map(u=>u.short).join(' / ') : 'Bez przydziału'}</strong>
-            </div>
+            <button type="button" className="my-post" onClick={() => focusDutyPerson(myDuty.pid)}>
+              <span aria-live="polite">
+                <small>Mój przydział · {myDuty.code}</small>
+                <strong>{myUnits.length ? myUnits.map(u=>u.short).join(' / ') : 'Bez przydziału'}</strong>
+              </span>
+              <span aria-hidden="true">↓</span>
+            </button>
             <button type="button" onClick={()=>openRosterAt(viewDk,activeStaff.id)}>Mój grafik ›</button>
           </div>}
           {!isAdmin && nextMine && nextMine!==viewDk &&
@@ -6469,7 +6788,7 @@ function SluzbaCore() {
                     list?.scrollIntoView({block:'start'});
                   }}>Bez przydziału <b>{evalP.unassigned.length}</b> ↓</button>}
               </div>
-              {allowDispatch&&<p className="text-slate-600 mt-1">Wybierz wóz, następnie osobę do przydzielenia.</p>}
+              {allowDispatch&&<p className="text-slate-600 mt-1">Wybierz wóz, potem osobę bez przydziału.</p>}
             </div>
             {allowDispatch && (
               <div className="flex flex-wrap gap-1.5">
@@ -6540,7 +6859,7 @@ function SluzbaCore() {
                       <div className="text-[11px] text-slate-600 italic py-1">Brak przypisanych</div>
                     ) : st.members.map((m) => (
                       <div
-                        key={m.pid}
+                        key={m.pid} tabIndex={-1} data-pool-person={m.pid}
                         draggable={allowDispatch}
                         onDragStart={(e) => {
                           if (!allowDispatch) return;
@@ -6581,12 +6900,19 @@ function SluzbaCore() {
           <div id="unassigned-pool" role="region" aria-label="Osoby bez przydziału" tabIndex={-1} className="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-black text-[#0F294A]">
-                Bez przydziału ({evalP.unassigned.length} z {pool.length} obecnych)
+                Bez przydziału ({evalP.unassigned.length} z {pool.length} osób)
               </span>
-              {allowDispatch && (
-                <span className="text-[11px] font-black text-[#C2410C]">
-                  Wybrany wóz · {BATTLE_UNITS.find((u) => u.id === activeBattleUnit)?.label}
-                </span>
+              {allowDispatch && evalP.unassigned.length > 0 && (
+                <label className="pool-unit">
+                  <span>Przydziel do</span>
+                  <select value={activeBattleUnit} onChange={e => setActiveBattleUnit(e.target.value)}>
+                    {BATTLE_UNITS.map(u => {
+                      const stat = evalP.unitStats[u.id];
+                      const assigned = stat.count ? stat.count + ' os.' : 'bez obsady';
+                      return <option key={u.id} value={u.id}>{u.short} · {assigned}{u.needsCE && stat.count > 0 && !stat.hasCE ? ' · brak C+E' : ''}</option>;
+                    })}
+                  </select>
+                </label>
               )}
             </div>
             {pool.length === 0 ? (
@@ -6597,7 +6923,7 @@ function SluzbaCore() {
               <div className="flex flex-wrap gap-1.5">
                 {evalP.unassigned.map((p) => (
                   <div
-                    key={p.pid}
+                    key={p.pid} tabIndex={-1} data-pool-person={p.pid}
                     draggable={allowDispatch}
                     onDragStart={(e) => {
                       if (!allowDispatch) return;
@@ -6612,6 +6938,7 @@ function SluzbaCore() {
                     <button
                       type="button"
                       disabled={!allowDispatch}
+                      aria-label={allowDispatch ? 'Przydziel ' + p.name + ' do ' + activeBattleUnit : undefined}
                       onClick={() => assignPersonToUnit(p.pid, activeBattleUnit)}
                       className="inline-flex items-center gap-1 text-left"
                     >
@@ -6627,7 +6954,7 @@ function SluzbaCore() {
                         onChange={(e) => e.target.value && assignPersonToUnit(p.pid, e.target.value)}
                         className="rounded border border-slate-300 bg-slate-50 px-1 py-0.5 text-[10px] font-black text-[#0F294A]"
                       >
-                        <option value="">→ Wóz</option>
+                        <option value="">Inny wóz</option>
                         {BATTLE_UNITS.filter((bu) => !(p.noCount && bu.isPA)).map((bu) => <option key={bu.id} value={bu.id}>{bu.short}</option>)}
                       </select>
                     ) : (
@@ -6671,7 +6998,7 @@ function SluzbaCore() {
               {canPostAnnounce && (
                 <button
                   type="button"
-                  onClick={() => { setEventForm({ id: null, dateKey: viewDk, time: '08:00', timeEnd: '', type: 'zabezpieczenie', vehicle: 'GBA 3/16', assignedIds: [], title: '', note: '' }); setActiveTab('zabezp'); }}
+                  onClick={() => { openTask({ id: null, dateKey: viewDk, time: '08:00', timeEnd: '', type: 'zabezpieczenie', vehicle: 'GBA 3/16', assignedIds: [], title: '', note: '' }); setActiveTab('zabezp'); }}
                   className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[#0F294A] font-black"
                 >
                   + Dodaj
@@ -6849,7 +7176,15 @@ function SluzbaCore() {
   };
   const renderGrafikTab = () => {
     const dim = daysInMonth(settings.year, grafikMonth);
-    const daysArr = Array.from({ length: dim }, (_, i) => i + 1).filter(d=>!shiftsOnly||grafikViewMode!=='sheet'||isShiftDayZm1(grafikMonth,d,settings.year,settings.firstShiftDate));
+    const daysArr = sheetDays;
+    const filterActive = rosterDays !== 'all' || !!filterQuery || filterRole !== 'ALL';
+    const rowFilters = [['ALL','Wszyscy'],['self','Tylko ja'],['ce','Kat. C+E'],['D','Dowódcy'],['K','Kierowcy'],['PA','PA']];
+    const dateFilters = [['all','Cały miesiąc'],['shift','Tylko dni zmiany'],['mine','Moje służby'],['short','Braki obsady']];
+    const activeFilters = [
+      filterRole !== 'ALL' && rowFilters.find(([key]) => key === filterRole)?.[1],
+      filterQuery && '„'+filterQuery+'”',
+      rosterDays !== 'all' && dateFilters.find(([key]) => key === rosterDays)?.[1]
+    ].filter(Boolean);
     const nextWorkDk = (() => {
       for (let m = 0; m < 12; m += 1) {
         const dim = daysInMonth(settings.year, m);
@@ -6946,53 +7281,89 @@ function SluzbaCore() {
               {[['sheet','Arkusz'],['indiv','Kalendarz'],...(canViewHours?[['summary','Zestawienie']]:[])].map(([id,label])=><button key={id} aria-pressed={grafikViewMode===id} onClick={()=>{setBrush(null);setGrafikViewMode(id)}}>{label}</button>)}
             </div>
             <div className="roster-actions">
-              {grafikViewMode==='sheet'&&<button aria-expanded={filterOpen} onClick={()=>setFilterOpen(!filterOpen)}>Filtry{filterQuery||filterRole!=='ALL'||shiftsOnly?' · '+filteredCrew.length:''}</button>}
+              {grafikViewMode==='sheet' && <button aria-expanded={filterOpen} onClick={() => setFilterOpen(!filterOpen)}>
+                Filtry{filterActive ? ' · ' + activeFilters.length : ''}
+              </button>}
               {canEditGrafik&&grafikViewMode==='sheet'&&!isClosed(monthId(grafikMonth))&&<button aria-pressed={brush!==null} onClick={()=>setBrush(brush===null?'?':null)}>Szybki wpis</button>}
               {isAdmin&&grafikViewMode==='sheet'&&monthConflicts.length>0&&<button className="risks" aria-expanded={auditPanelOpen} onClick={()=>setAuditPanelOpen(!auditPanelOpen)}>Uwagi · {monthConflicts.length}</button>}
               <button aria-expanded={more} onClick={()=>setMore(!more)}>Więcej {more?'−':'+'}</button>
             </div>
           </div>
-          {filterOpen&&grafikViewMode==='sheet'&&<div className="roster-sub roster-filters">
-            <div className="flex flex-wrap items-center justify-between gap-1.5 pt-0.5">
-              <div className="inline-flex bg-slate-100 p-0.5 rounded-lg">
-                {[['ALL', 'Wszyscy'], ['D', 'D'], ['K', 'K'], ['PA', 'PA']].map(([rId, rLbl]) => (
-                  <button
-                    key={rId}
-                    type="button"
-                    aria-pressed={filterRole===rId}
-                    onClick={() => setFilterRole(rId)}
-                    className={`px-2 py-0.5 rounded-md text-[11px] font-black ${filterRole === rId ? 'bg-[#0F294A] text-white' : 'text-slate-700 hover:text-slate-950'}`}
-                  >
-                    {rLbl}
-                  </button>
-                ))}
+          {filterOpen && grafikViewMode === 'sheet' && (
+            <section className="roster-filters" aria-label="Filtry grafiku">
+              <div className="rf-people">
+                <label className="list-search">
+                  <Search aria-hidden="true" className="w-4 h-4" />
+                  <input type="search" aria-label="Szukaj strażaka" value={filterQuery}
+                    onChange={e => setFilterQuery(e.target.value)} placeholder="Nazwisko, imię lub numer" />
+                </label>
+                <div className="rf-options" role="group" aria-label="Osoby w grafiku">
+                  {rowFilters.map(([id,label]) => <button key={id} type="button" aria-pressed={filterRole === id}
+                    onClick={() => {
+                      setFilterRole(id);
+                      if (id === 'self') {
+                        setFilterQuery('');
+                        setLookupId(activeStaff.id);
+                      }
+                    }}>{label}</button>)}
+                </div>
               </div>
-              <div className="relative flex-1 max-w-[220px]">
-                <input
-                  type="text"
-                  aria-label="Szukaj strażaka"
-                  value={filterQuery}
-                  onChange={(e) => setFilterQuery(e.target.value)}
-                  placeholder="Imię, nazwisko lub numer"
-                  className="w-full h-[26px] pl-2.5 pr-6 rounded-lg border border-slate-300 bg-slate-50 focus:bg-white text-[11px] font-bold"
-                />
-                {filterQuery && (
-                  <button
-                    type="button"
-                    aria-label="Wyczyść wyszukiwanie"
-                    onClick={() => setFilterQuery('')}
-                    className="absolute right-1 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-900 px-1 font-black"
-                  >
-                    ×
-                  </button>
-                )}
+              <div className="rf-days">
+                <div className="rf-options" role="group" aria-label="Dni w grafiku">
+                  {dateFilters.map(([id,label]) => <button key={id} type="button" aria-pressed={rosterDays === id}
+                    onClick={() => setRosterDays(rosterDays === id ? 'all' : id)}>
+                    {label}
+                    {['mine','short'].includes(id) && <b data-alert={id === 'short' && rosterDates.short.length > 0}>{rosterDates[id].length}</b>}
+                  </button>)}
+                </div>
+              </div>
+              {filterActive && (
+                <div className="rf-actions">
+                  <span role="status" aria-atomic="true">Osoby <b>{filteredCrew.length}/{crew.length}</b> · Dni <b>{daysArr.length}/{dim}</b><small>Bilans za cały miesiąc</small></span>
+                  <button type="button" onClick={resetRosterFilters}>Wyczyść filtry</button>
+                  <button type="button" onClick={() => setFilterOpen(false)}>Zwiń filtry</button>
+                </div>
+              )}
+            </section>
+          )}
+          {grafikViewMode === 'sheet' && !filterOpen && filterActive && (
+            <div className="filter-note print:hidden">
+              <div><b>{activeFilters.join(' · ')}</b>
+                <small>{'Osoby ' + filteredCrew.length + '/' + crew.length + ' · Dni ' + daysArr.length + '/' + dim + ' · '}Bilans za cały miesiąc</small>
+              </div>
+              <button type="button" onClick={resetRosterFilters}>
+                Pokaż wszystko
+              </button>
+            </div>
+          )}
+          {grafikViewMode === 'sheet' && rosterDays === 'short' && !!daysArr.length && (
+            <div className="rf-gaps print:hidden">
+              <strong>Braki w całej zmianie</strong>
+              <div>
+                {daysArr.map(d => {
+                  const dk = toDateKey(settings.year,grafikMonth,d);
+                  return <button type="button" key={dk} aria-label={'Pokaż obsadę ' + formatDatePL(dk) + ' · ' + rosterDates.missing[d]}
+                    onClick={() => {setBrush(null);setLookupDate(dk);setTodaySelectedDate(dk);setDayInfoModal(dk)}}>
+                    <b>{formatDatePL(dk).slice(0,5)}</b> {rosterDates.missing[d]} <span aria-hidden="true">›</span>
+                  </button>;
+                })}
               </div>
             </div>
-
-          <button aria-pressed={shiftsOnly} onClick={()=>setShiftsOnly(!shiftsOnly)}>Tylko dni zmiany</button>
-          <button onClick={()=>{setShiftsOnly(false);setFilterRole('ALL');setFilterQuery('')}}>Wyczyść filtry</button>
-          </div>}
-          {grafikViewMode==='sheet'&&(shiftsOnly||filterQuery||filterRole!=='ALL')&&<div className="filter-note">Widok filtrowany · {filteredCrew.length} z {crew.length} osób · {daysArr.length} dni. Bilans obejmuje cały miesiąc. <button onClick={()=>{setShiftsOnly(false);setFilterRole('ALL');setFilterQuery('')}}>Pokaż wszystko</button></div>}
+          )}
+          {grafikViewMode === 'sheet' && rosterDays === 'mine' && daysArr.length > 0 && (
+            <div className="rf-mine print:hidden">
+              <strong>Moje służby · wybierz dzień, aby zobaczyć podział</strong>
+              <div>
+                {daysArr.map(d => {
+                  const dk = toDateKey(settings.year,grafikMonth,d);
+                  return <button type="button" key={dk} aria-label={'Pokaż podział ' + formatDateWithDayPL(dk)}
+                    onClick={() => {setBrush(null);setTodaySelectedDate(dk);setActiveTab('today');window.scrollTo(0,0)}}>
+                    {DAYS_SHORT[getWeekdayIdx(grafikMonth,d,settings.year)]} <b>{pad2(d)}</b>
+                  </button>;
+                })}
+              </div>
+            </div>
+          )}
           {more&&<div className="roster-more">
             {grafikViewMode==='sheet' && <div className="sheet-toolbar">
               <div className="scale-picker" role="group" aria-label="Skala arkusza">
@@ -7142,8 +7513,9 @@ function SluzbaCore() {
           <>
 
           {!person || !duty ? (
-            <div className="lookup-empty" role="status">Brak osób spełniających kryteria.
-              <button onClick={()=>{setShiftsOnly(false);setFilterRole('ALL');setFilterQuery('')}}>Wyczyść filtry</button>
+            <div className="lookup-empty" role="status">
+              {!daysArr.length ? (rosterDays === 'short' ? 'We wszystkie dni zmiany obsada spełnia ustawione minima.' : 'W tym miesiącu nie masz wpisanych służb.') : 'Brak osób spełniających kryteria.'}
+              {!filterOpen && <button onClick={resetRosterFilters}>Wyczyść filtry</button>}
               {nextWorkDk && <button className="my-next" onClick={()=>openRosterAt(nextWorkDk,activeStaff.id)}>Moja służba · {formatDatePL(nextWorkDk).slice(0,5)}</button>}
             </div>
           ) : brush===null && detailOpen && (
@@ -7172,7 +7544,7 @@ function SluzbaCore() {
               </div>
               <div className="lookup-shortcuts">
                       <button type="button" className="hide-details" onClick={()=>setDetailOpen(false)}>Zwiń szczegóły</button>
-                {nextWorkDk && (date!==nextWorkDk || person.id!==activeStaff.id || shiftsOnly || filterRole!=='ALL' || filterQuery)
+                {nextWorkDk && (date!==nextWorkDk || person.id!==activeStaff.id || rosterDays !== 'all' || filterRole!=='ALL' || filterQuery)
                   ? <button className="my-next" onClick={()=>openRosterAt(nextWorkDk,activeStaff.id)}>
                       Moja służba · {formatDatePL(nextWorkDk).slice(0,5)}
                     </button>
@@ -7183,6 +7555,7 @@ function SluzbaCore() {
               </div>
             </section>
           )}
+          {person && daysArr.length > 0 && (
           <div ref={grafikWrapRef} className="roster-grid" onMouseOver={e=>{
               const wrap=e.currentTarget,cell=e.target.closest('[data-dk]');if(!cell||cell.dataset.same)return;
               wrap.querySelectorAll('[data-same]').forEach(x=>delete x.dataset.same);
@@ -7492,6 +7865,7 @@ function SluzbaCore() {
               </tbody>
             </table>
           </div>
+          )}
           </>
         )}
 
@@ -7878,49 +8252,15 @@ function SluzbaCore() {
     const myReqs = requests.filter((r) => r.staffId === targetId);
     const holidayDates = daysArr.map(d => toDateKey(settings.year, leaveMonth, d)).filter(dk => holidays[dk]?.isDayOff);
 
-    return (
-      <div className="space-y-3 text-xs">
-        <div className="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="leave-tabs inline-flex bg-slate-100 p-0.5 rounded-xl">
-              <button type="button" onClick={() => setLeaveSubView('my')} className={`px-3 py-1.5 rounded-lg font-black ${leaveSubView === 'my' ? 'bg-[#0F294A] text-white' : 'text-slate-700'}`}>Mój plan</button>
-              <button type="button" onClick={() => setLeaveSubView('all')} className={`px-3 py-1.5 rounded-lg font-black ${leaveSubView === 'all' ? 'bg-[#0F294A] text-white' : 'text-slate-700'}`}>Zbiorczy ({crew.length} os.)</button>
-            </div>
-            {!isClosed(monthId(leaveMonth)) && (leaveSubView==='my'?unlocked:canManageLeave) && (
-              <button type="button" className="leave-quick" aria-pressed={leaveBrush!==null}
-                onClick={()=>setLeaveBrush(leaveBrush===null?'?':null)}>{leaveBrush===null?'Szybkie wpisywanie':'Zakończ wpisywanie'}</button>
-            )}
-            {isAdmin&&<button type="button" disabled={xlsBusy} className="bg-emerald-700 text-white rounded-lg px-3 py-2 font-bold disabled:opacity-50" onClick={()=>xRun(true)}>{xlsBusy?'Przetwarzanie…':'Pobierz plan urlopów .xlsx'}</button>}
-            {canManageLeave && leaveSubView === 'my' && (
-              <select aria-label="Osoba w planie urlopów" value={leaveTargetId} onChange={(e) => setLeaveTargetId(e.target.value)} className="border border-slate-300 rounded-xl px-2.5 py-1.5 font-black bg-slate-50">
-                {crew.map((c) => <option key={c.id} value={c.id}>{c.id}. {c.short}</option>)}
-              </select>
-            )}
-          </div>
-
-          <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="bg-sky-50 border border-sky-300 rounded-xl p-2">
-              <div className="font-black text-sky-950">UW (wypocz.)</div>
-              <div className="font-black">{lvStat.usedUw}/{lvStat.dimUw} ({lvStat.remUw})</div>
-            </div>
-            <div className="bg-blue-50 border border-blue-300 rounded-xl p-2">
-              <div className="font-black text-blue-950">UD (dodatk.)</div>
-              <div className="font-black">{lvStat.usedUd}/{lvStat.dimUd} ({lvStat.remUd})</div>
-            </div>
-            <div className={`rounded-xl p-2 border ${lvStat.alert3009 ? 'bg-red-50 border-red-300 text-red-950' : 'bg-emerald-50 border-emerald-300 text-emerald-950'}`}>
-              <div className="font-black">ZALEGŁY 30.09</div>
-              <div className="font-black">{lvStat.alert3009 ? `⚠ +${lvStat.overdueUw}/${lvStat.overdueUd}` : '✔ Bez zaległości'}</div>
-            </div>
-          </div>
-
-          <div className="leave-months">
-            {MONTHS_SHORT.map((m, idx) => (
-              <button key={m} aria-pressed={leaveMonth===idx} aria-label={MONTHS_PL[idx]+(isClosed(monthId(idx))?' · zamknięty':'')} type="button" onClick={() => setLeaveMonth(idx)} className={`shrink-0 px-3 py-1.5 rounded-lg font-black border ${leaveMonth === idx ? 'bg-[#EA580C] text-white border-[#EA580C]' : 'bg-slate-50 text-slate-700 border-slate-300'}`}>
-                {closed[monthId(idx)]?'🔒 ':''}{m}
-              </button>
-            ))}
-          </div>
-
+    const teamDays = teamPlan.mode === 'shift'
+      ? daysArr.filter(d => isShiftDayZm1(leaveMonth, d, settings.year, settings.firstShiftDate))
+      : daysArr;
+    const teamRows = teamPlan.query ? crew.filter(c => matchesProfile(c, teamPlan.query, true)) : crew;
+    const changeTeamPlan = next => {
+      setLeaveBrush(null);
+      setTeamPlan(next);
+    };
+    const leaveLegend = (<>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-bold text-slate-700 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
             <span className="font-black text-[#0F294A]">Nasza zmiana (Z{settings.shiftNumber}):</span>
             <span className="inline-flex items-center gap-1"><span className="w-3.5 h-3.5 rounded border-2 border-[#EA580C] bg-orange-50 inline-block" /> Dzień służbowy</span>
@@ -7938,9 +8278,55 @@ function SluzbaCore() {
               {holidayDates.map(dk => <span key={dk}><b>{formatDatePL(dk).slice(0,5)}</b> {holidays[dk].name}</span>)}
             </div>
           )}
+        </>);
+    return (
+      <div className="leave-view space-y-3 text-xs">
+        <div className="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm space-y-2.5">
+          <div className="leave-toolbar">
+            <div className="leave-tabs inline-flex bg-slate-100 p-0.5 rounded-xl">
+              <button type="button" aria-pressed={leaveSubView === 'my'} onClick={() => setLeaveSubView('my')} className={`px-3 py-1.5 rounded-lg font-black ${leaveSubView === 'my' ? 'bg-[#0F294A] text-white' : 'text-slate-700'}`}>{canManageLeave ? 'Plan osoby' : 'Mój plan'}</button>
+              <button type="button" aria-pressed={leaveSubView === 'all'} onClick={() => setLeaveSubView('all')} className={`px-3 py-1.5 rounded-lg font-black ${leaveSubView === 'all' ? 'bg-[#0F294A] text-white' : 'text-slate-700'}`}>Zbiorczy ({crew.length} os.)</button>
+            </div>
+            {canManageLeave && leaveSubView === 'my' && (
+              <select aria-label="Osoba w planie urlopów" value={leaveTargetId} onChange={(e) => setLeaveTargetId(e.target.value)} className="border border-slate-300 rounded-xl px-2.5 py-1.5 font-black bg-white">
+                {crew.map((c) => <option key={c.id} value={c.id}>{c.id}. {c.name || c.short}</option>)}
+              </select>
+            )}
+            {!isClosed(monthId(leaveMonth)) && (leaveSubView==='my'?unlocked:canManageLeave) && (
+              <button type="button" className="leave-quick" aria-pressed={leaveBrush!==null}
+                onClick={()=>setLeaveBrush(leaveBrush===null?'?':null)}>{leaveBrush===null?'Szybkie wpisywanie':'Zakończ wpisywanie'}</button>
+            )}
+            {isAdmin&&<button type="button" disabled={xlsBusy} className="leave-export" title="Pobierz plan urlopów w formacie XLSX" onClick={()=>xRun(true)}>{xlsBusy?'Pobieranie…':'↓ XLSX'}</button>}
+          </div>
+
+          {leaveSubView === 'my' && (
+            <div className="leave-balance">
+              {[['UW',lvStat.remUw,lvStat.usedUw,lvStat.dimUw],['UD',lvStat.remUd,lvStat.usedUd,lvStat.dimUd]].map(([type,left,used,total]) =>
+                <div key={type} className={left < 0 ? 'is-over' : ''}>
+                  <span>Pozostało {type}</span>
+                  <strong>{left} dni</strong>
+                  <small>Wpisano {used} z {total}</small>
+                </div>
+              )}
+              <div className={lvStat.alert3009 ? 'is-over' : 'is-clear'}>
+                <span>Do 30.09</span>
+                {lvStat.alert3009 ? <><b>UW {lvStat.overdueUw} dni</b><b>UD {lvStat.overdueUd} dni</b></> : <b>Bez zaległości</b>}
+              </div>
+            </div>
+          )}
+
+          <div className="leave-months">
+            {MONTHS_SHORT.map((m, idx) => (
+              <button key={m} aria-pressed={leaveMonth===idx} aria-label={MONTHS_PL[idx]+(isClosed(monthId(idx))?' · zamknięty':'')} type="button" onClick={() => setLeaveMonth(idx)} className={`shrink-0 px-3 py-1.5 rounded-lg font-black border ${leaveMonth === idx ? 'bg-[#EA580C] text-white border-[#EA580C]' : 'bg-slate-50 text-slate-700 border-slate-300'}`}>
+                {closed[monthId(idx)] && <Lock aria-hidden="true" className="w-3 h-3" />}{m}
+              </button>
+            ))}
+          </div>
+
+          {isClosed(monthId(leaveMonth)) && <p className="font-bold text-slate-700">Miesiąc zamknięty. Plan jest dostępny tylko do odczytu.</p>}
         </div>
 
-        {!unlocked && !canManageLeave && leaveSubView === 'my' && (
+        {!isClosed(monthId(leaveMonth)) && !unlocked && !canManageLeave && leaveSubView === 'my' && (
           <div className="bg-amber-50 border border-amber-300 rounded-2xl p-3 space-y-2">
             <div className="font-black text-amber-950 flex items-center gap-1.5"><Lock className="w-4 h-4" /> Plan Urlopów zablokowany przez Dowódcę</div>
             <div className="leave-key">
@@ -7953,10 +8339,10 @@ function SluzbaCore() {
         {leaveSubView === 'my' ? (
           <div className="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <div className="font-black text-[#0F294A]">{MONTHS_PL[leaveMonth]} {settings.year} — {targetMember.short}</div>
-              <span className={`font-black px-2.5 py-1 rounded-full inline-flex items-center gap-1 ${unlocked ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-200 text-slate-800'}`}>
+              <div className="text-sm font-bold text-[#0F294A]">{MONTHS_PL[leaveMonth]} {settings.year} — {targetMember.short}</div>
+              <span className={`shrink-0 font-bold px-2.5 py-1 rounded-full inline-flex items-center gap-1 ${unlocked ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-200 text-slate-800'}`}>
                 {unlocked ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
-                {unlocked ? 'Edycja aktywna' : 'Podgląd'}
+                {unlocked ? 'Edycja' : 'Podgląd'}
               </span>
             </div>
             {unlocked && (() => {
@@ -7975,9 +8361,11 @@ function SluzbaCore() {
                 if (typeof hv === 'number') harmHrs += hv;
               }
               return (
-                <div className="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2">
-                  <div className="font-black text-[#0F294A]">Szybkie wpisanie zakresem (Od–Do):</div>
+                <details className="leave-period" key={targetId + monthId(leaveMonth)}>
+                  <summary>Wpisz zakres dat</summary>
+                  <div className="space-y-2 p-2">
                   <div className="leave-range">
+                    <label>Rodzaj urlopu
                     <select
                       aria-label="Typ urlopu do wpisania zakresem"
                       value={leaveRangeForm.type}
@@ -7990,6 +8378,8 @@ function SluzbaCore() {
                       <option value="OP">OP — Opieka</option>
                       <option value="WS">WS — Wolna sł.</option>
                     </select>
+                    </label>
+                    <label>Od
                     <input
                       type="date"
                       aria-label="Urlop od dnia"
@@ -7999,7 +8389,7 @@ function SluzbaCore() {
                       onChange={(e) => setLeaveRangeForm((p) => ({ ...p, dateFrom: e.target.value, dateTo: e.target.value > p.dateTo ? e.target.value : p.dateTo }))}
                       className="min-h-[36px] border border-slate-300 rounded-xl px-2 py-1 font-bold bg-white"
                     />
-                    <span className="font-bold text-slate-500">–</span>
+                    </label><label>Do
                     <input
                       type="date"
                       aria-label="Urlop do dnia"
@@ -8009,6 +8399,7 @@ function SluzbaCore() {
                       onChange={(e) => setLeaveRangeForm((p) => ({ ...p, dateTo: e.target.value }))}
                       className="min-h-[36px] border border-slate-300 rounded-xl px-2 py-1 font-bold bg-white"
                     />
+                    </label>
                     <button
                       type="button"
                       disabled={!keys.length || blocked.length > 0}
@@ -8032,12 +8423,13 @@ function SluzbaCore() {
                     <div className="text-[11px] font-bold text-red-700">Wybierz poprawny zakres dat (maks. 31 dni w roku {settings.year}).</div>
                   )}
                 </div>
+                </details>
               );
             })()}
             <div className="grid grid-cols-7 gap-1 text-center font-black text-slate-600">
               {DAYS_SHORT.map((w) => <div key={w}>{w}</div>)}
             </div>
-            <div className="grid grid-cols-7 gap-1">
+            <div className="leave-calendar grid grid-cols-7 gap-1">
               {Array.from({ length: getWeekdayIdx(leaveMonth, 1, settings.year) }).map((_, i) => <div key={`lsp-${i}`} />)}
               {daysArr.map((d) => {
                 const dk = toDateKey(settings.year, leaveMonth, d);
@@ -8085,6 +8477,7 @@ function SluzbaCore() {
                 );
               })}
             </div>
+            {leaveLegend}
 
             {(() => {
               const yearPrefix = `${settings.year}-`;
@@ -8154,16 +8547,21 @@ function SluzbaCore() {
             )}
           </div>
         ) : (
-          <div className="bg-white rounded-2xl border border-slate-300 shadow-sm overflow-x-auto max-h-[70dvh]">
+          <>
+          <ListFilters label="Filtry planu zbiorczego" hint="Nazwisko, imię lub numer"
+            options={[['all','Cały miesiąc'],['shift','Tylko służby Z' + settings.shiftNumber]]}
+            value={teamPlan} change={changeTeamPlan} count={teamRows.length} total={crew.length} unit="Osoby" />
+          {teamRows.length === 0 ? <p className="list-empty">Nie znaleziono osoby. Sprawdź nazwisko lub numer.</p> : (
+          <div key={teamPlan.mode + monthId(leaveMonth)} tabIndex={0} role="region" aria-label="Zbiorczy plan urlopów" className="bg-white rounded-2xl border border-slate-300 shadow-sm overflow-x-auto max-h-[70dvh]">
             <table className="w-full text-center border-collapse text-xs select-none">
               <thead className="sticky top-0 z-20">
                 <tr className="bg-[#0F294A] text-white">
                   <th scope="col" className="sticky left-0 z-30 bg-[#0F294A] text-left px-2.5 py-2 min-w-[130px]">Urlopy — {MONTHS_PL[leaveMonth]}</th>
-                  {daysArr.map((d) => {
+                  {teamDays.map((d) => {
                     const dk = toDateKey(settings.year, leaveMonth, d);
                     return (
                       <th key={d} scope="col" title={leaveDateLabel(dk)} aria-label={leaveDateLabel(dk)}
-                        className={`min-w-[36px] py-1 border-r border-slate-600/60 ${isShiftDayZm1Key(dk, settings.firstShiftDate) ? 'bg-[#C2410C]' : 'bg-[#1E3A8A]'}`}>
+                        className={`min-w-[42px] py-1 border-r border-slate-600/60 ${isShiftDayZm1Key(dk, settings.firstShiftDate) ? 'bg-[#C2410C]' : 'bg-[#1E3A8A]'}`}>
                         <div className="font-bold">{DAYS_SHORT[getWeekdayIdx(leaveMonth, d, settings.year)]}</div>
                         <div className="font-black">{holidays[dk]?.isDayOff && <span aria-hidden="true" className="text-amber-200">★ </span>}{d}</div>
                       </th>
@@ -8173,12 +8571,12 @@ function SluzbaCore() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
-                {crew.map((c) => {
+                {teamRows.map((c) => {
                   const st = leavesByStaff[c.id] || evaluateLeaves(c.id, leaves, admin.entitlements, crew, settings.year);
                   return (
                     <tr key={c.id}>
-                      <th scope="row" className="sticky left-0 z-10 bg-white text-left px-2.5 py-1.5 font-black border-r border-slate-300 whitespace-nowrap">{c.id}. {c.short}</th>
-                      {daysArr.map((d) => {
+                      <th scope="row" className="sticky left-0 z-10 bg-white text-left px-2.5 py-1.5 font-black border-r border-slate-300 team-name">{c.id}. {c.short}</th>
+                      {teamDays.map((d) => {
                         const dk = toDateKey(settings.year, leaveMonth, d);
                         const code = leaves[`${c.id}|${dk}`] || '';
                         const isShift = isShiftDayZm1(leaveMonth, d, settings.year, settings.firstShiftDate);
@@ -8197,7 +8595,7 @@ function SluzbaCore() {
                                 if (leaveBrush !== null) { setLeaveEntry(c.id, dk, leaveBrush); return; }
                                 setLeaveModalDate({ staffId: c.id, dateKey: dk });
                               }}
-                              className={`relative w-full min-h-[38px] pt-[10px] pb-0.5 px-0.5 font-black flex items-center justify-center overflow-hidden ${code ? cellBadgeStyle(code) : emptyBgCls}`}
+                              className={`relative w-full min-h-[44px] pt-[10px] pb-0.5 px-0.5 font-black flex items-center justify-center overflow-hidden ${code ? cellBadgeStyle(code) : emptyBgCls}`}
                             >
                               <span>{code}</span>
                               {harmVal ? (
@@ -8214,8 +8612,8 @@ function SluzbaCore() {
                   );
                 })}
                 <tr className="bg-slate-200 font-black">
-                  <th scope="row" className="sticky left-0 z-10 bg-[#0F294A] text-white text-left px-2.5 py-2">WOLNE / LIMIT</th>
-                  {daysArr.map((d) => {
+                  <th scope="row" className="sticky left-0 z-10 bg-[#0F294A] text-white text-left px-2.5 py-2">Cała zmiana<br/>Wolne / limit</th>
+                  {teamDays.map((d) => {
                     const dk = toDateKey(settings.year, leaveMonth, d);
                     const abs = absenceForDay(dk);
                     return (
@@ -8230,6 +8628,9 @@ function SluzbaCore() {
               </tbody>
             </table>
           </div>
+          )}
+          {leaveLegend}
+            </>
         )}
       </div>
     );
@@ -8237,8 +8638,18 @@ function SluzbaCore() {
 
   const renderZabezpTab = () => {
     const sorted = [...events].sort((a, b) => `${a.dateKey} ${a.time}`.localeCompare(`${b.dateKey} ${b.time}`));
-    const upcoming = sorted.filter((e) => e.dateKey >= todayKey);
-    const archive = sorted.filter((e) => e.dateKey < todayKey);
+    const matchTask = listSearch(taskList.query);
+    const visibleEvents = sorted.filter(ev => {
+      const ids = Array.isArray(ev.assignedIds) ? ev.assignedIds : [];
+      if (taskList.mode === 'mine' && !ids.includes(activeStaff.id)) return false;
+      if (taskList.mode === 'empty' && ids.length > 0) return false;
+      if (!taskList.query) return true;
+      return matchTask(ev.title, ev.note, ev.vehicle, TASK_NAMES[ev.type] || ev.type,
+        formatDatePL(ev.dateKey), ev.time, ...crew.filter(c => ids.includes(c.id)).map(c => c.name));
+    });
+    const upcoming = visibleEvents.filter(ev => ev.dateKey >= todayKey);
+    const archive = visibleEvents.filter(ev => ev.dateKey < todayKey);
+    const taskGroups = [['Nadchodzące', upcoming], ['Archiwum', archive]];
     const rotationCounts = computeDispatchRotation(events, crew, settings.year);
 
     const formDate = eventForm.dateKey || todayKey;
@@ -8258,6 +8669,15 @@ function SluzbaCore() {
         rotCount: rotationCounts[c.id] || 0,
       };
     });
+    const visibleCrew = crewWithDuty.filter(c =>
+      (!ceOnly || c.hasCE) && (taskFilter === 'duty' ? c.onDuty : taskFilter === 'picked' ? formAssigned.includes(c.id) : true));
+        const closeTask = () => {
+          setEventForm({ id: null, dateKey: todayKey, time: '08:00', timeEnd: '', type: 'zabezpieczenie', vehicle: 'GBA 3/16', assignedIds: [], title: '', note: '' });
+          setTaskOpen(false);
+          setCeOnly(false);
+          setTaskFilter('all');
+          window.scrollTo(0, 0);
+        };
 
     const toggleAssigned = (sid) => {
       setEventForm((p) => {
@@ -8292,7 +8712,8 @@ function SluzbaCore() {
         setEvents((prev) => [{ ...payload, id: `ev_${Date.now()}`, author: isAdmin ? 'Dowódca' : activeStaff.short }, ...prev]);
         addAudit(`Dodano zadanie ${formatDatePL(payload.dateKey)}: ${payload.title}${payload.vehicle ? ` (${payload.vehicle}, ${payload.assignedIds.length} os.)` : ''}`);
       }
-      setEventForm({ id: null, dateKey: todayKey, time: '08:00', timeEnd: '', type: 'zabezpieczenie', vehicle: 'GBA 3/16', assignedIds: [], title: '', note: '' });
+      setTaskList(DEFAULT_LIST_FILTER);
+      closeTask();
       showToast('Zapisano zadanie wyjazdowe.');
     };
 
@@ -8317,30 +8738,32 @@ function SluzbaCore() {
     };
 
     return (
-      <div className="space-y-3 text-xs">
-        {canPostAnnounce ? (
-        <div className="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="font-black text-[#0F294A] text-sm">
-              {eventForm.id ? 'Edytuj zadanie wyjazdowe' : '+ Nowe zadanie wyjazdowe / zabezpieczenie'}
-            </div>
-          </div>
+      <div className="tasks-view space-y-3">
+        <div className="task-top">
+          <h2>Zabezpieczenia</h2>
+          {canPostAnnounce && <button type="button" aria-expanded={taskOpen} onClick={() => setTaskOpen(open => !open)}>
+            {taskOpen ? 'Zwiń formularz' : eventForm.id ? 'Wróć do edycji' : eventForm.title || formAssigned.length || eventForm.note ? 'Wróć do wpisu' : '+ Nowe zadanie'}
+          </button>}
+        </div>
+        {canPostAnnounce ? taskOpen && (
+          <div className="task-editor bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-3">
+            <h3>{eventForm.id ? 'Edytuj zadanie' : 'Nowe zadanie'}</h3>
 
           <div className="task-fields">
             <label className="space-y-0.5">
-              <span className="font-bold text-slate-600">Data:</span>
+              <span className="font-bold text-slate-600">Data</span>
               <input type="date" min={`${settings.year}-01-01`} max={`${settings.year}-12-31`} value={eventForm.dateKey} onChange={(e) => setEventForm((p) => ({ ...p, dateKey: e.target.value }))} className="w-full min-h-[38px] border border-slate-300 rounded-xl px-2 py-1 font-bold" />
             </label>
             <label className="space-y-0.5">
-              <span className="font-bold text-slate-600">Od godz.:</span>
+              <span className="font-bold text-slate-600">Od godziny</span>
               <input type="time" value={eventForm.time} onChange={(e) => setEventForm((p) => ({ ...p, time: e.target.value }))} className="w-full min-h-[38px] border border-slate-300 rounded-xl px-2 py-1 font-bold" />
             </label>
             <label className="space-y-0.5">
-              <span className="font-bold text-slate-600">Do godz. (opc.):</span>
+              <span className="font-bold text-slate-600">Do godziny (opc.)</span>
               <input type="time" value={eventForm.timeEnd || ''} onChange={(e) => setEventForm((p) => ({ ...p, timeEnd: e.target.value }))} className="w-full min-h-[38px] border border-slate-300 rounded-xl px-2 py-1 font-bold" />
             </label>
             <label className="space-y-0.5">
-              <span className="font-bold text-slate-600">Typ:</span>
+              <span className="font-bold text-slate-600">Rodzaj zadania</span>
               <select value={eventForm.type} onChange={(e) => setEventForm((p) => ({ ...p, type: e.target.value }))} className="w-full min-h-[38px] border border-slate-300 rounded-xl px-2 py-1 font-bold bg-slate-50">
                 <option value="zabezpieczenie">Zabezpieczenie</option>
                 <option value="gospodarczy">Wyjazd gospodarczy</option>
@@ -8349,33 +8772,45 @@ function SluzbaCore() {
               </select>
             </label>
             <label className="space-y-0.5">
-              <span className="font-bold text-slate-600">Pojazd:</span>
+              <span className="font-bold text-slate-600">Pojazd</span>
               <select value={eventForm.vehicle || ''} onChange={(e) => setEventForm((p) => ({ ...p, vehicle: e.target.value }))} className="w-full min-h-[38px] border border-slate-300 rounded-xl px-2 py-1 font-bold bg-slate-50">
                 {VEHICLE_OPTIONS.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
               </select>
             </label>
           </div>
 
+            <div className="task-text">
             <label className="task-label">Tytuł zadania<input type="text" value={eventForm.title} onChange={(e) => setEventForm((p) => ({ ...p, title: e.target.value }))} placeholder="Np. ćwiczenia obiektowe" className="w-full min-h-[40px] border border-slate-300 rounded-xl px-3 py-2 font-bold" /></label>
             <label className="task-label">Szczegóły i lokalizacja<input type="text" value={eventForm.note} onChange={(e) => setEventForm((p) => ({ ...p, note: e.target.value }))} placeholder="Miejsce, sprzęt, uwagi" className="w-full min-h-[38px] border border-slate-300 rounded-xl px-3 py-1.5" /></label>
+            </div>
 
           {/* Wybór obsady wyjazdu */}
           <div className="bg-slate-50 border border-slate-200 rounded-2xl p-2.5 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="font-black text-[#0F294A]">
-                Obsada wyjazdu ({formAssigned.length} os.) — <span className="font-semibold text-slate-600">zielona kropka = na służbie {formatDatePL(formDate)}, liczba = wyjazdy w roku</span>
+                Obsada wyjazdu · {formAssigned.length} os.
               </div>
               <div className="flex gap-1.5">
                 {formAssigned.length > 0 && (
                   <button type="button" onClick={() => setEventForm((p) => ({ ...p, assignedIds: [] }))} className="px-2.5 py-1 rounded-lg bg-slate-200 text-slate-800 font-bold">
-                    Wyczyść
+                    Wyczyść obsadę
                   </button>
                 )}
               </div>
             </div>
+            <div role="group" aria-label="Filtr obsady" className="crew-filter">
+                {[['all','Wszyscy'],['duty','Na służbie'],['picked','Wybrani']].map(([value,label]) =>
+                  <button type="button" key={value} aria-pressed={taskFilter === value} onClick={() => setTaskFilter(value)}>{label}</button>
+                )}
+              </div>
+              <div className="crew-help">
+                <button type="button" aria-pressed={ceOnly} onClick={() => setCeOnly(v => !v)}>Tylko C+E</button>
+                <span><span className="text-emerald-700">● Na służbie {formatDatePL(formDate)}</span><br/>Liczba przy nazwisku oznacza wyjazdy w roku.</span>
+              </div>
+              {!visibleCrew.length && <p role="status">{ceOnly ? 'Brak osób z C+E w tej grupie.' : taskFilter === 'duty' ? 'Nikt z tej listy nie pełni służby w tym dniu.' : 'Nie wybrano jeszcze żadnej osoby.'}</p>}
 
             <div className="task-crew">
-              {crewWithDuty.map((c) => {
+              {visibleCrew.map((c) => {
                 const picked = formAssigned.includes(c.id);
                 return (
                   <button
@@ -8389,7 +8824,7 @@ function SluzbaCore() {
                         ? 'bg-[#0F294A] text-white border-[#0F294A] shadow-sm'
                         : c.onDuty
                           ? 'bg-white border-emerald-300 text-slate-900 hover:bg-emerald-50'
-                          : 'bg-slate-100 border-slate-200 text-slate-500 hover:bg-slate-200'
+                          : 'bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200'
                     }`}
                   >
                     <span className="flex items-center gap-1 font-bold">
@@ -8408,7 +8843,7 @@ function SluzbaCore() {
             {/* Pasek kontroli operacyjnej */}
             {(formAssigned.length > 0 || eventForm.vehicle) && (
               <div className={`p-2 rounded-xl border font-semibold flex flex-wrap items-center justify-between gap-2 ${
-                formEval.warnings.length > 0 ? 'bg-amber-50 border-amber-400 text-amber-950' : 'bg-emerald-50 border-emerald-300 text-emerald-950'
+                formEval.warnings.length > 0 || (formEval.needsCE && !formEval.hasCE) ? 'bg-amber-50 border-amber-400 text-amber-950' : 'bg-emerald-50 border-emerald-300 text-emerald-950'
               }`}>
                 <div className="flex flex-wrap gap-3 font-black">
                   <span>🚒 Wyjazd: {formEval.assignedCount} os.{eventForm.vehicle ? ` (${eventForm.vehicle})` : ''}</span>
@@ -8430,15 +8865,11 @@ function SluzbaCore() {
             )}
           </div>
 
-          <div className="flex gap-2">
+          <div className="task-actions flex gap-2">
             <button type="button" onClick={saveEvent} className="min-h-[40px] px-4 py-2 rounded-xl bg-[#EA580C] hover:bg-orange-700 text-white font-black">
               {eventForm.id ? 'Zapisz zmiany' : 'Dodaj zadanie'}
             </button>
-            {eventForm.id && (
-              <button type="button" onClick={() => setEventForm({ id: null, dateKey: todayKey, time: '08:00', timeEnd: '', type: 'zabezpieczenie', vehicle: 'GBA 3/16', assignedIds: [], title: '', note: '' })} className="min-h-[40px] px-3 py-2 rounded-xl bg-slate-200 font-bold">
-                Anuluj
-              </button>
-            )}
+            <button type="button" onClick={closeTask} className="px-4 rounded-xl bg-slate-100 font-bold">Anuluj</button>
           </div>
         </div>
         ) : (
@@ -8447,11 +8878,18 @@ function SluzbaCore() {
           </div>
         )}
 
-        {[['Nadchodzące', upcoming], ['Archiwum', archive]].map(([title, arr]) => (
+        {(events.length > 0 || taskList.mode !== 'all' || !!taskList.query) && (
+          <ListFilters label="Filtry zadań" hint="Zadanie, pojazd lub osoba"
+            options={[['all','Wszystkie'],['mine','Moje'],['empty','Bez obsady']]}
+            value={taskList} change={next => { setConfirmDeleteEvId(null); setTaskList(next); }}
+            count={visibleEvents.length} total={events.length} unit="Zadania" />
+        )}
+        {!visibleEvents.length && events.length > 0 && <p className="list-empty">Żadne zadanie nie pasuje do filtrów.</p>}
+        {taskGroups.filter(([,arr]) => arr.length || !events.length).map(([title, arr]) => (
           <div key={title} className="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-2">
-            <div className="font-black text-[#0F294A]">{title} ({arr.length})</div>
+            <h3>{title} <span>{arr.length}</span></h3>
             {arr.length === 0 ? (
-              <div className="text-slate-600">Brak wpisów.</div>
+              <div className="text-slate-600">{title === 'Nadchodzące' ? 'Brak zaplanowanych zadań.' : 'Brak zakończonych zadań.'}</div>
             ) : arr.map((ev) => {
               const evAssigned = Array.isArray(ev.assignedIds) ? ev.assignedIds : [];
               const evNames = evAssigned.map((id) => crew.find((c) => c.id === id)?.short).filter(Boolean);
@@ -8459,16 +8897,17 @@ function SluzbaCore() {
                 ? evaluateDispatchTask(ev, entries, lapanka, crew, schedules, admin, swaps)
                 : null;
               return (
-                <div key={ev.id} className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                <div key={ev.id} className="task-entry p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="space-y-1">
                       <div className="font-black text-[#0F294A] flex flex-wrap items-center gap-1.5">
                         <span className="text-[#C2410C]">{formatDateWithDayPL(ev.dateKey)} {ev.time}{ev.timeEnd ? `–${ev.timeEnd}` : ''}</span>
                         {ev.vehicle && <span className="px-2 py-0.5 rounded-md bg-[#0F294A] text-white text-[10px]">🚒 {ev.vehicle}</span>}
-                        <span className="px-2 py-0.5 rounded-md bg-slate-200 text-slate-800 text-[10px] uppercase">{ev.type}</span>
-                        <span>• {ev.title}</span>
+                        <span className="px-2 py-0.5 rounded-md bg-slate-200 text-slate-800 text-[10px] uppercase">{TASK_NAMES[ev.type] || ev.type}</span>
+                        <span className="w-full text-[15px]">{ev.title}</span>
                       </div>
                       {ev.note && <div className="text-slate-700">{ev.note}</div>}
+                      {!evAssigned.length && <span className="inline-block px-2 py-1 bg-amber-100 text-amber-950 rounded-lg font-bold">Bez obsady</span>}
                       {evNames.length > 0 && (
                         <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                           <span className="font-black text-slate-700">Obsada ({evNames.length}):</span>
@@ -8486,7 +8925,7 @@ function SluzbaCore() {
                         <div className="text-[11px] font-bold text-red-700">⚠ {evEval.warnings.join(' • ')}</div>
                       )}
                     </div>
-                    <div className="flex flex-wrap gap-1.5">
+                    <div className="task-tools flex flex-wrap gap-1.5">
                       {canEditGrafik && evAssigned.length > 0 && (
                         <>
                           <button type="button" onClick={() => applyTaskCodeToGrafik(ev, 'DEL')} title="Wpisz DEL w Grafiku przypisanym osobom" className="px-2 py-1.5 rounded-lg bg-violet-200 text-violet-950 font-black">Wpisz DEL</button>
@@ -8496,9 +8935,11 @@ function SluzbaCore() {
                       <button type="button" onClick={() => jumpToGrafik(ev.dateKey)} className="px-2.5 py-1.5 rounded-lg bg-sky-100 text-sky-950 font-black">Grafik →</button>
                       {canPostAnnounce && (
                         <>
-                          <button type="button" onClick={() => setEventForm({ vehicle: '', assignedIds: [], timeEnd: '', ...ev })} className="px-2.5 py-1.5 rounded-lg bg-slate-200 text-slate-900 font-black">Edytuj</button>
+                          <button type="button" onClick={() => openTask({ vehicle: '', assignedIds: [], timeEnd: '', ...ev })} className="px-2.5 py-1.5 rounded-lg bg-slate-200 text-slate-900 font-black">Edytuj</button>
                           {confirmDeleteEvId === ev.id ? (
+                            <><button type="button" onClick={() => setConfirmDeleteEvId(null)} className="rounded-lg px-3 bg-white font-bold">Anuluj</button>
                             <button type="button" onClick={() => { if(stopClosed(ev.dateKey))return; setEvents((p) => p.filter((x) => x.id !== ev.id)); setConfirmDeleteEvId(null); addAudit(`Usunięto zdarzenie: ${ev.title}`); }} className="px-2.5 py-1.5 rounded-lg bg-red-700 text-white font-black">Potwierdź</button>
+                            </>
                           ) : (
                             <button type="button" onClick={() => setConfirmDeleteEvId(ev.id)} className="px-2.5 py-1.5 rounded-lg bg-red-100 text-red-900 font-black">Usuń</button>
                           )}
@@ -8519,7 +8960,19 @@ function SluzbaCore() {
   const renderHarmTab = () => {
     const norms = getMonthlyNormsArray(admin);
     const periodTarget = harmPeriod === 'H1' ? norms.slice(0, 6).reduce((a, b) => a + b, 0) : norms.slice(6).reduce((a, b) => a + b, 0);
-    const activeSchedules = h2Preview && harmPeriod === 'H2' ? h2Preview : schedules;
+    const previewing = isAdmin && !!h2Preview && harmPeriod === 'H2';
+        // Zachowaj zamknięte miesiące i wpisy spoza wybranego półrocza również w podglądzie.
+        const mergeH2 = (current) => {
+          const editable = dk => dk.startsWith(settings.year + '-') && Number(dk.slice(5, 7)) >= 7 && !isClosed(dk);
+          const next = { ...current };
+          for (const {id} of crew) {
+            const kept = Object.entries(current[id] || {}).filter(([dk]) => !editable(dk));
+            const generated = Object.entries(h2Preview[id] || {}).filter(([dk]) => editable(dk));
+            next[id] = Object.fromEntries([...kept, ...generated]);
+          }
+          return next;
+        };
+        const activeSchedules = previewing ? mergeH2(schedules) : schedules;
     const st = evaluateHarmStats(harmStaffId, activeSchedules, harmPeriod, settings.year, settings.firstShiftDate, periodTarget);
     const periodMonths = harmPeriod === 'H1' ? [0, 1, 2, 3, 4, 5] : [6, 7, 8, 9, 10, 11];
     const periodDates = getShiftDatesForPeriod(harmPeriod, settings.year, settings.firstShiftDate);
@@ -8537,15 +8990,15 @@ function SluzbaCore() {
     };
 
     return (
-      <div className="space-y-3 text-xs">
+      <div className="harm-view space-y-3 text-xs">
         <div className="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="inline-flex bg-slate-100 p-0.5 rounded-xl">
+            <div className="harm-period inline-flex bg-slate-100 p-0.5 rounded-xl">
               {[['H1', 'I Półrocze (H1)'], ['H2', 'II Półrocze (H2)']].map(([p, l]) => (
-                <button key={p} type="button" onClick={() => setHarmPeriod(p)} className={`px-3 py-1.5 rounded-lg font-black ${harmPeriod === p ? 'bg-[#0F294A] text-white' : 'text-slate-700'}`}>{l}</button>
+                <button aria-pressed={harmPeriod === p} key={p} type="button" onClick={() => setHarmPeriod(p)} className={`px-3 py-1.5 rounded-lg font-black ${harmPeriod === p ? 'bg-[#0F294A] text-white' : 'text-slate-700'}`}>{l}</button>
               ))}
             </div>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="harm-propose flex flex-wrap gap-1.5">
               {harmPeriod === 'H2' && isAdmin && (
                 <button
                   type="button"
@@ -8558,42 +9011,31 @@ function SluzbaCore() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="harm-summary">
             <select aria-label="Osoba w harmonogramie" value={harmStaffId} onChange={(e) => setHarmStaffId(e.target.value)} className="min-h-[40px] border border-slate-300 rounded-xl px-3 py-1.5 font-black bg-slate-50">
               {crew.map((c) => <option key={c.id} value={c.id}>{c.id}. {c.rank} {c.name}</option>)}
             </select>
-            <div className="flex flex-wrap gap-2 font-black">
-              <span className={`px-2.5 py-1.5 rounded-xl ${st.diff === 0 ? 'bg-emerald-100 text-emerald-900' : 'bg-red-100 text-red-900'}`}>
-                {st.totalHours}h / {periodTarget}h ({st.diff > 0 ? `+${st.diff}h` : `${st.diff}h`})
-              </span>
-              <span className={`px-2.5 py-1.5 rounded-xl ${st.doubleHoles === 0 ? 'bg-slate-200 text-slate-900' : 'bg-red-700 text-white'}`}>
-                2 dziury pod rząd: {st.doubleHoles}
-              </span>
-              <span className={`px-2.5 py-1.5 rounded-xl ${st.maxHolesInMonth <= 3 ? 'bg-slate-200 text-slate-900' : 'bg-amber-300 text-slate-950'}`}>
-                Najwięcej luk w miesiącu: {st.maxHolesInMonth}
-              </span>
+            <div className="harm-totals">
+              <div>Plan<strong>{st.totalHours} h</strong></div>
+              <div>Norma<strong>{periodTarget} h</strong></div>
+              <div className={st.diff ? 'is-over' : 'is-clear'}>Różnica<strong>{st.diff > 0 ? '+' : ''}{st.diff} h</strong></div>
             </div>
           </div>
+          <div className="harm-gaps">
+                <span>Pary kolejnych luk <b>{st.doubleHoles}</b></span>
+                <span>Najwięcej luk w miesiącu <b>{st.maxHolesInMonth}</b></span>
+              </div>
+              <p className="text-slate-600">{previewing ? 'Podgląd propozycji bez edycji dni.' : isAdmin ? 'Kliknij dzień, aby zmienić wpis. Kolejność zmian to 17 h → 8 h → luka → 17 h.' : 'Harmonogram tylko do odczytu.'}</p>
 
-          {h2Preview && harmPeriod === 'H2' && (
+          {previewing && (
             <div className="bg-amber-50 border border-amber-400 rounded-2xl p-3 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-black text-amber-950">Podgląd propozycji H2 ({periodTarget}h) — sprawdź przed zatwierdzeniem:</span>
+                <span className="font-bold text-amber-950">Propozycja H2 · norma {periodTarget} h. Sprawdź godziny i luki przed zatwierdzeniem. Zamknięte miesiące pozostaną bez zmian.</span>
                 <div className="flex gap-2">
                   <button
                     type="button"
                     onClick={() => {
-                      setSchedules((prev) => {
-                        const next = { ...prev };
-                        crew.forEach((c) => {
-                          const kept = {};
-                          Object.entries(prev[c.id] || {}).forEach(([k, v]) => {
-                            if (Number(k.slice(5, 7)) <= 6) kept[k] = v;
-                          });
-                          next[c.id] = { ...kept, ...(h2Preview[c.id] || {}) };
-                        });
-                        return next;
-                      });
+                      setSchedules(mergeH2);
                       setH2Preview(null);
                       addAudit(`Zatwierdzono wygenerowany Harmonogram H2 (${periodTarget}h)`);
                       showToast('Zatwierdzono Harmonogram H2!');
@@ -8605,25 +9047,25 @@ function SluzbaCore() {
                   <button type="button" onClick={() => setH2Preview(null)} className="px-3 py-1.5 rounded-xl bg-slate-200 text-slate-900 font-black">Odrzuć</button>
                 </div>
               </div>
-              <div className="overflow-x-auto">
-                <table className="w-full text-center border-collapse text-xs bg-white rounded-xl overflow-hidden">
+              <div className="harm-comparison overflow-x-auto" tabIndex={0} role="region" aria-label="Godziny i luki w propozycji H2">
+                <table className="w-full text-center border-collapse text-xs bg-white rounded-xl">
                   <thead>
                     <tr className="bg-[#0F294A] text-white">
                       <th scope="col" className="text-left px-2 py-1">Funkcjonariusz</th>
-                      <th scope="col">Godz.</th><th scope="col">2 dziury</th><th scope="col">Maks. w miesiącu</th>
+                      <th scope="col">Godziny</th><th scope="col">Pary luk</th><th scope="col">Maks. luk / mies.</th>
                       {periodMonths.map((m) => <th key={m} scope="col">{MONTHS_SHORT[m]}</th>)}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200">
                     {crew.map((c) => {
-                      const ps = evaluateHarmStats(c.id, h2Preview, 'H2', settings.year, settings.firstShiftDate, periodTarget);
+                      const ps = evaluateHarmStats(c.id, activeSchedules, 'H2', settings.year, settings.firstShiftDate, periodTarget);
                       return (
                         <tr key={c.id}>
                           <td className="text-left px-2 py-1 font-bold">{c.id}. {c.short}</td>
-                          <td className="font-black text-emerald-800">{ps.totalHours}h</td>
+                          <td className={ps.diff ? 'font-bold text-amber-900' : 'font-bold text-emerald-800'}>{ps.totalHours}h</td>
                           <td className={ps.doubleHoles ? 'text-red-700 font-black' : ''}>{ps.doubleHoles}</td>
                           <td className={ps.maxHolesInMonth > 3 ? 'text-amber-800 font-black' : ''}>{ps.maxHolesInMonth}</td>
-                          {periodMonths.map((m) => <td key={m}>{ps.holesPerMonth[m] || 0} dz.</td>)}
+                          {periodMonths.map((m) => <td key={m}>{ps.holesPerMonth[m] || 0}</td>)}
                         </tr>
                       );
                     })}
@@ -8634,26 +9076,29 @@ function SluzbaCore() {
           )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+        <div className="harm-grid">
           {periodMonths.map((m) => {
             const mShifts = periodDates.filter((dk) => Number(dk.slice(5, 7)) - 1 === m);
             return (
               <div key={m} className="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm space-y-2">
-                <div className="font-black text-[#0F294A]">{MONTHS_PL[m]} {settings.year} ({mShifts.length} służb Z{settings.shiftNumber})</div>
-                <div className="harm-days">
+                <h3>{MONTHS_PL[m]} {settings.year}
+                  <span>{isClosed(monthId(m)) && <Lock aria-label="Miesiąc zamknięty" className="w-4 h-4" />} Z{settings.shiftNumber} · {mShifts.length} służb</span>
+                </h3>
+                <div className="harm-days" data-count={mShifts.length}>
                   {mShifts.map((dk) => {
                     const v = activeSchedules?.[harmStaffId]?.[dk];
                     return (
                       <button
                         key={dk}
                         type="button"
-                        disabled={!isAdmin||isClosed(dk)}
+                        disabled={!isAdmin || isClosed(dk) || previewing}
+                        aria-label={formatDateWithDayPL(dk) + ', ' + (v ? v + ' h' : 'luka') + (isClosed(dk) ? ', miesiąc zamknięty' : '')}
                         title={isClosed(dk)?'Miesiąc zamknięty':undefined}
                         onClick={() => toggleShift(dk)}
                         className={`relative min-h-[36px] rounded-xl p-1.5 border text-center ${v === 17 ? 'bg-[#0F294A] text-white border-[#0F294A]' : v === 8 ? 'bg-violet-200 text-slate-950 border-violet-400' : 'bg-orange-50/60 text-slate-800 border-dashed border-2 border-[#EA580C]'}`}
                       >
-                      <div>{dk.slice(8, 10)}.{dk.slice(5, 7)}</div>
-                      <strong>{v ? v+' h' : 'Dziura'}</strong>
+                      <div>{DAYS_SHORT[getWeekdayIdx(m, Number(dk.slice(-2)), settings.year)]} {dk.slice(-2)}</div>
+                      <strong>{v ? v+' h' : 'Luka'}</strong>
                       </button>
                     );
                   })}
@@ -8687,7 +9132,7 @@ function SluzbaCore() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="font-black text-[#0F294A]">Kopia zapasowa danych (pobieranie i wgrywanie) • Migawki ({snapshots.length}/5)</div>
           <div className="text-[11px] font-bold text-slate-600">
-            Wersja: v10.7.2 • Wpisy: {Object.keys(entries).length} • Zamiany: {swaps.length} • Zdarzenia: {events.length}
+            Wersja: v10.7.7 • Wpisy: {Object.keys(entries).length} • Zamiany: {swaps.length} • Zdarzenia: {events.length}
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -8731,7 +9176,7 @@ function SluzbaCore() {
                   setCrew(def.crew); setSchedules(def.schedules); setEntries(def.entries);
                   setLapanka(def.lapanka); setSwaps([]); setRequests([]); setEvents(def.events);
                   setCellHistory({});
-                  setAuditLog(def.auditLog); setAdmin(def.admin); setUndoStack({ past: [], future: [] });
+                  setAuditLog(def.auditLog); setAdmin({...def.admin,shiftReports:admin.shiftReports?{}:undefined}); setUndoStack({ past: [], future: [] });
                   setConfirmResetAll(false);
                   showToast('Przywrócono stan fabryczny (zapisano automatyczną migawkę).');
                 }}
@@ -8866,6 +9311,22 @@ function SluzbaCore() {
     const ewidMonthsArr = showRecords ? Array.from({ length: 6 }, (_, i) => ewidRoll.mStart + i) : [];
     const dimEwid = daysInMonth(settings.year, ewidMonth);
 
+    const matchInbox = listSearch(inbox.query);
+    const inboxMatch = item => {
+      if (inbox.mode === 'pending' && item.status !== 'pending') return false;
+      if (inbox.mode === 'done' && !archivedRequest(item)) return false;
+      if (!inbox.query) return true;
+      const person = id => crew.find(c => c.id === id)?.name;
+      return matchInbox(person(item.staffId), person(item.zkStaffId), item.otherName,
+        item.type, REQUEST_SEARCH[item.type], item.mode ? 'zamiana' : 'wniosek', statusPL(item.status), item.note,
+        ...[item.dateFrom,item.dateTo,item.dateOut,item.dateIn].filter(Boolean).map(dk => formatDatePL(dk)));
+    };
+    const shownRequests = adminSection === 'reqs' ? requests.filter(inboxMatch) : [];
+    const shownSwaps = adminSection === 'reqs' ? swaps.filter(inboxMatch) : [];
+    const inboxTotal = requests.length + swaps.length;
+    const inboxCount = shownRequests.length + shownSwaps.length;
+    const inboxActive = inbox.mode !== 'all' || !!inbox.query;
+    const changeInbox = next => { setInbox(next); setExpandSwaps(false); };
     return (
       <div className="space-y-3 text-xs">
         <div className="admin-tabs bg-white rounded-2xl p-2 border border-slate-200 shadow-sm flex flex-wrap gap-1.5">
@@ -8921,30 +9382,10 @@ function SluzbaCore() {
                         <div className="text-slate-600">{c.position} • Kat: {c.license || 'brak'} • Wymiar: {lv.dimUw} UW / {lv.dimUd} UD</div>
                       </div>
                       <div className="flex flex-wrap gap-1.5">
-                         {['1','2','3','6'].includes(c.id)&&<button type="button" className="rounded-lg px-2 py-1 bg-amber-100 font-bold" onClick={()=>resetAccess(c,true)}>Reset PIN-u Testów</button>}
-                        {c.id==='3'?<span className="font-bold text-sky-800">Właściciel</span>:confirmResetPinStaffId === c.id ? (
-                          <div className="inline-flex gap-1">
-                            <button
-                              type="button"
-                              onClick={()=>resetAccess(c)}
-
-                              className="px-2.5 py-1.5 rounded-xl bg-red-700 text-white font-black"
-                            >
-                              Wydaj kod na 24 h
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setConfirmResetPinStaffId(null)}
-                              className="px-2 py-1.5 rounded-xl bg-slate-200 text-slate-900 font-bold"
-                            >
-                              Anuluj
-                            </button>
-                          </div>
-                        ) : (
-                          <button type="button" onClick={() => setConfirmResetPinStaffId(c.id)} className="px-2.5 py-1.5 rounded-xl bg-red-50 text-red-900 font-black">
-                            Kod startowy / reset PIN-u
-                          </button>
-                        )}
+                         {['1','2','3','6'].includes(c.id)&&<button type="button" className="rounded-lg px-2 py-1 bg-amber-100 font-bold" onClick={()=>resetQuizAccess(c)}>Reset PIN-u Testów</button>}
+                        {c.id==='3'?<span className="font-bold text-sky-800">Właściciel</span>:
+                          <button type="button" onClick={()=>setPinTarget({id:c.id,name:c.name})}
+                            className="min-h-[42px] px-3 rounded-xl bg-sky-100 text-sky-950 font-black">Nadaj PIN startowy</button>}
                         <button type="button" onClick={() => setEditStaffModal({ ...c, dimUw: lv.dimUw, dimUd: lv.dimUd })} className="px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-900 font-black inline-flex items-center gap-1">
                           <Edit3 className="w-4 h-4" /> Edytuj
                         </button>
@@ -8983,12 +9424,18 @@ function SluzbaCore() {
 
         {/* 2. WNIOSKI */}
         {adminSection === 'reqs' && (
-          <div className="space-y-2.5">
-            {swaps.length > 0 && (
+          <div className="request-list space-y-2.5">
+            {(inboxTotal > 0 || inboxActive) && (
+              <ListFilters label="Filtry wniosków i zamian" hint="Osoba, data lub rodzaj"
+                options={[['all','Wszystkie'],['pending','Oczekujące'],['done','Zakończone']]}
+                value={inbox} change={changeInbox} count={inboxCount} total={inboxTotal} unit="Wnioski i zamiany" />
+            )}
+            {!inboxCount && <p className="list-empty">{inboxTotal ? 'Nie znaleziono pasujących wniosków ani zamian.' : 'Brak wniosków i zamian.'}</p>}
+            {shownSwaps.length > 0 && (
               <div className="bg-indigo-50 border border-indigo-300 rounded-2xl p-3 space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-black text-indigo-950">
-                    ⇄ Zamiany między zmianami ({swaps.length}{pendingSwapCount > 0 ? `, oczekujące: ${pendingSwapCount}` : ''})
+                    Zamiany między zmianami ({shownSwaps.length})
                   </span>
                   <button
                     type="button"
@@ -8998,7 +9445,7 @@ function SluzbaCore() {
                     Otwórz pełną listę →
                   </button>
                 </div>
-                {swaps.slice(0, 5).map((sw) => {
+                {(expandSwaps ? shownSwaps : shownSwaps.slice(0, 5)).map((sw) => {
                   const st = crew.find((c) => c.id === sw.staffId);
                   return (
                     <div key={sw.id} className="bg-white rounded-xl p-2 border border-indigo-200 flex flex-wrap items-center justify-between gap-2">
@@ -9010,11 +9457,11 @@ function SluzbaCore() {
                           {sw.dateOut ? `Wyj.: ${formatDatePL(sw.dateOut)}` : ''}{sw.dateOut && sw.dateIn ? ' • ' : ''}{sw.dateIn ? `Na Zm. ${sw.otherShift}: ${formatDatePL(sw.dateIn)} (${sw.hours}h)` : ''}
                         </div>
                       </div>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         {sw.status === 'pending' ? (
                           <>
-                            <button type="button" onClick={() => handleSwapStatus(sw.id, 'approved')} className="px-2.5 py-1 rounded-lg bg-emerald-700 text-white font-black">Zatw.</button>
-                            <button type="button" onClick={() => handleSwapStatus(sw.id, 'rejected')} className="px-2.5 py-1 rounded-lg bg-red-700 text-white font-black">Odrz.</button>
+                            <button type="button" onClick={() => handleSwapStatus(sw.id, 'approved')} className="px-2.5 py-1 rounded-lg bg-emerald-700 text-white font-black">Zatwierdź</button>
+                            <button type="button" onClick={() => handleSwapStatus(sw.id, 'rejected')} className="px-2.5 py-1 rounded-lg bg-red-700 text-white font-black">Odrzuć</button>
                           </>
                         ) : (
                           <span className={`px-2 py-0.5 rounded-full font-black uppercase text-[10px] ${sw.status === 'approved' ? 'bg-emerald-100 text-emerald-900' : 'bg-red-100 text-red-900'}`}>
@@ -9025,12 +9472,12 @@ function SluzbaCore() {
                     </div>
                   );
                 })}
+              {shownSwaps.length > 5 && <button type="button" aria-expanded={expandSwaps} className="font-bold text-indigo-900"
+                onClick={() => setExpandSwaps(v => !v)}>{expandSwaps ? 'Pokaż pierwsze 5' : 'Pokaż pozostałe zamiany (' + (shownSwaps.length - 5) + ')'}</button>}
               </div>
             )}
-{requests.some(archivedRequest)&&<div>{isAdmin&&<button type="button" onClick={()=>removeRecords('request',null)} className="px-2.5 py-1.5 rounded-lg bg-red-50 text-red-800 font-bold hover:bg-red-100">Wyczyść archiwalne wnioski</button>}</div>}
-            {requests.length === 0 ? (
-              <div className="bg-white rounded-2xl p-6 text-center text-slate-600 border border-slate-200">Brak złożonych wniosków.</div>
-            ) : requests.map((req) => {
+{shownRequests.length > 0 && <h3 className="text-sm font-bold">Wnioski ({shownRequests.length})</h3>}
+{shownRequests.map((req) => {
               const st = crew.find((c) => c.id === req.staffId);
               const zkSt = crew.find((c) => c.id === req.zkStaffId);
               const imp = req.status==='pending' ? analyzeRequestImpact(req, entries, lapanka, schedules, admin, crew, swaps) : null;
@@ -9063,6 +9510,7 @@ function SluzbaCore() {
                 </div>
               );
             })}
+          {!inboxActive && requests.some(archivedRequest)&&<div>{isAdmin&&<button type="button" onClick={()=>removeRecords('request',null)} className="px-2.5 py-1.5 rounded-lg bg-red-50 text-red-800 font-bold hover:bg-red-100">Wyczyść wszystkie archiwalne wnioski</button>}</div>}
           </div>
         )}
 
@@ -9292,7 +9740,7 @@ function SluzbaCore() {
             if(i.event==='swap'){
               setSwapModalTab('list');setSwapModalOpen(true);focusRow('notice-swap-');
             }else if(i.event==='request'){
-              if(isAdmin&&i.status==='pending'){setAdminSection('reqs');setActiveTab('admin');focusRow('notice-req-')}
+              if(isAdmin&&i.status==='pending'){setInbox(DEFAULT_LIST_FILTER);setExpandSwaps(false);setAdminSection('reqs');setActiveTab('admin');focusRow('notice-req-')}
               else if(i.person===activeStaff.id){
                 setLeaveMonth(Number(i.day.slice(5,7))-1);setLeaveSubView('my');
                 setLeaveTargetId(activeStaff.id);setActiveTab('urlopy');focusRow('notice-my-');
@@ -9362,7 +9810,7 @@ function SluzbaCore() {
                 {activeTab === 'harm' && canSeeHarm && renderHarmTab()}
         {activeTab === 'admin' && isAdmin && renderAdminTab()}
         {canUseTests && (activeTab==='testyPSP'||(testProfile && testProfile===device?.boundAt)) && <section hidden={activeTab !== 'testyPSP'} style={{display:activeTab==='testyPSP'?'block':'none'}}>
-          <iframe title="Testy wiedzy i wyniki" key={device.boundAt} data-profile-name={profileName(activeStaff.name)} src="./testy.html?v=10.7.2" allow="clipboard-write" style={{width:'100%',height:'calc(100dvh - 150px)',minHeight:320,border:0,borderRadius:16,background:'#f4f7fb'}} />
+          <iframe title="Testy wiedzy i wyniki" key={device.boundAt} data-profile-name={profileName(activeStaff.name)} src="./testy.html?v=10.7.7" allow="clipboard-write" style={{width:'100%',height:'calc(100dvh - 150px)',minHeight:320,border:0,borderRadius:16,background:'#f4f7fb'}} />
         </section>}
         {activeTab === 'wladza' && isAdmin && renderWladzaTab()}
         <footer className="mt-4 pt-2 text-center text-[11px] font-semibold text-slate-500 print:hidden">
@@ -9859,7 +10307,7 @@ function SluzbaCore() {
               <button className="w-full min-h-[42px] rounded-xl bg-sky-100 font-bold text-sky-950" onClick={()=>{setTodaySelectedDate(dayInfoModal);setDayInfoModal(null);setActiveTab('today');window.scrollTo(0,0)}}>Zobacz podział i zadania dnia ›</button>
               {canPostAnnounce&&!isClosed(dayInfoModal)&&<button
                 type="button"
-                onClick={() => { setEventForm({ id: null, dateKey: dayInfoModal, time: '08:00', timeEnd: '', type: 'zabezpieczenie', vehicle: 'GBA 3/16', assignedIds: [], title: '', note: '' }); setDayInfoModal(null); setActiveTab('zabezp'); }}
+                onClick={() => { openTask({ id: null, dateKey: dayInfoModal, time: '08:00', timeEnd: '', type: 'zabezpieczenie', vehicle: 'GBA 3/16', assignedIds: [], title: '', note: '' }); setDayInfoModal(null); setActiveTab('zabezp'); }}
                 className="w-full min-h-[40px] py-2 rounded-xl bg-[#0F294A] text-white font-black"
               >
                 + Dodaj zabezpieczenie na ten dzień
@@ -10508,16 +10956,31 @@ function SluzbaCore() {
         })()}
       </AccessibleModal>
 
+      {isAdmin && pinTarget && <StartPinModal key={pinTarget.id} target={pinTarget} onClose={()=>setPinTarget(null)}/>}
       {/* MODAL: MELDUNEK ZMIANY 1 KLIKNIĘCIEM */}
-      <AccessibleModal open={Boolean(meldunekModalText)} onClose={() => setMeldunek(null)} title="📋 Meldunek zmiany" maxWidth="max-w-lg">
-        {meldunekModalText && (
+      <AccessibleModal open={Boolean(meldunek)} onClose={closeReport} title="Meldunek zmiany" maxWidth="max-w-2xl">
+        {meldunek && (
           <div className="space-y-3">
-            <textarea
-              readOnly
-              rows={13}
-              value={meldunekModalText}
-              className="w-full border border-slate-300 rounded-2xl p-3 font-mono text-[11px] bg-slate-50 text-slate-900 leading-relaxed"
-            />
+            <div className="text-sm text-slate-700">
+              <b>{formatDatePL(meldunek.date)}</b> · {meldunek.saved?'Wersja po korekcie':'Z podziału bojowego'}
+              {isClosed(meldunek.date)&&' · Miesiąc zamknięty'}
+              {isAdmin&&<p>Treść po zapisaniu będzie widoczna dla całej zmiany.</p>}
+            </div>
+            {meldunek.saved && meldunek.saved.base!==meldunek.base && meldunek.text!==meldunek.base &&
+              <p role="status" className="p-3 rounded-xl text-sm bg-amber-50 text-amber-950">
+                Dane dnia zmieniły się od ostatniej korekty. Sprawdź obsadę przed użyciem meldunku.
+              </p>}
+            <textarea aria-label="Treść meldunku" readOnly={!isAdmin} rows={13} maxLength={12000}
+              value={meldunekModalText} onChange={e=>{if(isAdmin)setMeldunek({...meldunek,text:e.target.value})}}
+              style={{height:'min(41dvh, 23rem)',minHeight:'9rem'}}
+              className="block w-full border border-slate-400 rounded-xl p-3 text-base bg-slate-50 text-slate-900 leading-relaxed focus:ring-2 focus:ring-sky-600"/>
+            {isAdmin&&<div className="grid gap-2 sm:grid-cols-2">
+              <button type="button" disabled={!reportDirty||!meldunek.text.trim()||meldunek.text.length>12000}
+                onClick={saveReport} className="rounded-xl bg-emerald-700 text-white font-bold min-h-[44px] px-2 disabled:opacity-50">Zapisz meldunek</button>
+              <button type="button" disabled={meldunek.text===meldunek.base}
+                onClick={()=>{if(!reportDirty || confirm('Zastąpić wpisany tekst aktualnym podziałem?'))setMeldunek({...meldunek,text:meldunek.base})}}
+                className="rounded-xl bg-sky-100 text-sky-950 font-bold min-h-[44px] px-2 disabled:opacity-50">Wczytaj z podziału</button>
+            </div>}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <button
                 type="button"
@@ -10562,8 +11025,7 @@ function SluzbaCore() {
                     iframe.contentWindow.print();
                     setTimeout(() => { try { document.body.removeChild(iframe); } catch {} }, 1500);
                   } catch {
-                    setMeldunek(null);
-                    setTimeout(() => window.print(), 150);
+                    showToast('Nie udało się wydrukować. Pobierz plik z treścią meldunku.','error');
                   }
                 }}
                 className="min-h-[42px] px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-900 font-black"
@@ -10730,6 +11192,155 @@ function ChangeJournal({crew,showToast}){
   </section>
 }
 
+const DEFAULT_LIST_FILTER = { mode: 'all', query: '' };
+const REQUEST_SEARCH = { ws:'wolna służba wolne', uw:'urlop wypoczynkowy', ud:'urlop dodatkowy', ut:'urlop tacierzyński', op:'opieka', krew:'krew zk' };
+const TASK_NAMES = { zabezpieczenie:'Zabezpieczenie', gospodarczy:'Wyjazd gospodarczy', szkolenie:'Szkolenie', delegacja:'Delegacja' };
+
+function useListFilter(visible) {
+  const [value, setValue] = useState(DEFAULT_LIST_FILTER);
+  useEffect(() => { if (!visible) setValue(DEFAULT_LIST_FILTER); }, [visible]);
+  return [value, setValue];
+}
+
+function listSearch(query) {
+  const words = stripDiacriticsLower(query).split(' ').filter(Boolean);
+  const usesNumber = words.some(word => /^[0-9]+$/.test(word));
+  return (...fields) => {
+    if (!words.length) return true;
+    const text = stripDiacriticsLower(fields.join(' '));
+    // Samodzielna liczba 8 ma pasować do 08, ale nie do 18.
+    const numbers = usesNumber ? (text.match(/[0-9]+/g) || []).map(Number) : [];
+    return words.every(word => /^[0-9]+$/.test(word) ? numbers.includes(Number(word)) : text.includes(word));
+  };
+}
+
+// Wyszukiwanie w podziale nie zmienia listy do meldunku ani przypisania do wozu.
+function focusDutyPerson(pid) {
+  requestAnimationFrame(() => {
+    const row = Array.from(document.querySelectorAll('[data-pool-person]')).find(el => el.dataset.poolPerson === pid);
+    if (!row) return;
+    row.focus({preventScroll:true});
+    row.scrollIntoView({block:'center', inline:'nearest'});
+  });
+}
+
+function DutyRoster({dayInfo, pool, crew, evaluation, settings, isShiftDay}) {
+  const [mode, setMode] = useState(null);
+  const [query, setQuery] = useState('');
+  const [onlyFree, setOnlyFree] = useState(false);
+  const triggers = React.useRef({});
+  const active = mode !== null;
+  const labels = [
+    ['all','Obsada',dayInfo.total,settings.minStaffing],
+    ['D','Dowódcy',dayInfo.d,settings.minD],
+    ['K','Kierowcy',dayInfo.k,settings.minK],
+    ['PA','PA',dayInfo.pa,settings.minPA],
+    ['CE','Kat. C+E',dayInfo.ceDrivers,null]
+  ];
+  const close = () => {
+    triggers.current[mode]?.focus({preventScroll:true});
+    setMode(null);
+    setOnlyFree(false);
+    setQuery('');
+  };
+  const toggle = id => {
+    if (mode === id) { close(); return; }
+    setMode(id);
+    setOnlyFree(false);
+    setQuery('');
+  };
+  const match = listSearch(query);
+  const results = [];
+  if (active) {
+    for (const p of pool) {
+      // Ratownicy spoza stanu i zamiany bez określonej funkcji mają odrębne liczniki.
+      const role = p.countedRole || p.role;
+      const ce = p.hasCE && (p.isExtra ? role === 'K' : role !== 'PA');
+      if (mode === 'RAT' ? !p.noCount : p.noCount) continue;
+      if (mode === 'CE' ? !ce : !['all','RAT'].includes(mode) && role !== mode) continue;
+      const units = BATTLE_UNITS.filter(u => evaluation.unitStats[u.id].members.some(m => m.pid === p.pid));
+      if (onlyFree && units.length) continue;
+      const profile = p.staffId && crew.find(c => c.id === p.staffId);
+      const assignment = units.length ? units.map(u => u.short).join(' / ') : 'Bez przydziału';
+      if (/^[0-9]+$/.test(query.trim()) ? String(p.staffId) !== query.trim()
+          : !match(p.name, profile?.name, role, ce ? 'C+E' : '', assignment)) continue;
+      results.push({p, role, ce, assignment, free:!units.length});
+    }
+  }
+  const title = labels.find(([id]) => id === mode)?.[1] || 'Ratownicy poza stanem';
+  return (
+    <div className="day-roster" onKeyDown={e => {
+      if (active && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+    }}>
+      {(isShiftDay || dayInfo.total > 0) && (
+        <div className="duty-counts" role="group" aria-label="Pokaż osoby na służbie">
+          {labels.map(([id,label,count,min]) => {
+            const low = isShiftDay && min != null && count < min;
+            return <button type="button" key={id} ref={el => { triggers.current[id] = el; }}
+              data-low={low} aria-expanded={mode === id} aria-controls="duty-results" onClick={() => toggle(id)}>
+              <small>{label}{isShiftDay && id === 'all' ? ' / minimum' : ''}</small>
+              <strong>{count}{isShiftDay && min != null && <em> <span aria-hidden="true">/</span><span className="sr-only">minimum</span> {min}</em>}</strong>
+              {low && <span className="shortage">Brak {min-count}</span>}
+              {id === 'all' && <span className="duty-find"><Search aria-hidden="true" className="w-4 h-4" />{mode === 'all' ? 'Zwiń' : 'Szukaj'}</span>}
+            </button>;
+          })}
+        </div>
+      )}
+      {dayInfo.ratCount > 0 && <button type="button" className="day-extra" ref={el => { triggers.current.RAT = el; }}
+        aria-expanded={mode === 'RAT'} aria-controls="duty-results" onClick={() => toggle('RAT')}>
+        Ratownicy poza stanem · {dayInfo.ratCount} {mode === 'RAT' ? '−' : '+'}
+      </button>}
+      <div id="duty-results" hidden={!active}>
+        {active && <section className="duty-finder" aria-label="Osoby i przydziały">
+          <div className="finder-tools">
+            <label className="list-search">
+              <Search aria-hidden="true" className="w-4 h-4" />
+              <input aria-label="Szukaj w obsadzie" placeholder="Nazwisko, nr lub wóz" type="search" value={query} onChange={e => setQuery(e.target.value)}/>
+            </label>
+            <button type="button" className="finder-close" aria-label="Zamknij listę obsady" onClick={close}><X className="w-5 h-5" /></button>
+            <button type="button" className="finder-free" aria-pressed={onlyFree} onClick={() => setOnlyFree(v => !v)}>Bez przydziału</button>
+            <span role="status" aria-atomic="true">{title} · {results.length}</span>
+          </div>
+          {results.length ? <div className="finder-rows">
+            {results.map(({p,role,ce,assignment,free}) => (
+              <button key={p.pid} type="button" data-free={free}
+                onClick={() => { close(); focusDutyPerson(p.pid); }}>
+                <span><b>{p.name}</b><small>{p.isExtra ? p.code : role}{ce ? ' · C+E' : ''}</small></span>
+                <span className="finder-post">{assignment}</span>
+                <span aria-hidden="true">›</span>
+              </button>
+            ))}
+          </div> : <div className="finder-empty">
+            {query || onlyFree ? <>Brak pasujących osób. <button type="button" onClick={() => {setQuery('');setOnlyFree(false);}}>Wyczyść filtry</button></> : 'W tej grupie nie ma osób na służbie.'}
+          </div>}
+        </section>}
+      </div>
+    </div>
+  );
+}
+function ListFilters({label, hint, options, value, change, count, total, unit}) {
+  const active = value.mode !== 'all' || value.query !== '';
+  const input = React.useRef(null);
+  return (
+    <section className="list-filters" aria-label={label}>
+      <div className="list-modes" role="group" aria-label={label}>
+        {options.map(([id,text]) => (
+          <button type="button" key={id} aria-pressed={value.mode === id}
+            onClick={() => change({...value, mode:id})}>{text}</button>
+        ))}
+      </div>
+      <label className="list-search">
+        <Search aria-hidden="true" className="w-4 h-4" />
+        <input ref={input} type="search" aria-label={hint} placeholder={hint} value={value.query}
+          onChange={e => change({...value, query:e.target.value})} />
+      </label>
+      <div className="list-results">
+        <span role="status" aria-atomic="true">{unit} <b>{count} z {total}</b></span>
+        {active && <button type="button" onClick={() => { change(DEFAULT_LIST_FILTER); input.current?.focus({preventScroll:true}); }}>Wyczyść filtry</button>}
+      </div>
+    </section>
+  );
+}
 function matchesProfile(c,q,position=false){
   const needle=stripDiacriticsLower(q);
   if(/^\d+$/.test(needle))return String(c.id)===needle;
@@ -10738,6 +11349,62 @@ function matchesProfile(c,q,position=false){
 }
 function profileName(name){
   return String(name||'').trim().replace(/^(\S+)\s+(.+)$/,'$2 $1');
+}
+function StartPinModal({target,onClose}) {
+  const [pin,setPin]=useState(''), [repeat,setRepeat]=useState('');
+  const [random,setRandom]=useState(false), [busy,setBusy]=useState(false);
+  const [error,setError]=useState(''), [result,setResult]=useState(null);
+  const pending=useRef(false);
+  const submit=async e=>{
+    e.preventDefault();
+    if(pending.current||result||window.sluzbaAlertsDemo)return;
+    if(!random && !/^[0-9]{6,12}$/.test(pin))return setError('Wpisz od 6 do 12 cyfr.');
+    if(!random && pin!==repeat)return setError('Podane PIN-y różnią się.');
+    pending.current=true;
+    setBusy(true);setError('');
+    try{
+      const data=await window.sluzbaAccount(random?{action:'reset',target:target.id}:
+        {action:'issueStartPin',target:target.id,starter:pin});
+      if(random ? !data?.code : !data?.issued)throw Error();
+      setResult({code:random?data.code:null});
+    }catch{
+      setError('Nie potwierdzono nadania PIN-u. Sprawdź połączenie i sesję administratora.');
+    }finally{
+      setPin('');setRepeat('');pending.current=false;setBusy(false);
+    }
+  };
+  return <AccessibleModal open={true} title="PIN startowy" onClose={()=>{if(!pending.current)onClose()}}>
+    <div className="space-y-3 text-sm text-slate-800">
+      <strong className="block text-base text-[#0F294A]">{target.name}</strong>
+      {window.sluzbaAlertsDemo?<p>PIN możesz nadać po zalogowaniu w aplikacji online.</p>:result?
+        <div className="space-y-3" role="status">
+          <p className="font-bold text-emerald-800">Nadano PIN startowy na 24 godziny.</p>
+          {result.code&&<div className="bg-slate-100 rounded-xl p-3">Kod widoczny tylko teraz
+            <strong className="block text-xl select-all">{result.code}</strong></div>}
+          <p>Przekaż PIN prywatnie. Przy logowaniu ta osoba ustawi własny PIN.</p>
+          <button type="button" className="w-full min-h-[44px] bg-[#0F294A] rounded-xl text-white font-bold" onClick={onClose}>Gotowe</button>
+        </div>:
+        <form className="space-y-3" onSubmit={submit} autoComplete="off">
+          <p>PIN działa przez 24 godziny. Przy pierwszym logowaniu ta osoba ustawi własny PIN.</p>
+          <label className="flex items-center gap-2 min-h-[42px] font-bold">
+            <input type="checkbox" className="w-5 h-5" checked={random} disabled={busy}
+              onChange={e=>{setRandom(e.target.checked);setPin('');setRepeat('');setError('')}}/>Wylosuj kod zamiast wpisywać
+          </label>
+          {!random&&[[pin,setPin,'PIN startowy (6–12 cyfr)'],[repeat,setRepeat,'Powtórz PIN']].map(([value,setValue,label])=>
+            <label key={label} className="block font-bold">{label}
+              <input className="block w-full min-h-[44px] mt-1 border border-slate-400 rounded-xl px-3 text-base" disabled={busy}
+                type="password" inputMode="numeric" autoComplete="new-password"
+                value={value} onChange={e=>{setValue(e.target.value);setError('')}}/>
+            </label>)}
+          <p className="bg-amber-50 rounded-xl p-3 text-amber-950">Poprzedni PIN straci ważność. Ta osoba zostanie wylogowana na wszystkich urządzeniach.</p>
+          {error&&<p role="alert" className="font-bold text-red-800">{error}</p>}
+          <div className="flex gap-2">
+            <button type="button" disabled={busy} onClick={onClose} className="min-h-[44px] rounded-xl px-3 bg-slate-100 font-bold">Anuluj</button>
+            <button type="submit" disabled={busy} className="flex-1 min-h-[44px] rounded-xl px-3 bg-[#0F294A] text-white font-bold">{busy?'Zapisywanie…':random?'Wydaj kod':'Nadaj PIN'}</button>
+          </div>
+        </form>}
+    </div>
+  </AccessibleModal>;
 }
 function App() {
   return (
